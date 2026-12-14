@@ -1,5 +1,7 @@
 # Centrum
 
+![Centrum temporary icon](Assets/centrum-mark.svg)
+
 Centrum is a private Windows 11 window-centering utility built with C# and WinUI 3. The Rust engine proposal was dropped; the window-management engine is C# with direct Win32 interop.
 
 ## Current beta scope
