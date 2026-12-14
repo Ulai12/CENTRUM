@@ -13,9 +13,7 @@
     </Grid.RowDefinitions>
     <Border Background="#1B202A" CornerRadius="14" Padding="22">
       <StackPanel Orientation="Horizontal" Spacing="18">
-        <Border Width="54" Height="54" CornerRadius="16" Background="#356FE3">
-          <TextBlock Text="◉" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
+        <Image Width="54" Height="54" Source="ms-appx:///Assets/centrum-mark.svg"/>
         <StackPanel VerticalAlignment="Center" Spacing="3">
           <TextBlock Text="Centrum" FontSize="27" FontWeight="SemiBold"/>
           <TextBlock Text="Window placement, under your control" Foreground="#AAB4C5"/>
