@@ -58,7 +58,7 @@ internal sealed class WindowEngine : IDisposable
         if (evt == EVENT_OBJECT_SHOW && _automatic && obj == OBJID_WINDOW && child == CHILDID_SELF)
         {
             var root = Native.GetAncestor(hwnd, GA_ROOT);
-            if (CanMove(root) && Process.GetCurrentProcess().Id != ProcessId(root)) Center(root);
+            if (CanMove(root) && (uint)Process.GetCurrentProcess().Id != ProcessId(root)) Center(root);
         }
     }
     private bool CanMove(nint hwnd)
@@ -66,7 +66,7 @@ internal sealed class WindowEngine : IDisposable
         if (hwnd == 0 || hwnd == _owner || !Native.IsWindowVisible(hwnd) || Native.IsIconic(hwnd)) return false;
         int style = Native.GetWindowLong(hwnd, GW_STYLE), ex = Native.GetWindowLong(hwnd, GW_EXSTYLE);
         if ((style & WS_CHILD) != 0 || (ex & WS_EX_TOOLWINDOW) != 0 || (ex & WS_EX_NOACTIVATE) != 0) return false;
-        uint pid = ProcessId(hwnd); if (pid == 0 || pid == Process.GetCurrentProcess().Id) return false;
+        uint pid = ProcessId(hwnd); if (pid == 0 || pid == (uint)Process.GetCurrentProcess().Id) return false;
         string cls = ClassName(hwnd);
         if (cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "NotifyIconOverflowWindow" or "TopLevelWindowForOverflowXamlIsland" or "XamlExplorerHostIslandWindow" or "Windows.UI.Input.InputSite.WindowClass") return false;
         try { string p = Process.GetProcessById((int)pid).ProcessName; if (p is "ShellExperienceHost" or "StartMenuExperienceHost" or "SearchHost" or "Widgets" or "WidgetService" or "WidgetBoard" or "TextInputHost" or "LockApp") return false; } catch { return false; }
