@@ -191,7 +191,7 @@ public sealed partial class MainWindow : Window
         var key = new ComboBox { Width = 220, ItemsSource = Enumerable.Range(1, 12).Select(i => "F" + i).ToList(), SelectedIndex = _engine.GetShortcutKeyIndex(id) };
         int currentModifiers = _engine.GetShortcutModifiers(id);
         var ctrl = new CheckBox { Content = "Ctrl", IsChecked = (currentModifiers & Native.MOD_CONTROL) != 0, Margin = new Thickness(0, 0, 12, 0) };
-        var shift = new CheckBox { Content = "Shift", IsChecked = (currentModifiers & Native.MOD_SHIFT) != 0 };
+        var shift = new CheckBox { Content = "Maj", IsChecked = (currentModifiers & Native.MOD_SHIFT) != 0 };
         var row = new StackPanel { Spacing = 12 };
         row.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { ctrl, shift } });
         row.Children.Add(key);
