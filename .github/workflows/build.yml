@@ -27,3 +27,11 @@ jobs:
       - name: Compiler et publier pour validation
         shell: pwsh
         run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
+
+      - name: Conserver le build de validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Centrum-validation-win-x64
+          path: artifacts/publish/
+          if-no-files-found: error
+          retention-days: 7
