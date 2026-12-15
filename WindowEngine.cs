@@ -247,7 +247,7 @@ internal sealed class WindowEngine : IDisposable
     {
         var parts = new List<string>();
         if ((modifiers & 2) != 0) parts.Add("Ctrl");
-        if ((modifiers & 4) != 0) parts.Add("Shift");
+        if ((modifiers & 4) != 0) parts.Add("Maj");
         if ((modifiers & 1) != 0) parts.Add("Alt");
         parts.Add("F" + (key - 0x6F));
         return string.Join(" + ", parts);
