@@ -3,62 +3,119 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Centrum">
-  <Grid x:Name="Root" Background="#111319" Padding="28">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/><RowDefinition Height="20"/>
-      <RowDefinition Height="Auto"/><RowDefinition Height="16"/>
-      <RowDefinition Height="Auto"/><RowDefinition Height="16"/>
-      <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-    <Border Background="#1B202A" CornerRadius="14" Padding="22">
-      <StackPanel Orientation="Horizontal" Spacing="18">
-        <Image Width="54" Height="54" Source="ms-appx:///Assets/centrum-mark.png"/>
-        <StackPanel VerticalAlignment="Center" Spacing="3">
-          <TextBlock Text="Centrum" FontSize="27" FontWeight="SemiBold"/>
-          <TextBlock Text="Le centrage des fenêtres, sous ton contrôle" Foreground="#AAB4C5"/>
-        </StackPanel>
-      </StackPanel>
-    </Border>
-    <TextBlock Grid.Row="2" Text="CENTRAGE DES FENÊTRES" Foreground="#91B9FF" FontSize="12" FontWeight="SemiBold"/>
-    <Border Grid.Row="4" Background="#1B202A" CornerRadius="12" Padding="18">
-      <Grid ColumnSpacing="16">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Centrer la fenêtre active" FontSize="16" FontWeight="SemiBold"/>
-          <TextBlock Text="La place au centre de son écran actuel." Foreground="#AAB4C5"/>
-        </StackPanel>
-        <Button x:Name="CenterButton" Grid.Column="1" Content="Centrer maintenant" MinWidth="150" Click="CenterButton_Click"/>
-      </Grid>
-    </Border>
-    <Border Grid.Row="6" Background="#1B202A" CornerRadius="12" Padding="18">
-      <Grid ColumnSpacing="16">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Centrage automatique" FontSize="16" FontWeight="SemiBold"/>
-          <TextBlock x:Name="AutoDescription" Text="En pause. Active-le quand tu en as besoin." Foreground="#AAB4C5"/>
-        </StackPanel>
-        <ToggleSwitch x:Name="AutoToggle" Grid.Column="1" IsOn="False" OnContent="Activé" OffContent="Désactivé" Toggled="AutoToggle_Toggled"/>
-      </Grid>
-    </Border>
-    <Border Grid.Row="8" Background="#1B202A" CornerRadius="12" Padding="16">
-      <Grid ColumnSpacing="12">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel Spacing="3">
-          <TextBlock x:Name="StatusText" Text="Le centrage automatique est désactivé au démarrage." Foreground="#AAB4C5"/>
-          <TextBlock Text="Il reste désactivé tant que tu ne l'actives pas." FontSize="12" Foreground="#8792A5"/>
-        </StackPanel>
-        <Button x:Name="RulesButton" Grid.Column="1" Content="Règles par app" Click="RulesButton_Click"/>
-        <Button x:Name="CenterHotkeyButton" Grid.Column="2" Content="Ctrl + Maj + F9" Click="CenterHotkeyButton_Click"/>
-        <Button x:Name="AutoHotkeyButton" Grid.Column="3" Content="Ctrl + Maj + F10" Click="AutoHotkeyButton_Click"/>
-        <Button Grid.Column="4" Content="Quitter Centrum" Click="QuitButton_Click"/>
-      </Grid>
-    </Border>
-    <Grid Grid.Row="7"/>
-  </Grid>
+    <Grid x:Name="Root" Background="#101018">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="28,26,28,24" Spacing="22">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="58" Height="58" CornerRadius="17" Background="#211638" VerticalAlignment="Center">
+                        <Image Width="38" Height="38" Source="ms-appx:///Assets/centrum-mark.png" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Text="CENTRUM" FontSize="25" FontWeight="Bold" CharacterSpacing="90" Foreground="#F7F5FF" />
+                        <TextBlock Text="Le contrôle intelligent de tes fenêtres" FontSize="13" Foreground="#A9A4B8" />
+                    </StackPanel>
+                    <Border Grid.Column="2" VerticalAlignment="Center" Background="#211638" BorderBrush="#493078" BorderThickness="1" CornerRadius="20" Padding="11,6">
+                        <TextBlock Text="WINDOWS" FontSize="10" FontWeight="SemiBold" CharacterSpacing="100" Foreground="#C7ADFF" />
+                    </Border>
+                </Grid>
+
+                <Border Background="#191523" BorderBrush="#33234F" BorderThickness="1" CornerRadius="20" Padding="22">
+                    <Grid RowSpacing="16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Spacing="7">
+                            <TextBlock Text="CENTRAGE RAPIDE" FontSize="11" FontWeight="SemiBold" CharacterSpacing="130" Foreground="#B99AFF" />
+                            <TextBlock Text="Une fenêtre.\nParfaitement centrée." FontSize="27" FontWeight="SemiBold" Foreground="#FFFFFF" TextWrapping="Wrap" />
+                            <TextBlock Text="Replace la fenêtre active au centre de son écran, sans modifier sa taille." FontSize="13" Foreground="#B8B2C5" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Border Grid.Row="1" Height="1" Background="#342A43" />
+                        <Grid Grid.Row="2" ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Text="Action immédiate" FontWeight="SemiBold" Foreground="#F2EDFF" />
+                                <TextBlock Text="Centre la dernière fenêtre compatible." FontSize="12" Foreground="#A9A2B6" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button x:Name="CenterButton" Grid.Column="1" Content="Centrer maintenant" MinWidth="158" MinHeight="42" Padding="16,9" Background="#7B3FF2" Foreground="White" BorderThickness="0" CornerRadius="12" FontWeight="SemiBold" Click="CenterButton_Click" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="10">
+                    <TextBlock Text="AUTOMATISATION" FontSize="11" FontWeight="SemiBold" CharacterSpacing="130" Foreground="#A99ABF" />
+                    <Border Background="#191923" BorderBrush="#2C2B39" BorderThickness="1" CornerRadius="17" Padding="18">
+                        <Grid ColumnSpacing="18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="5">
+                                <TextBlock Text="Centrage automatique" FontSize="16" FontWeight="SemiBold" Foreground="#F5F2FA" />
+                                <TextBlock x:Name="AutoDescription" Text="En pause. Active-le quand tu en as besoin." FontSize="12" Foreground="#AAA5B5" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="AutoToggle" Grid.Column="1" VerticalAlignment="Center" IsOn="False" OnContent="Actif" OffContent="Pause" Toggled="AutoToggle_Toggled" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="10">
+                    <TextBlock Text="PERSONNALISATION" FontSize="11" FontWeight="SemiBold" CharacterSpacing="130" Foreground="#A99ABF" />
+                    <Border Background="#191923" BorderBrush="#2C2B39" BorderThickness="1" CornerRadius="17" Padding="6">
+                        <StackPanel>
+                            <Button x:Name="RulesButton" Content="Règles par application" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" MinHeight="48" Padding="12,8" Background="Transparent" Foreground="#EEEAF6" Click="RulesButton_Click" />
+                            <Border Height="1" Background="#302D3A" Margin="10,0" />
+                            <Grid Padding="12,9" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Centrer la fenêtre active" Foreground="#EEEAF6" FontWeight="SemiBold" />
+                                    <TextBlock Text="Raccourci clavier global" FontSize="11" Foreground="#9691A2" />
+                                </StackPanel>
+                                <Button x:Name="CenterHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F9" MinWidth="125" Background="#292333" Foreground="#D5C6F5" BorderBrush="#403451" BorderThickness="1" CornerRadius="9" Click="CenterHotkeyButton_Click" />
+                            </Grid>
+                            <Border Height="1" Background="#302D3A" Margin="10,0" />
+                            <Grid Padding="12,9" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Activer / désactiver l’automatisation" Foreground="#EEEAF6" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="Raccourci clavier global" FontSize="11" Foreground="#9691A2" />
+                                </StackPanel>
+                                <Button x:Name="AutoHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F10" MinWidth="125" Background="#292333" Foreground="#D5C6F5" BorderBrush="#403451" BorderThickness="1" CornerRadius="9" Click="AutoHotkeyButton_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Background="#171720" BorderBrush="#292835" BorderThickness="1" CornerRadius="15" Padding="16">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="ÉTAT DE CENTRUM" FontSize="10" FontWeight="SemiBold" CharacterSpacing="110" Foreground="#A99ABF" />
+                            <TextBlock x:Name="StatusText" Text="Le centrage automatique est désactivé au démarrage." FontSize="12" Foreground="#D0CADB" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Quitter" VerticalAlignment="Center" MinHeight="36" Padding="13,7" Background="#29232F" Foreground="#D7CBE8" BorderBrush="#403747" BorderThickness="1" CornerRadius="9" Click="QuitButton_Click" />
+                    </Grid>
+                </Border>
+                <TextBlock Text="CENTRUM  •  Conçu pour Windows" FontSize="10" Foreground="#716B7C" HorizontalAlignment="Center" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Window>
-
-
-
-
-
