@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       display_version:
@@ -39,6 +43,9 @@ jobs:
             $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
             if ($sequence -lt 1) { throw 'The public version must start at 0.001.' }
             $packageVersion = "1.0.$sequence"
+          } elseif ($env:EVENT_NAME -eq 'push' -and $env:REF_NAME -eq 'main') {
+            $displayVersion = '0.007'
+            $packageVersion = '1.0.7'
           } else {
             $packageVersion = $env:REF_NAME.Substring(1)
             if ($packageVersion -notmatch '^1\.0\.(\d+)$') {
