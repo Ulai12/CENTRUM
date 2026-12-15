@@ -33,7 +33,7 @@
                         </Grid.RowDefinitions>
                         <StackPanel Spacing="7">
                             <TextBlock Text="CENTRAGE RAPIDE" FontSize="11" FontWeight="SemiBold" CharacterSpacing="130" Foreground="#B99AFF" />
-                            <TextBlock Text="Une fenêtre.\nParfaitement centrée." FontSize="27" FontWeight="SemiBold" Foreground="#FFFFFF" TextWrapping="Wrap" />
+                            <TextBlock FontSize="27" FontWeight="SemiBold" Foreground="#FFFFFF" TextWrapping="Wrap"><Run Text="Une fenêtre." /><LineBreak /><Run Text="Parfaitement centrée." /></TextBlock><!-- FontSize="27" FontWeight="SemiBold" Foreground="#FFFFFF" TextWrapping="Wrap" />
                             <TextBlock Text="Replace la fenêtre active au centre de son écran, sans modifier sa taille." FontSize="13" Foreground="#B8B2C5" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border Grid.Row="1" Height="1" Background="#342A43" />
