@@ -9,7 +9,8 @@ on:
       version:
         description: Version to release, for example 1.0.0
         required: true
-        default: 1.0.0
+        type: string
+        default: '1.0.0'
 
 permissions:
   contents: write
@@ -27,20 +28,34 @@ jobs:
         shell: pwsh
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") { $version = $env:INPUT_VERSION } else { $version = $env:GITHUB_REF_NAME.Substring(1) }
-          "value=$version" >> $env:GITHUB_OUTPUT
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $releaseVersion = $env:INPUT_VERSION
+          } else {
+            $releaseVersion = $env:REF_NAME.Substring(1)
+          }
+          if ($releaseVersion -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
+            throw "Invalid release version: '$releaseVersion'. Use a version such as 1.0.0."
+          }
+          Write-Output "Selected release version: $releaseVersion"
+          "value=$releaseVersion" >> $env:GITHUB_OUTPUT
       - name: Publish self-contained app
         run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
       - name: Build installer and update feed
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
         run: |
           dotnet tool install --global vpk --version 1.2.161
-          $version = "${{ steps.version.outputs.value }}"
-          vpk pack --packId Centrum --packVersion $version --packTitle Centrum --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --runtime win-x64 --outputDir Releases
+          vpk pack --packId Centrum --packVersion $env:RELEASE_VERSION --packTitle Centrum --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --runtime win-x64 --outputDir Releases
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
         with:
-          tag_name: v${{ steps.version.outputs.value }}
+          tag_name: v${{ env.RELEASE_VERSION }}
           target_commitish: main
           files: Releases/*
+
