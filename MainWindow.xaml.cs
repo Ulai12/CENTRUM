@@ -154,11 +154,27 @@ public sealed partial class MainWindow : Window
         AutoToggle.Toggled -= AutoToggle_Toggled;
         AutoToggle.IsOn = _auto;
         AutoToggle.Toggled += AutoToggle_Toggled;
-        AutoDescription.Text = _auto ? "Active. New app windows will be centered." : "Paused. Turn it on when you want it.";
-        SetStatus(_auto ? "Automatic centering is on." : enabled ? "Automatic centering could not start." : "Automatic centering is paused.");
+        AutoDescription.Text = _auto ? "Actif. Les nouvelles fenêtres seront centrées." : "En pause. Active-le quand tu en as besoin.";
+        SetStatus(_auto ? "Le centrage automatique est actif." : enabled ? "Impossible de démarrer le centrage automatique." : "Le centrage automatique est en pause.");
     }
     private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
 
+    private async void RulesButton_Click(object sender, RoutedEventArgs e)
+    {
+        var process = new TextBox { PlaceholderText = "Nom du processus, ex. firefox", Width = 320 };
+        var center = new CheckBox { Content = "Centrer automatiquement ses fenêtres", IsChecked = true };
+        var existing = string.Join(Environment.NewLine, _engine.AppRules.Select(rule => $"{rule.ProcessName} : {(rule.CenterAutomatically ? "centrage auto" : "ignorée")}"));
+        var content = new StackPanel { Spacing = 12 };
+        content.Children.Add(new TextBlock { Text = "Ajoute une règle par nom de processus. Le nom ne contient pas .exe." });
+        content.Children.Add(process);
+        content.Children.Add(center);
+        if (!string.IsNullOrWhiteSpace(existing)) content.Children.Add(new TextBlock { Text = "Règles enregistrées :" + Environment.NewLine + existing, TextWrapping = TextWrapping.Wrap });
+        var dialog = new ContentDialog { Title = "Règles par application", Content = content, PrimaryButtonText = "Enregistrer", CloseButtonText = "Fermer", XamlRoot = Root.XamlRoot };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (string.IsNullOrWhiteSpace(process.Text)) { SetStatus("Entre le nom du processus de l’application."); return; }
+        _engine.SetAppRule(process.Text, center.IsChecked == true);
+        SetStatus(_engine.SettingsSaved ? "Règle d’application enregistrée." : "La règle n’a pas pu être enregistrée sur le disque.");
+    }
     private async void CenterHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(1);
     private async void AutoHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(2);
 
@@ -208,6 +224,8 @@ public sealed partial class MainWindow : Window
         [DllImport("comctl32.dll")] internal static extern nint DefSubclassProc(nint hWnd, uint msg, nuint wParam, nint lParam);
     }
 }
+
+
 
 
 

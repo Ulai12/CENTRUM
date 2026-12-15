@@ -43,19 +43,22 @@
     </Border>
     <Border Grid.Row="8" Background="#1B202A" CornerRadius="12" Padding="16">
       <Grid ColumnSpacing="12">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Spacing="3">
           <TextBlock x:Name="StatusText" Text="Le centrage automatique est désactivé au démarrage." Foreground="#AAB4C5"/>
-          <TextBlock Text="Centrage automatique stays off until you enable it." FontSize="12" Foreground="#8792A5"/>
+          <TextBlock Text="Il reste désactivé tant que tu ne l'actives pas." FontSize="12" Foreground="#8792A5"/>
         </StackPanel>
-        <Button x:Name="CenterHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F9" Click="CenterHotkeyButton_Click"/>
-        <Button x:Name="AutoHotkeyButton" Grid.Column="2" Content="Ctrl + Maj + F10" Click="AutoHotkeyButton_Click"/>
-        <Button Grid.Column="3" Content="Quitter Centrum" Click="QuitButton_Click"/>
+        <Button x:Name="RulesButton" Grid.Column="1" Content="Règles par app" Click="RulesButton_Click"/>
+        <Button x:Name="CenterHotkeyButton" Grid.Column="2" Content="Ctrl + Maj + F9" Click="CenterHotkeyButton_Click"/>
+        <Button x:Name="AutoHotkeyButton" Grid.Column="3" Content="Ctrl + Maj + F10" Click="AutoHotkeyButton_Click"/>
+        <Button Grid.Column="4" Content="Quitter Centrum" Click="QuitButton_Click"/>
       </Grid>
     </Border>
     <Grid Grid.Row="7"/>
   </Grid>
 </Window>
+
+
 
 
 

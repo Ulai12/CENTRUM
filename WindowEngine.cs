@@ -18,6 +18,7 @@ internal sealed class WindowEngine : IDisposable
     private readonly WinEventProc _callback;
     private readonly object _showGate = new();
     private readonly Dictionary<nint, long> _recentlyScheduled = new();
+    private readonly List<AppRule> _appRules = new();
     private nint _foregroundHook, _showHook, _lastForeground;
     private volatile bool _automatic;
     private bool _centerRegistered, _autoRegistered;
@@ -31,6 +32,7 @@ internal sealed class WindowEngine : IDisposable
     internal string CenterShortcutLabel => FormatShortcut(_centerModifiers, _centerKey);
     internal string AutomaticShortcutLabel => FormatShortcut(_autoModifiers, _autoKey);
     internal bool SettingsSaved { get; private set; } = true;
+    internal IReadOnlyList<AppRule> AppRules => _appRules;
     internal int GetShortcutModifiers(int id) => id == CenterHotkeyId ? _centerModifiers : _autoModifiers;
     internal int GetShortcutKeyIndex(int id) => (int)(id == CenterHotkeyId ? _centerKey : _autoKey) - 0x70;
 
@@ -95,6 +97,15 @@ internal sealed class WindowEngine : IDisposable
         int y = info.Work.Top + (info.Work.Bottom - info.Work.Top - height) / 2;
         Native.SetWindowPos(_owner, 0, x, y, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE);
     }
+    internal void SetAppRule(string processName, bool centerAutomatically)
+    {
+        string normalized = Path.GetFileNameWithoutExtension(processName.Trim());
+        if (string.IsNullOrWhiteSpace(normalized)) return;
+        _appRules.RemoveAll(rule => rule.ProcessName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+        _appRules.Add(new AppRule(normalized, centerAutomatically));
+        SettingsSaved = SaveSettings();
+    }
+
     internal void RememberForeground(nint hwnd) { if (CanMove(hwnd)) _lastForeground = hwnd; }
 
     internal void PrimeForegroundTarget()
@@ -138,7 +149,7 @@ internal sealed class WindowEngine : IDisposable
             if (evt != EVENT_OBJECT_SHOW || !_automatic || obj != OBJID_WINDOW || child != CHILDID_SELF) return;
 
             nint root = Native.GetAncestor(hwnd, GA_ROOT);
-            if (root == 0 || !CanMove(root) || ProcessId(root) == (uint)Environment.ProcessId) return;
+            if (root == 0 || !CanMove(root) || ProcessId(root) == (uint)Environment.ProcessId || !ShouldCenterAutomatically(root)) return;
 
             long now = Environment.TickCount64;
             lock (_showGate)
@@ -164,6 +175,17 @@ internal sealed class WindowEngine : IDisposable
         await Task.Delay(250).ConfigureAwait(false);
         if (!_automatic || !CanMove(hwnd)) return;
         Center(hwnd);
+    }
+
+    private bool ShouldCenterAutomatically(nint hwnd)
+    {
+        try
+        {
+            string processName = Process.GetProcessById((int)ProcessId(hwnd)).ProcessName;
+            var rule = _appRules.FirstOrDefault(item => item.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase));
+            return rule?.CenterAutomatically ?? true;
+        }
+        catch { return false; }
     }
 
     private bool CanMove(nint hwnd)
@@ -200,6 +222,7 @@ internal sealed class WindowEngine : IDisposable
             if (settings is null) return;
             if (IsValidShortcut(settings.CenterModifiers, settings.CenterKey)) { _centerModifiers = settings.CenterModifiers; _centerKey = settings.CenterKey; }
             if (IsValidShortcut(settings.AutomaticModifiers, settings.AutomaticKey)) { _autoModifiers = settings.AutomaticModifiers; _autoKey = settings.AutomaticKey; }
+            if (settings.AppRules is not null) _appRules.AddRange(settings.AppRules.Where(rule => !string.IsNullOrWhiteSpace(rule.ProcessName)).Take(100));
         }
         catch { _status("Saved shortcuts could not be loaded. Default shortcuts are shown."); }
     }
@@ -212,7 +235,7 @@ internal sealed class WindowEngine : IDisposable
             if (directory is null) return false;
             Directory.CreateDirectory(directory);
             string tempPath = SettingsPath + ".tmp";
-            File.WriteAllText(tempPath, JsonSerializer.Serialize(new ShortcutSettings(_centerModifiers, _centerKey, _autoModifiers, _autoKey)));
+            File.WriteAllText(tempPath, JsonSerializer.Serialize(new ShortcutSettings(_centerModifiers, _centerKey, _autoModifiers, _autoKey, _appRules)));
             File.Move(tempPath, SettingsPath, true);
             return true;
         }
@@ -230,7 +253,8 @@ internal sealed class WindowEngine : IDisposable
         return string.Join(" + ", parts);
     }
 
-    private sealed record ShortcutSettings(int CenterModifiers, uint CenterKey, int AutomaticModifiers, uint AutomaticKey);
+    internal sealed record AppRule(string ProcessName, bool CenterAutomatically);
+    private sealed record ShortcutSettings(int CenterModifiers, uint CenterKey, int AutomaticModifiers, uint AutomaticKey, List<AppRule>? AppRules = null);
     private static uint ProcessId(nint hwnd) { Native.GetWindowThreadProcessId(hwnd, out uint pid); return pid; }
     private static string ClassName(nint hwnd) { var b = new StringBuilder(256); Native.GetClassName(hwnd, b, b.Capacity); return b.ToString(); }
     public void Dispose() { if (_foregroundHook != 0) Native.UnhookWinEvent(_foregroundHook); if (_showHook != 0) Native.UnhookWinEvent(_showHook); Native.UnregisterHotKey(_owner, CenterHotkeyId); Native.UnregisterHotKey(_owner, AutomaticHotkeyId); }
@@ -256,6 +280,7 @@ internal sealed class WindowEngine : IDisposable
         [DllImport("user32.dll")] internal static extern bool UnregisterHotKey(nint hwnd, int id);
     }
 }
+
 
 
 
