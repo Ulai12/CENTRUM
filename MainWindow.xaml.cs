@@ -202,11 +202,11 @@ public sealed partial class MainWindow : Window
         uint vk = (uint)Enum.Parse<ConsoleKey>(key.SelectedItem!.ToString()!);
         if (_engine.ChangeHotkey(id, modifiers, vk))
         {
-            string label = (ctrl.IsChecked == true ? "Ctrl + " : "") + (shift.IsChecked == true ? "Shift + " : "") + key.SelectedItem;
+            string label = (ctrl.IsChecked == true ? "Ctrl + " : "") + (shift.IsChecked == true ? "Maj + " : "") + key.SelectedItem;
             if (id == 1) CenterHotkeyButton.Content = label; else AutoHotkeyButton.Content = label;
-            SetStatus(_engine.SettingsSaved ? "Shortcut saved." : "Shortcut changed, but its settings could not be saved.");
+            SetStatus(_engine.SettingsSaved ? "Raccourci enregistré." : "Raccourci modifié, mais impossible d’enregistrer ses paramètres.");
         }
-        else SetStatus("That shortcut is already in use. Choose another one.");
+        else SetStatus("Ce raccourci est déjà utilisé. Choisis-en un autre.");
     }
 
     private static class Native
