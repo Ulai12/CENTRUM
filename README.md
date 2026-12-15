@@ -21,6 +21,6 @@ dotnet build Centrum.csproj -p:Platform=x64
 
 ## Publish a release
 
-Create and push a version tag such as `v1.0.1`. GitHub Actions builds the self-contained Windows app, packages it with Velopack, and publishes the installer and update feed to a GitHub Release.
+Run the GitHub Actions workflow and enter the public version in the format `0.001`, then `0.002`, and so on. The workflow maps those labels to increasing SemVer package versions (`1.0.1`, `1.0.2`, etc.) so existing installs can update safely. It publishes both a one-click setup and a Windows Installer (`.msi`) wizard with a selectable install scope and location, branded pages, and desktop/Start menu shortcuts.
 
 The first release and all later releases should be public so Centrum can check for updates without embedding a GitHub token in the app.

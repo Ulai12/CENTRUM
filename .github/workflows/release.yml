@@ -6,11 +6,11 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
-      version:
-        description: Version to release, for example 1.0.0
+      display_version:
+        description: Public version, for example 0.001
         required: true
         type: string
-        default: '1.0.0'
+        default: '0.001'
 
 permissions:
   contents: write
@@ -27,35 +27,48 @@ jobs:
         id: version
         shell: pwsh
         env:
-          INPUT_VERSION: ${{ inputs.version }}
+          DISPLAY_VERSION_INPUT: ${{ inputs.display_version }}
           REF_NAME: ${{ github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
-            $releaseVersion = $env:INPUT_VERSION
+            $displayVersion = $env:DISPLAY_VERSION_INPUT
+            if ($displayVersion -notmatch '^0\.(\d{3})$') {
+              throw "Invalid public version: '$displayVersion'. Use the format 0.001."
+            }
+            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            if ($sequence -lt 1) { throw 'The public version must start at 0.001.' }
+            $packageVersion = "1.0.$sequence"
           } else {
-            $releaseVersion = $env:REF_NAME.Substring(1)
+            $packageVersion = $env:REF_NAME.Substring(1)
+            if ($packageVersion -notmatch '^1\.0\.(\d+)$') {
+              throw "Invalid package tag: '$($env:REF_NAME)'. Use v1.0.N."
+            }
+            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            $displayVersion = '0.{0:D3}' -f $sequence
           }
-          if ($releaseVersion -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
-            throw "Invalid release version: '$releaseVersion'. Use a version such as 1.0.0."
-          }
-          Write-Output "Selected release version: $releaseVersion"
-          "value=$releaseVersion" >> $env:GITHUB_OUTPUT
+          Write-Output "Public version: $displayVersion; package version: $packageVersion"
+          "display=$displayVersion" >> $env:GITHUB_OUTPUT
+          "package=$packageVersion" >> $env:GITHUB_OUTPUT
       - name: Publish self-contained app
-        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
       - name: Build installer and update feed
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
         run: |
           dotnet tool install --global vpk --version 1.2.161
-          vpk pack --packId Centrum --packVersion $env:RELEASE_VERSION --packTitle Centrum --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --runtime win-x64 --outputDir Releases
+          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle Centrum --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --msi --instLocation Either --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md --msiTopBanner Assets/InstallerBanner.bmp
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         env:
-          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
         with:
-          tag_name: v${{ env.RELEASE_VERSION }}
+          name: Centrum ${{ env.DISPLAY_VERSION }}
+          tag_name: v${{ env.PACKAGE_VERSION }}
           target_commitish: main
           files: Releases/*
-

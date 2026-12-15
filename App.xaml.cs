@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using Velopack;
 
 namespace Centrum;
 
@@ -9,7 +8,6 @@ public partial class App : Application
 
     public App()
     {
-        VelopackApp.Build().Run();
         InitializeComponent();
     }
 

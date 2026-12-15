@@ -80,7 +80,7 @@ public sealed partial class MainWindow : Window
 
             var dialog = new ContentDialog
             {
-                Title = $"Mise à jour {update.TargetFullRelease.Version}",
+                Title = $"Mise à jour {FormatDisplayVersion(update.TargetFullRelease.Version.ToString())}",
                 Content = "Une nouvelle version de Centrum est prête à être installée.",
                 PrimaryButtonText = "Mettre à jour",
                 CloseButtonText = "Plus tard",
@@ -101,6 +101,14 @@ public sealed partial class MainWindow : Window
             SetStatus("Impossible de vérifier les mises à jour pour le moment.");
         }
     }
+
+    private static string FormatDisplayVersion(string packageVersion)
+    {
+        if (Version.TryParse(packageVersion, out var version) && version.Major == 1 && version.Minor == 0 && version.Build > 0)
+            return $"0.{version.Build:000}";
+        return packageVersion;
+    }
+
     private void OnForegroundWindowChanged(nint hwnd) => _engine.RememberForeground(hwnd);
     private void CenterButton_Click(object sender, RoutedEventArgs e) => _engine.CenterLastForeground();
     private void QuitButton_Click(object sender, RoutedEventArgs e) => ExitApplication();
