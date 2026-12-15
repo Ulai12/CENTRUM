@@ -1,0 +1,46 @@
+name: Build and publish GitHub release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, for example 1.0.0
+        required: true
+        default: 1.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Select version
+        id: version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") { $version = $env:INPUT_VERSION } else { $version = $env:GITHUB_REF_NAME.Substring(1) }
+          "value=$version" >> $env:GITHUB_OUTPUT
+      - name: Publish self-contained app
+        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Build installer and update feed
+        shell: pwsh
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          $version = "${{ steps.version.outputs.value }}"
+          vpk pack --packId Centrum --packVersion $version --packTitle Centrum --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --runtime win-x64 --outputDir Releases
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.value }}
+          target_commitish: main
+          files: Releases/*

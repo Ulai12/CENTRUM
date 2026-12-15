@@ -1,9 +1,11 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using WinRT.Interop;
+using Velopack;
+using Velopack.Sources;
+using Velopack.Exceptions;
 
 namespace Centrum;
 
@@ -13,6 +15,9 @@ public sealed partial class MainWindow : Window
     private readonly nint _hwnd;
     private readonly WindowEngine.SubclassProc _subclass;
     private bool _auto;
+    private bool _allowExit;
+    private bool _hasCenteredOnLaunch;
+
 
     public MainWindow()
     {
@@ -21,14 +26,40 @@ public sealed partial class MainWindow : Window
         _engine = new WindowEngine(_hwnd, SetStatus);
         _subclass = WindowProc;
         Native.SetWindowSubclass(_hwnd, _subclass, 1, 0);
+        CenterHotkeyButton.Content = _engine.CenterShortcutLabel;
+        AutoHotkeyButton.Content = _engine.AutomaticShortcutLabel;
         _engine.RegisterHotkeys();
+        AddTrayIcon();
         _engine.ForegroundWindowChanged += OnForegroundWindowChanged;
-        Activated += (_, _) => _engine.PrimeForegroundTarget();
-        Closed += (_, _) => { _engine.Dispose(); Native.RemoveWindowSubclass(_hwnd, _subclass, 1); };
+        Activated += (_, _) =>
+        {
+            _engine.PrimeForegroundTarget();
+            if (_hasCenteredOnLaunch) return;
+            _hasCenteredOnLaunch = true;
+            DispatcherQueue.TryEnqueue(_engine.CenterMainWindow);
+        };
+        Closed += (_, _) => { RemoveTrayIcon(); _engine.Dispose(); Native.RemoveWindowSubclass(_hwnd, _subclass, 1); };
     }
 
     private nint WindowProc(nint hwnd, uint msg, nuint wParam, nint lParam, nuint id, nuint data)
     {
+        if (msg == Native.WM_TRAY_CALLBACK)
+        {
+            if ((uint)lParam == Native.WM_LBUTTONDBLCLK) RestoreFromTray();
+            else if ((uint)lParam == Native.WM_RBUTTONUP) ShowTrayMenu();
+            return 0;
+        }
+        if (msg == Native.WM_COMMAND)
+        {
+            if ((int)wParam == Native.TRAY_OPEN) RestoreFromTray();
+            if ((int)wParam == Native.TRAY_EXIT) ExitApplication();
+            return 0;
+        }
+        if (msg == Native.WM_CLOSE && !_allowExit)
+        {
+            ShowWindow(_hwnd, 0);
+            return 0;
+        }
         if (msg == Native.WM_HOTKEY)
         {
             if (wParam == 1) _engine.CenterLastForeground();
@@ -38,19 +69,93 @@ public sealed partial class MainWindow : Window
         return Native.DefSubclassProc(hwnd, msg, wParam, lParam);
     }
 
+    internal async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            var updates = new UpdateManager(new GithubSource("https://github.com/Ulai12/CENTRUM", accessToken: null, prerelease: false));
+            if (!updates.IsInstalled) return;
+            var update = await updates.CheckForUpdatesAsync();
+            if (update is null) return;
+
+            var dialog = new ContentDialog
+            {
+                Title = $"Mise à jour {update.TargetFullRelease.Version}",
+                Content = "Une nouvelle version de Centrum est prête à être installée.",
+                PrimaryButtonText = "Mettre à jour",
+                CloseButtonText = "Plus tard",
+                XamlRoot = Root.XamlRoot
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            SetStatus("Téléchargement de la mise à jour…");
+            await updates.DownloadUpdatesAsync(update);
+            updates.ApplyUpdatesAndRestart(update);
+        }
+        catch (NotInstalledException)
+        {
+            // Development builds are not installed with Velopack.
+        }
+        catch
+        {
+            SetStatus("Impossible de vérifier les mises à jour pour le moment.");
+        }
+    }
     private void OnForegroundWindowChanged(nint hwnd) => _engine.RememberForeground(hwnd);
     private void CenterButton_Click(object sender, RoutedEventArgs e) => _engine.CenterLastForeground();
-    private void QuitButton_Click(object sender, RoutedEventArgs e) => Application.Current.Exit();
+    private void QuitButton_Click(object sender, RoutedEventArgs e) => ExitApplication();
+    private void AddTrayIcon()
+    {
+        var data = new Native.NOTIFYICONDATA
+        {
+            Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(),
+            Window = _hwnd,
+            Id = 1,
+            Flags = Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP,
+            CallbackMessage = Native.WM_TRAY_CALLBACK,
+            Icon = Native.ExtractIcon(0, Environment.ProcessPath!, 0),
+            Tip = "Centrum — centrage des fenêtres"
+        };
+        Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+    }
+
+    private void RemoveTrayIcon()
+    {
+        var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
+        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+    }
+
+    private void ShowTrayMenu()
+    {
+        if (!Native.GetCursorPos(out var point)) return;
+        nint menu = Native.CreatePopupMenu();
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_OPEN, "Ouvrir Centrum");
+        Native.AppendMenu(menu, Native.MF_SEPARATOR, 0, null);
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_EXIT, "Quitter Centrum");
+        Native.SetForegroundWindow(_hwnd);
+        Native.TrackPopupMenu(menu, Native.TPM_RIGHTBUTTON, point.X, point.Y, 0, _hwnd, 0);
+        Native.DestroyMenu(menu);
+    }
+    private void ExitApplication()
+    {
+        _allowExit = true;
+        Application.Current.Exit();
+    }
+    private void RestoreFromTray()
+    {
+        ShowWindow(_hwnd, 5);
+        Activate();
+    }
+    [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int command);
     private void AutoToggle_Toggled(object sender, RoutedEventArgs e) => SetAutomatic(AutoToggle.IsOn);
     private void SetAutomatic(bool enabled)
     {
-        _auto = enabled;
+        _auto = _engine.SetAutomatic(enabled);
         AutoToggle.Toggled -= AutoToggle_Toggled;
-        AutoToggle.IsOn = enabled;
+        AutoToggle.IsOn = _auto;
         AutoToggle.Toggled += AutoToggle_Toggled;
-        _engine.SetAutomatic(enabled);
-        AutoDescription.Text = enabled ? "Active. New app windows will be centered." : "Paused. Turn it on when you want it.";
-        SetStatus(enabled ? "Automatic centering is on." : "Automatic centering is paused.");
+        AutoDescription.Text = _auto ? "Active. New app windows will be centered." : "Paused. Turn it on when you want it.";
+        SetStatus(_auto ? "Automatic centering is on." : enabled ? "Automatic centering could not start." : "Automatic centering is paused.");
     }
     private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
 
@@ -59,32 +164,61 @@ public sealed partial class MainWindow : Window
 
     private async Task EditHotkeyAsync(int id)
     {
-        var key = new ComboBox { Width = 220, ItemsSource = Enumerable.Range(1, 12).Select(i => "F" + i).ToList(), SelectedIndex = id == 1 ? 8 : 9 };
-        var ctrl = new CheckBox { Content = "Ctrl", IsChecked = true, Margin = new Thickness(0, 0, 12, 0) };
-        var shift = new CheckBox { Content = "Shift", IsChecked = true };
+        var key = new ComboBox { Width = 220, ItemsSource = Enumerable.Range(1, 12).Select(i => "F" + i).ToList(), SelectedIndex = _engine.GetShortcutKeyIndex(id) };
+        int currentModifiers = _engine.GetShortcutModifiers(id);
+        var ctrl = new CheckBox { Content = "Ctrl", IsChecked = (currentModifiers & Native.MOD_CONTROL) != 0, Margin = new Thickness(0, 0, 12, 0) };
+        var shift = new CheckBox { Content = "Shift", IsChecked = (currentModifiers & Native.MOD_SHIFT) != 0 };
         var row = new StackPanel { Spacing = 12 };
         row.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { ctrl, shift } });
         row.Children.Add(key);
-        var dialog = new ContentDialog { Title = "Customize shortcut", Content = row, PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
+        var dialog = new ContentDialog { Title = "Personnaliser le raccourci", Content = row, PrimaryButtonText = "Enregistrer", CloseButtonText = "Annuler", XamlRoot = Root.XamlRoot };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0) | (shift.IsChecked == true ? Native.MOD_SHIFT : 0);
-        if (modifiers == 0) { SetStatus("Select Ctrl or Shift for a global shortcut."); return; }
+        if (modifiers == 0) { SetStatus("Sélectionne Ctrl ou Maj pour créer un raccourci global."); return; }
         uint vk = (uint)Enum.Parse<ConsoleKey>(key.SelectedItem!.ToString()!);
         if (_engine.ChangeHotkey(id, modifiers, vk))
         {
             string label = (ctrl.IsChecked == true ? "Ctrl + " : "") + (shift.IsChecked == true ? "Shift + " : "") + key.SelectedItem;
             if (id == 1) CenterHotkeyButton.Content = label; else AutoHotkeyButton.Content = label;
-            SetStatus("Shortcut saved.");
+            SetStatus(_engine.SettingsSaved ? "Shortcut saved." : "Shortcut changed, but its settings could not be saved.");
         }
         else SetStatus("That shortcut is already in use. Choose another one.");
     }
 
     private static class Native
     {
-        internal const int WM_HOTKEY = 0x0312, MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4;
-        [DllImport("comctl32.dll")] internal static extern bool SetWindowSubclass(nint hWnd, WindowEngine.SubclassProc callback, nuint id, nuint data);
+        internal const int WM_HOTKEY = 0x0312, WM_CLOSE = 0x0010, WM_COMMAND = 0x0111, WM_APP = 0x8000, WM_TRAY_CALLBACK = WM_APP + 1, WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONUP = 0x0205, MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4;
+        internal const int TRAY_OPEN = 1001, TRAY_EXIT = 1002;
+        internal const uint NIM_ADD = 0, NIM_DELETE = 2, NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, MF_STRING = 0, MF_SEPARATOR = 0x800, TPM_RIGHTBUTTON = 2;
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] internal struct NOTIFYICONDATA
+        {
+            internal uint Size; internal nint Window; internal uint Id; internal uint Flags; internal uint CallbackMessage; internal nint Icon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] internal string Tip;
+        }
+        [StructLayout(LayoutKind.Sequential)] internal struct POINT { internal int X; internal int Y; }
+        [DllImport("shell32.dll", CharSet=CharSet.Unicode)] internal static extern bool Shell_NotifyIcon(uint message, ref NOTIFYICONDATA data);
+        [DllImport("shell32.dll", CharSet=CharSet.Unicode)] internal static extern nint ExtractIcon(nint instance, string file, uint index);
+        [DllImport("user32.dll")] internal static extern nint CreatePopupMenu();
+        [DllImport("user32.dll", CharSet=CharSet.Unicode)] internal static extern bool AppendMenu(nint menu, uint flags, nuint id, string? text);
+        [DllImport("user32.dll")] internal static extern bool GetCursorPos(out POINT point);
+        [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(nint hwnd);
+        [DllImport("user32.dll")] internal static extern bool TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint hwnd, nint rect);
+        [DllImport("user32.dll")] internal static extern bool DestroyMenu(nint menu);        [DllImport("comctl32.dll")] internal static extern bool SetWindowSubclass(nint hWnd, WindowEngine.SubclassProc callback, nuint id, nuint data);
         [DllImport("comctl32.dll")] internal static extern bool RemoveWindowSubclass(nint hWnd, WindowEngine.SubclassProc callback, nuint id);
         [DllImport("comctl32.dll")] internal static extern nint DefSubclassProc(nint hWnd, uint msg, nuint wParam, nint lParam);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 

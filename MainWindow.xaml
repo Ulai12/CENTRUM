@@ -16,44 +16,46 @@
         <Image Width="54" Height="54" Source="ms-appx:///Assets/centrum-mark.svg"/>
         <StackPanel VerticalAlignment="Center" Spacing="3">
           <TextBlock Text="Centrum" FontSize="27" FontWeight="SemiBold"/>
-          <TextBlock Text="Window placement, under your control" Foreground="#AAB4C5"/>
+          <TextBlock Text="Le centrage des fenêtres, sous ton contrôle" Foreground="#AAB4C5"/>
         </StackPanel>
       </StackPanel>
     </Border>
-    <TextBlock Grid.Row="2" Text="WINDOW PLACEMENT" Foreground="#91B9FF" FontSize="12" FontWeight="SemiBold"/>
+    <TextBlock Grid.Row="2" Text="CENTRAGE DES FENÊTRES" Foreground="#91B9FF" FontSize="12" FontWeight="SemiBold"/>
     <Border Grid.Row="4" Background="#1B202A" CornerRadius="12" Padding="18">
       <Grid ColumnSpacing="16">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Center active window" FontSize="16" FontWeight="SemiBold"/>
-          <TextBlock Text="Center it on the display it is currently on." Foreground="#AAB4C5"/>
+          <TextBlock Text="Centrer la fenêtre active" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock Text="La place au centre de son écran actuel." Foreground="#AAB4C5"/>
         </StackPanel>
-        <Button x:Name="CenterButton" Grid.Column="1" Content="Center now" MinWidth="150" Click="CenterButton_Click"/>
+        <Button x:Name="CenterButton" Grid.Column="1" Content="Centrer maintenant" MinWidth="150" Click="CenterButton_Click"/>
       </Grid>
     </Border>
     <Border Grid.Row="6" Background="#1B202A" CornerRadius="12" Padding="18">
       <Grid ColumnSpacing="16">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Spacing="4" VerticalAlignment="Center">
-          <TextBlock Text="Automatic centering" FontSize="16" FontWeight="SemiBold"/>
-          <TextBlock x:Name="AutoDescription" Text="Paused. Turn it on when you want it." Foreground="#AAB4C5"/>
+          <TextBlock Text="Centrage automatique" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock x:Name="AutoDescription" Text="En pause. Active-le quand tu en as besoin." Foreground="#AAB4C5"/>
         </StackPanel>
-        <ToggleSwitch x:Name="AutoToggle" Grid.Column="1" IsOn="False" OnContent="On" OffContent="Off" Toggled="AutoToggle_Toggled"/>
+        <ToggleSwitch x:Name="AutoToggle" Grid.Column="1" IsOn="False" OnContent="Activé" OffContent="Désactivé" Toggled="AutoToggle_Toggled"/>
       </Grid>
     </Border>
     <Border Grid.Row="8" Background="#1B202A" CornerRadius="12" Padding="16">
       <Grid ColumnSpacing="12">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Spacing="3">
-          <TextBlock x:Name="StatusText" Text="Automatic centering starts paused." Foreground="#AAB4C5"/>
-          <TextBlock Text="Automatic centering stays off until you enable it." FontSize="12" Foreground="#8792A5"/>
+          <TextBlock x:Name="StatusText" Text="Le centrage automatique est désactivé au démarrage." Foreground="#AAB4C5"/>
+          <TextBlock Text="Centrage automatique stays off until you enable it." FontSize="12" Foreground="#8792A5"/>
         </StackPanel>
-        <Button x:Name="CenterHotkeyButton" Grid.Column="1" Content="Ctrl + Shift + F9" Click="CenterHotkeyButton_Click"/>
-        <Button x:Name="AutoHotkeyButton" Grid.Column="2" Content="Ctrl + Shift + F10" Click="AutoHotkeyButton_Click"/>
-        <Button Grid.Column="3" Content="Quit" Click="QuitButton_Click"/>
+        <Button x:Name="CenterHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F9" Click="CenterHotkeyButton_Click"/>
+        <Button x:Name="AutoHotkeyButton" Grid.Column="2" Content="Ctrl + Maj + F10" Click="AutoHotkeyButton_Click"/>
+        <Button Grid.Column="3" Content="Quitter Centrum" Click="QuitButton_Click"/>
       </Grid>
     </Border>
     <Grid Grid.Row="7"/>
   </Grid>
 </Window>
+
+
 

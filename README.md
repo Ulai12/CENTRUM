@@ -1,20 +1,26 @@
 # Centrum
 
-![Centrum temporary icon](Assets/centrum-mark.svg)
+Centrum is a Windows utility for centering application windows. It is built with C# and WinUI 3.
 
-Centrum is a private Windows 11 window-centering utility built with C# and WinUI 3. The Rust engine proposal was dropped; the window-management engine is C# with direct Win32 interop.
+## Features
 
-## Current beta scope
+- Center the last compatible application window on its current display.
+- Start the Centrum window centered.
+- Closing the window hides Centrum in the notification area; use its tray menu to reopen or quit.
+- Optional automatic centering, initially paused.
+- Configurable global shortcuts. Preferences are stored under `%LOCALAPPDATA%\Centrum`.
+- The app checks public GitHub Releases for updates. Releases include a Windows installer and update packages.
 
-- Center the last active compatible application window on its current display.
-- Optional automatic centering for newly shown application windows.
-- Configurable global shortcuts (defaults: Ctrl+Shift+F9 and Ctrl+Shift+F10).
-- Ignore common Windows shell surfaces, notifications, quick settings, widgets, child windows, and tool windows.
-- Automatic centering starts paused.
+## Build locally
 
-## Build
+Install the .NET 8 SDK, Visual Studio 2022 with the Windows App SDK / WinUI workload, and the Windows 10/11 SDK. Then run:
 
-Install the .NET 8 SDK, Visual Studio 2022 with the Windows App SDK / WinUI workload, and the Windows 10/11 SDK. Then run `dotnet build Centrum.csproj -p:Platform=x64`.
+```powershell
+dotnet build Centrum.csproj -p:Platform=x64
+```
 
-This repository is private and intentionally has no license file.
+## Publish a release
 
+Create and push a version tag such as `v1.0.1`. GitHub Actions builds the self-contained Windows app, packages it with Velopack, and publishes the installer and update feed to a GitHub Release.
+
+The first release and all later releases should be public so Centrum can check for updates without embedding a GitHub token in the app.
