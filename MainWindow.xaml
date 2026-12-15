@@ -74,7 +74,7 @@
                         <StackPanel>
                             <Button x:Name="RulesButton" Content="Règles par application" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch" MinHeight="48" Padding="12,8" Background="Transparent" Foreground="#EEEAF6" Click="RulesButton_Click" />
                             <Border Height="1" Background="#302D3A" Margin="10,0" />
-                            <Grid Padding="12,9" ColumnSpacing="12">
+                            <Border Padding="12,9" Background="Transparent"><Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -84,9 +84,9 @@
                                     <TextBlock Text="Raccourci clavier global" FontSize="11" Foreground="#9691A2" />
                                 </StackPanel>
                                 <Button x:Name="CenterHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F9" MinWidth="125" Background="#292333" Foreground="#D5C6F5" BorderBrush="#403451" BorderThickness="1" CornerRadius="9" Click="CenterHotkeyButton_Click" />
-                            </Grid>
+                            </Grid></Border>
                             <Border Height="1" Background="#302D3A" Margin="10,0" />
-                            <Grid Padding="12,9" ColumnSpacing="12">
+                            <Border Padding="12,9" Background="Transparent"><Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -96,7 +96,7 @@
                                     <TextBlock Text="Raccourci clavier global" FontSize="11" Foreground="#9691A2" />
                                 </StackPanel>
                                 <Button x:Name="AutoHotkeyButton" Grid.Column="1" Content="Ctrl + Maj + F10" MinWidth="125" Background="#292333" Foreground="#D5C6F5" BorderBrush="#403451" BorderThickness="1" CornerRadius="9" Click="AutoHotkeyButton_Click" />
-                            </Grid>
+                            </Grid></Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>
