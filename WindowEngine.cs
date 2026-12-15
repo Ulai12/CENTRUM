@@ -49,9 +49,9 @@ internal sealed class WindowEngine : IDisposable
     {
         _centerRegistered = Native.RegisterHotKey(_owner, CenterHotkeyId, _centerModifiers, _centerKey);
         _autoRegistered = Native.RegisterHotKey(_owner, AutomaticHotkeyId, _autoModifiers, _autoKey);
-        if (!_centerRegistered && !_autoRegistered) _status("Neither shortcut could be registered. Change them below.");
-        else if (!_centerRegistered) _status("The centering shortcut is unavailable. Change it below.");
-        else if (!_autoRegistered) _status("The automatic shortcut is unavailable. Change it below.");
+        if (!_centerRegistered && !_autoRegistered) _status("Aucun des deux raccourcis n’a pu être enregistré. Modifie-les ci-dessous.");
+        else if (!_centerRegistered) _status("Le raccourci de centrage est indisponible. Modifie-le ci-dessous.");
+        else if (!_autoRegistered) _status("Le raccourci automatique est indisponible. Modifie-le ci-dessous.");
     }
 
     internal bool ChangeHotkey(int id, int modifiers, uint key)
@@ -117,8 +117,8 @@ internal sealed class WindowEngine : IDisposable
 
     internal void CenterLastForeground()
     {
-        if (_lastForeground != 0 && Center(_lastForeground)) _status("Window centered.");
-        else _status("No compatible window to center.");
+        if (_lastForeground != 0 && Center(_lastForeground)) _status("Fenêtre centrée.");
+        else _status("Aucune fenêtre compatible à centrer.");
     }
 
     internal bool SetAutomatic(bool enabled)
@@ -127,7 +127,7 @@ internal sealed class WindowEngine : IDisposable
         if (enabled && _showHook == 0)
         {
             _showHook = Native.SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, 0, _callback, 0, 0, 0);
-            if (_showHook == 0) { _automatic = false; _status("Automatic centering could not start."); }
+            if (_showHook == 0) { _automatic = false; _status("Le centrage automatique n’a pas pu démarrer."); }
         }
         else if (!enabled && _showHook != 0)
         {
@@ -166,7 +166,7 @@ internal sealed class WindowEngine : IDisposable
         }
         catch
         {
-            _status("A window event could not be processed.");
+            _status("Un événement de fenêtre n’a pas pu être traité.");
         }
     }
 
@@ -224,7 +224,7 @@ internal sealed class WindowEngine : IDisposable
             if (IsValidShortcut(settings.AutomaticModifiers, settings.AutomaticKey)) { _autoModifiers = settings.AutomaticModifiers; _autoKey = settings.AutomaticKey; }
             if (settings.AppRules is not null) _appRules.AddRange(settings.AppRules.Where(rule => !string.IsNullOrWhiteSpace(rule.ProcessName)).Take(100));
         }
-        catch { _status("Saved shortcuts could not be loaded. Default shortcuts are shown."); }
+        catch { _status("Les raccourcis enregistrés n’ont pas pu être chargés. Les raccourcis par défaut sont affichés."); }
     }
 
     private bool SaveSettings()
