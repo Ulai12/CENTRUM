@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Centrum window mark</title>
+  <desc id="desc">Three blue window panels aligned around a bright central point.</desc>
+  <defs>
+    <linearGradient id="bg" x1="44" y1="24" x2="468" y2="488" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17243D"/><stop offset="1" stop-color="#111522"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="115" y1="103" x2="384" y2="412" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#71C7FF"/><stop offset=".52" stop-color="#4E8EFF"/><stop offset="1" stop-color="#9C7BFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="476" height="476" rx="132" fill="url(#bg)"/>
+  <rect x="105" y="111" width="220" height="178" rx="24" fill="#202F4B" stroke="#5DAAFF" stroke-width="15"/>
+  <path d="M105 158h220" stroke="#5DAAFF" stroke-width="13"/>
+  <circle cx="137" cy="135" r="6" fill="#B7E6FF"/><circle cx="160" cy="135" r="6" fill="#B7E6FF"/>
+  <rect x="188" y="226" width="220" height="178" rx="24" fill="#19253D" stroke="url(#blue)" stroke-width="16"/>
+  <path d="M188 273h220" stroke="#579EFF" stroke-width="13"/>
+  <circle cx="220" cy="250" r="6" fill="#C5E7FF"/><circle cx="243" cy="250" r="6" fill="#C5E7FF"/>
+  <circle cx="256" cy="325" r="32" fill="#C8F2FF" opacity=".18"/>
+  <circle cx="256" cy="325" r="14" fill="#D7F7FF"/>
+</svg>
+

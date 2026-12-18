@@ -1,0 +1,20 @@
+<!--
+  Work around Windows App SDK issue #6720:
+  unpackaged WinUI 3 dotnet publish generates the app PRI in the build
+  directory but does not add it to the publish file list.
+  Keep this target additive and guarded so it becomes harmless when the
+  SDK eventually supplies the publish wiring itself.
+-->
+<Project>
+  <Target Name="AddProjectPriToResolvedFileToPublish"
+          BeforeTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="$(GenerateProjectPriFile)">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ProjectPriFullPath)"
+                             Condition="Exists('$(ProjectPriFullPath)')">
+        <RelativePath>$(ProjectPriFileName)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>
