@@ -1,0 +1,74 @@
+name: Build and publish GitHub release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      display_version:
+        description: Public version, for example 0.001
+        required: true
+        type: string
+        default: '0.001'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Select version
+        id: version
+        shell: pwsh
+        env:
+          DISPLAY_VERSION_INPUT: ${{ inputs.display_version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $displayVersion = $env:DISPLAY_VERSION_INPUT
+            if ($displayVersion -notmatch '^0\.(\d{3})$') {
+              throw "Invalid public version: '$displayVersion'. Use the format 0.001."
+            }
+            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            if ($sequence -lt 1) { throw 'The public version must start at 0.001.' }
+            $packageVersion = "1.0.$sequence"
+          } else {
+            $packageVersion = $env:REF_NAME.Substring(1)
+            if ($packageVersion -notmatch '^1\.0\.(\d+)$') {
+              throw "Invalid package tag: '$($env:REF_NAME)'. Use v1.0.N."
+            }
+            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            $displayVersion = '0.{0:D3}' -f $sequence
+          }
+          Write-Output "Public version: $displayVersion; package version: $packageVersion"
+          "display=$displayVersion" >> $env:GITHUB_OUTPUT
+          "package=$packageVersion" >> $env:GITHUB_OUTPUT
+      - name: Publish self-contained app
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Build installer and update feed
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --msi --instLocation Either --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md --msiTopBanner Assets/InstallerBanner.bmp
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+        with:
+          name: Centrum ${{ env.DISPLAY_VERSION }}
+          tag_name: v${{ env.PACKAGE_VERSION }}
+          target_commitish: main
+          files: Releases/*

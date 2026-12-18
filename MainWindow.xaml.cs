@@ -1,0 +1,1507 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.Win32;
+using Velopack;
+using Velopack.Exceptions;
+using Velopack.Sources;
+using Windows.Graphics;
+using WinRT.Interop;
+
+namespace Centrum;
+
+public sealed partial class MainWindow : Window
+{
+    private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunRegistryValueName = "Centrum";
+
+    private readonly WindowEngine _engine;
+    private readonly nint _hwnd;
+    private readonly WindowEngine.SubclassProc _subclass;
+    private readonly DispatcherQueueTimer _windowRefreshTimer;
+    private readonly DispatcherQueueTimer _overviewRefreshTimer;
+
+    private List<DetectedWindowRow> _allDetectedWindows = new();
+    private DetectedWindowRow? _selectedWindow;
+    private WindowEngine.TargetWindowInfo? _currentTarget;
+    private EventWaitHandle? _activateEvent;
+    private RegisteredWaitHandle? _activateWaitHandle;
+    private nint _trayIcon;
+    private bool _auto;
+    private bool _allowExit;
+    private bool _hasHandledLaunch;
+    private bool _updateInProgress;
+    private bool _windowRefreshInProgress;
+    private bool _overviewRefreshInProgress;
+    private bool _isInitializing = true;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+
+        _hwnd = WindowNative.GetWindowHandle(this);
+        _engine = new WindowEngine(_hwnd, SetStatus);
+
+        InitializeWindowSize();
+        LoadPreferencesIntoUi();
+        string displayVersion = GetDisplayVersion();
+        AppVersionBadge.Text = displayVersion;
+        AboutVersionText.Text = $"CENTRUM · Version {displayVersion} · .NET {Environment.Version.Major}";
+
+        _isInitializing = false;
+
+        Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
+        Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
+        PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
+        UpdateResponsiveLayout(PageHost.ActualWidth);
+
+        ApplyTitleBarTheme();
+        _subclass = WindowProc;
+        Native.SetWindowSubclass(_hwnd, _subclass, 1, 0);
+
+        _windowRefreshTimer = DispatcherQueue.CreateTimer();
+        _windowRefreshTimer.Interval = TimeSpan.FromSeconds(4);
+        _windowRefreshTimer.Tick += async (_, _) => await RefreshOpenWindowsAsync();
+
+        _overviewRefreshTimer = DispatcherQueue.CreateTimer();
+        _overviewRefreshTimer.Interval = TimeSpan.FromSeconds(3);
+        _overviewRefreshTimer.Tick += async (_, _) => await RefreshOverviewMetricsAsync();
+
+        _engine.RegisterHotkeys();
+        _engine.HotkeyTriggered += OnHotkeyTriggered;
+        RefreshShortcutUi();
+        StartSingleInstanceListener();
+
+        _engine.AutomaticStateChanged += OnAutomaticStateChanged;
+        _engine.ForegroundWindowChanged += OnForegroundWindowChanged;
+        _engine.WindowCentered += OnWindowCentered;
+
+        AppNavigation.SelectionChanged += Navigation_SelectionChanged;
+        if (OverviewPage.Visibility == Visibility.Visible)
+            _overviewRefreshTimer.Start();
+
+        BuildRulesList();
+        AddTrayIcon();
+        UpdateAutoUi(_auto, updateStatus: false);
+        UpdatePolicyHint();
+        _ = RefreshOverviewMetricsAsync();
+
+        if (_engine.AutoOnLaunch)
+            SetAutomatic(true);
+
+        Activated += (_, _) =>
+        {
+            _ = Task.Run(_engine.PrimeForegroundTarget);
+            _ = RefreshOverviewMetricsAsync();
+
+            if (_hasHandledLaunch) return;
+            _hasHandledLaunch = true;
+
+            if (_engine.StartMinimizedToTray)
+            {
+                _overviewRefreshTimer.Stop();
+                ShowWindow(_hwnd, 0);
+                SetStatus("Centrum a démarré réduit dans la zone de notification.");
+            }
+            else if (_engine.CenterMainOnLaunch)
+            {
+                DispatcherQueue.TryEnqueue(_engine.CenterMainWindow);
+            }
+        };
+
+        Closed += (_, _) =>
+        {
+            _windowRefreshTimer.Stop();
+            _overviewRefreshTimer.Stop();
+            _activateWaitHandle?.Unregister(null);
+            _activateEvent?.Dispose();
+            RemoveTrayIcon();
+            _engine.Dispose();
+            Native.RemoveWindowSubclass(_hwnd, _subclass, 1);
+        };
+    }
+
+    private void InitializeWindowSize()
+    {
+        try
+        {
+            var appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
+            appWindow.Resize(new SizeInt32(1060, 760));
+        }
+        catch
+        {
+            // Keep default window size if AppWindow sizing is unavailable.
+        }
+
+        ApplyWindowIcon();
+    }
+
+    private void ApplyWindowIcon()
+    {
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Centrum.ico");
+        if (!File.Exists(iconPath))
+        {
+            SetStatus("L’icône de CENTRUM est introuvable dans le dossier Assets.");
+            return;
+        }
+
+        try
+        {
+            var appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
+            appWindow.SetIcon(iconPath);
+        }
+        catch (Exception exception)
+        {
+            SetStatus($"Impossible d’appliquer l’icône de CENTRUM : {exception.Message}");
+        }
+    }
+
+    private void LoadPreferencesIntoUi()
+    {
+        ThemeSelector.SelectedIndex = _engine.ThemeIndex;
+        ApplyRequestedTheme(_engine.ThemeIndex);
+
+        BackdropSelector.SelectedIndex = _engine.BackdropIndex;
+        ApplyBackdrop(_engine.BackdropIndex);
+
+        AutoPolicySelector.SelectedIndex = (int)_engine.AutoPolicy;
+        MonitorModeSelector.SelectedIndex = (int)_engine.MonitorMode;
+        SkipFullscreenToggle.IsOn = _engine.SkipFullscreenWindows;
+        RestoreMaximizedToggle.IsOn = _engine.RestoreMaximizedOnManualCenter;
+        AutoDelaySlider.Value = _engine.AutoDelayMs;
+        UpdateAutoDelayText(_engine.AutoDelayMs);
+
+        CenterMainOnLaunchToggle.IsOn = _engine.CenterMainOnLaunch;
+        AutoOnLaunchToggle.IsOn = _engine.AutoOnLaunch;
+        StartMinimizedToggle.IsOn = _engine.StartMinimizedToTray;
+        MinimizeToTrayToggle.IsOn = _engine.MinimizeToTrayOnClose;
+        StartWithWindowsToggle.IsOn = IsStartupEnabled();
+    }
+
+    private void OnActualThemeChanged()
+    {
+        ApplyTitleBarTheme();
+        BuildRulesList();
+        ApplyWindowSearchFilter();
+        UpdateAutoUi(_auto, updateStatus: false);
+        RefreshShortcutUi();
+    }
+
+    private void ApplyRequestedTheme(int index)
+    {
+        Root.RequestedTheme = index switch
+        {
+            0 => ElementTheme.Dark,
+            1 => ElementTheme.Light,
+            _ => ElementTheme.Default
+        };
+    }
+
+    private void ApplyBackdrop(int index)
+    {
+        try
+        {
+            SystemBackdrop = index switch
+            {
+                1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+                2 => new DesktopAcrylicBackdrop(),
+                _ => new MicaBackdrop { Kind = MicaKind.Base }
+            };
+        }
+        catch
+        {
+            SystemBackdrop = new MicaBackdrop();
+        }
+    }
+
+    private Brush ResolveThemeBrush(string key)
+    {
+        string themeKey = Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
+        if (Application.Current.Resources.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) &&
+            dictObj is ResourceDictionary dict &&
+            dict.TryGetValue(key, out object? brushObj) &&
+            brushObj is Brush brush)
+        {
+            return brush;
+        }
+        return (Brush)Application.Current.Resources[key];
+    }
+
+    private void UpdateResponsiveLayout(double windowWidth)
+    {
+        bool compactLayout = windowWidth < 680;
+        bool compactActions = windowWidth < 460;
+        bool centerAllActionsStacked = windowWidth < 800;
+        bool twoQuickCols = windowWidth >= 900;
+        QuickActionsGrid.ColumnDefinitions[1].Width = twoQuickCols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        QuickActionsGrid.ColumnSpacing = twoQuickCols ? 14 : 0;
+        Grid.SetColumn(AutoCard, twoQuickCols ? 1 : 0);
+        Grid.SetRow(AutoCard, twoQuickCols ? 0 : 1);
+        Grid.SetRow(CenterAllCard, twoQuickCols ? 1 : 2);
+        Grid.SetColumn(CenterAllCard, 0);
+        Grid.SetColumnSpan(CenterAllCard, twoQuickCols ? 2 : 1);
+
+        CenterQuickActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        CenterAllActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        Grid.SetRow(CenterAllActions, centerAllActionsStacked ? 1 : 0);
+        Grid.SetColumn(CenterAllActions, centerAllActionsStacked ? 1 : 2);
+        Grid.SetColumnSpan(CenterAllActions, centerAllActionsStacked ? 2 : 1);
+        CenterAllLayout.ColumnDefinitions[2].Width = centerAllActionsStacked
+            ? new GridLength(0)
+            : GridLength.Auto;
+        CenterAllLayout.ColumnSpacing = compactActions ? 10 : 16;
+        OverviewStatusBar.Margin = new Thickness(compactLayout ? 18 : 32, 0, compactLayout ? 18 : 32, 16);
+
+        bool twoSummaryCols = windowWidth >= 780;
+        SummaryGrid.ColumnDefinitions[1].Width = twoSummaryCols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        SummaryGrid.ColumnSpacing = twoSummaryCols ? 14 : 0;
+        Grid.SetColumn(SummaryShortcutsCard, twoSummaryCols ? 1 : 0);
+        Grid.SetRow(SummaryShortcutsCard, twoSummaryCols ? 0 : 1);
+
+        AutoPolicyLayout.ColumnDefinitions[1].Width = compactLayout
+            ? new GridLength(0)
+            : GridLength.Auto;
+        AutoPolicyLayout.ColumnSpacing = compactLayout ? 0 : 18;
+        AutoPolicySelector.MinWidth = compactLayout ? 0 : 280;
+        Grid.SetRow(AutoPolicySelector, compactLayout ? 1 : 0);
+        Grid.SetColumn(AutoPolicySelector, compactLayout ? 0 : 1);
+        Grid.SetColumnSpan(AutoPolicySelector, compactLayout ? 2 : 1);
+
+        ManualRuleLayout.ColumnSpacing = compactLayout ? 8 : 10;
+        ManualRuleBehavior.MinWidth = compactLayout ? 155 : 175;
+        Grid.SetRow(ManualProcessBox, 0);
+        Grid.SetColumn(ManualProcessBox, 0);
+        Grid.SetColumnSpan(ManualProcessBox, compactLayout ? 3 : 1);
+        Grid.SetRow(ManualRuleBehavior, compactLayout ? 1 : 0);
+        Grid.SetColumn(ManualRuleBehavior, compactLayout ? 0 : 1);
+        Grid.SetRow(AddManualRuleBtn, compactLayout ? 1 : 0);
+        Grid.SetColumn(AddManualRuleBtn, 2);
+        Grid.SetColumnSpan(AddManualRuleBtn, 1);
+        SelectedWindowActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+
+        ShortcutsHeaderLayout.ColumnDefinitions[1].Width = compactLayout
+            ? new GridLength(0)
+            : GridLength.Auto;
+        ShortcutsHeaderLayout.ColumnSpacing = compactLayout ? 0 : 14;
+        Grid.SetRow(ShortcutPageActions, 1);
+        Grid.SetColumn(ShortcutPageActions, 0);
+        Grid.SetColumnSpan(ShortcutPageActions, 2);
+        ShortcutPageActions.Orientation = Orientation.Horizontal;
+        ShortcutPageActions.HorizontalAlignment = HorizontalAlignment.Left;
+
+        bool compactShortcuts = windowWidth < 1040;
+        ConfigureHotkeyRow(CenterHotkeyRow, CenterHotkeyDescription, compactShortcuts);
+        ConfigureHotkeyRow(AutoHotkeyRow, AutoHotkeyDescription, compactShortcuts);
+        ConfigureHotkeyRow(CenterAllHotkeyRow, CenterAllHotkeyDescription, compactShortcuts);
+        ConfigureHotkeyRow(NextMonitorHotkeyRow, NextMonitorHotkeyDescription, compactShortcuts);
+
+        AutoDelayLayout.ColumnSpacing = compactLayout ? 0 : 18;
+        AutoDelayLayout.ColumnDefinitions[1].Width = compactLayout
+            ? new GridLength(1, GridUnitType.Star)
+            : new GridLength(220);
+        Grid.SetRow(AutoDelaySlider, compactLayout ? 1 : 0);
+        Grid.SetColumn(AutoDelaySlider, compactLayout ? 0 : 1);
+        Grid.SetColumnSpan(AutoDelaySlider, compactLayout ? 2 : 1);
+
+        double horizontalPadding = compactLayout ? 18 : 32;
+        double topPadding = compactLayout ? 16 : 20;
+        Thickness pagePadding = new(horizontalPadding, topPadding, horizontalPadding, 20);
+        OverviewContent.Padding = pagePadding;
+        RulesContent.Padding = pagePadding;
+        ShortcutsContent.Padding = pagePadding;
+        SettingsContent.Padding = pagePadding;
+    }
+
+    private static void ConfigureHotkeyRow(Grid row, StackPanel description, bool stacked)
+    {
+        row.ColumnDefinitions[0].Width = stacked
+            ? new GridLength(0)
+            : new GridLength(1, GridUnitType.Star);
+        row.ColumnSpacing = stacked ? 8 : 12;
+        Grid.SetColumn(description, 0);
+        Grid.SetColumnSpan(description, stacked ? 4 : 1);
+        Grid.SetRow(description, 0);
+
+        foreach (var child in row.Children)
+        {
+            if (child is FrameworkElement element && !ReferenceEquals(element, description))
+                Grid.SetRow(element, stacked ? 1 : 0);
+        }
+    }
+
+    private void ApplyTitleBarTheme()
+    {
+        if (!AppWindowTitleBar.IsCustomizationSupported()) return;
+
+        try
+        {
+            var titleBar = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd)).TitleBar;
+            bool dark = Root.ActualTheme == ElementTheme.Dark;
+            var foreground = dark ? Colors.White : Colors.DarkSlateGray;
+            var inactiveForeground = dark
+                ? Windows.UI.Color.FromArgb(255, 174, 184, 198)
+                : Windows.UI.Color.FromArgb(255, 86, 97, 116);
+            var transparent = Windows.UI.Color.FromArgb(0, 0, 0, 0);
+            var hover = dark
+                ? Windows.UI.Color.FromArgb(255, 54, 61, 74)
+                : Windows.UI.Color.FromArgb(255, 226, 232, 241);
+            var pressed = dark
+                ? Windows.UI.Color.FromArgb(255, 69, 77, 91)
+                : Windows.UI.Color.FromArgb(255, 210, 218, 230);
+
+            titleBar.ExtendsContentIntoTitleBar = true;
+            titleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+            titleBar.BackgroundColor = transparent;
+            titleBar.InactiveBackgroundColor = transparent;
+            titleBar.ForegroundColor = foreground;
+            titleBar.InactiveForegroundColor = inactiveForeground;
+            titleBar.ButtonBackgroundColor = transparent;
+            titleBar.ButtonInactiveBackgroundColor = transparent;
+            titleBar.ButtonForegroundColor = foreground;
+            titleBar.ButtonInactiveForegroundColor = inactiveForeground;
+            titleBar.ButtonHoverBackgroundColor = hover;
+            titleBar.ButtonHoverForegroundColor = foreground;
+            titleBar.ButtonPressedBackgroundColor = pressed;
+            titleBar.ButtonPressedForegroundColor = foreground;
+        }
+        catch
+        {
+            // Keep the operating system's native title bar colors if customization is unavailable.
+        }
+    }
+
+    private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        string page = (args.SelectedItem as NavigationViewItem)?.Tag?.ToString() ?? "overview";
+        OverviewPage.Visibility = page == "overview" ? Visibility.Visible : Visibility.Collapsed;
+        RulesPage.Visibility = page == "rules" ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        if (page == "rules")
+        {
+            BuildRulesList();
+            _windowRefreshTimer.Start();
+            _ = RefreshOpenWindowsAsync();
+        }
+        else
+        {
+            _windowRefreshTimer.Stop();
+        }
+
+        if (page == "overview")
+        {
+            _overviewRefreshTimer.Start();
+            _ = RefreshOverviewMetricsAsync();
+        }
+        else
+        {
+            _overviewRefreshTimer.Stop();
+        }
+    }
+
+    private async Task RefreshOverviewMetricsAsync()
+    {
+        if (_overviewRefreshInProgress || OverviewPage.Visibility != Visibility.Visible) return;
+        _overviewRefreshInProgress = true;
+        try
+        {
+            var targetTask = Task.Run(_engine.GetLastForegroundInfo);
+            var windowsTask = Task.Run(_engine.GetOpenWindows);
+            var monitorsTask = Task.Run(_engine.GetMonitorCount);
+            await Task.WhenAll(targetTask, windowsTask, monitorsTask);
+            if (OverviewPage.Visibility != Visibility.Visible) return;
+
+            var target = targetTask.Result;
+            var openWindows = windowsTask.Result;
+            int monitorCount = monitorsTask.Result;
+            _currentTarget = target;
+
+            int movableCount = openWindows.Count(w => !w.IsMaximized && !(_engine.SkipFullscreenWindows && w.IsFullscreen));
+
+            if (target is null)
+            {
+                TargetWindowText.Text = "Aucune fenêtre cible détectée pour le moment.";
+                QuickExcludeTargetBtn.IsEnabled = false;
+            }
+            else
+            {
+                string suffix = target.IsFullscreen ? " (Plein écran)" : target.IsMaximized ? " (Maximisée)" : string.Empty;
+                TargetWindowText.Text = $"Cible : {target.ProcessName} · {target.Title}{suffix}";
+                QuickExcludeTargetBtn.IsEnabled = target.AppRule != false;
+                ToolTipService.SetToolTip(
+                    QuickExcludeTargetBtn,
+                    target.AppRule == false
+                        ? $"{target.ProcessName} est déjà exclue du centrage automatique"
+                        : $"Ne jamais centrer {target.ProcessName} automatiquement");
+            }
+
+            NextMonitorQuickBtn.IsEnabled = monitorCount > 1;
+            ToolTipService.SetToolTip(
+                NextMonitorQuickBtn,
+                monitorCount > 1
+                    ? $"Déplacer et centrer la fenêtre active sur l’écran suivant ({monitorCount} écrans détectés)"
+                    : "Un seul écran actif détecté");
+
+            OpenWindowsSummaryText.Text = movableCount switch
+            {
+                0 => "Aucune fenêtre compatible prête à être centrée.",
+                1 => "1 fenêtre visible prête à être replacée sans changer le focus.",
+                _ => $"{movableCount} fenêtres visibles prêtes à être replacées sans changer le focus."
+            };
+
+            UpdateOverviewSummaries();
+        }
+        catch
+        {
+            // Non-critical live preview refresh.
+        }
+        finally
+        {
+            _overviewRefreshInProgress = false;
+        }
+    }
+
+    private void UpdateOverviewSummaries()
+    {
+        int rulesCount = _engine.AppRules.Count;
+        RulesSummaryTitle.Text = rulesCount switch
+        {
+            0 => "Aucune règle personnalisée",
+            1 => "1 règle personnalisée active",
+            _ => $"{rulesCount} règles personnalisées actives"
+        };
+
+        MonitorSummaryTitle.Text = _engine.MonitorMode switch
+        {
+            CenterMonitorMode.CursorMonitor => "Cible : écran où se trouve le curseur",
+            CenterMonitorMode.PrimaryMonitor => "Cible : écran principal",
+            _ => "Cible : écran actuel de la fenêtre"
+        };
+
+        OverviewPolicyLabel.Text = _engine.AutoPolicy == AutoCenterPolicy.AllExceptExcluded
+            ? "Mode : Toutes sauf exclusions"
+            : "Mode : Apps autorisées uniquement";
+
+        int centered = _engine.SessionCenteredCount;
+        string centeredLabel = centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées";
+        PaneStatsLabel.Text = centeredLabel;
+
+        int activeHotkeys = _engine.ActiveHotkeyCount;
+        int totalHotkeys = WindowEngine.AllHotkeyIds.Length;
+        bool hookFallback = _engine.IsHotkeyFallbackActive(WindowEngine.CenterHotkeyId)
+            || _engine.IsHotkeyFallbackActive(WindowEngine.AutomaticHotkeyId)
+            || _engine.IsHotkeyFallbackActive(WindowEngine.CenterAllHotkeyId)
+            || _engine.IsHotkeyFallbackActive(WindowEngine.NextMonitorHotkeyId);
+        HotkeyConflictBadge.Visibility = activeHotkeys < totalHotkeys ? Visibility.Visible : Visibility.Collapsed;
+        string hotkeySummary = hookFallback
+            ? $"{totalHotkeys}/{totalHotkeys} raccourcis actifs (relais clavier)"
+            : $"{activeHotkeys}/{totalHotkeys} raccourcis globaux actifs";
+        SessionStatsText.Text = $"{hotkeySummary} · {centeredLabel} cette session.";
+
+        HistoryButtonText.Text = $"Historique ({_engine.RecentHistory.Count})";
+    }
+
+    private void BuildRulesList()
+    {
+        var rules = _engine.AppRules
+            .Select(rule => new RuleRow(
+                rule.ProcessName,
+                rule.CenterAutomatically ? "Toujours centrer" : "Ne jamais centrer",
+                ResolveThemeBrush(rule.CenterAutomatically ? "BrandSoftBrush" : "DangerPillBrush"),
+                ResolveThemeBrush(rule.CenterAutomatically ? "AccentTextBrush" : "DangerTextBrush")))
+            .ToList();
+
+        RulesList.ItemsSource = rules;
+        RulesCountBadge.Text = rules.Count.ToString();
+        NoRulesText.Visibility = rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ClearAllRulesBtn.Visibility = rules.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateOverviewSummaries();
+    }
+
+    private async Task RefreshOpenWindowsAsync()
+    {
+        if (_windowRefreshInProgress || RulesPage.Visibility != Visibility.Visible) return;
+        _windowRefreshInProgress = true;
+        try
+        {
+            var windows = await Task.Run(_engine.GetOpenWindows);
+            if (RulesPage.Visibility != Visibility.Visible) return;
+
+            _allDetectedWindows = windows.Select(window =>
+            {
+                string ruleLabel = window.CenterAutomatically switch
+                {
+                    true => "Toujours centrer",
+                    false => "Ne jamais centrer",
+                    _ => "Par défaut"
+                };
+                string badgeBgKey = window.CenterAutomatically switch
+                {
+                    true => "BrandSoftBrush",
+                    false => "DangerPillBrush",
+                    _ => "NeutralPillBrush"
+                };
+                string badgeFgKey = window.CenterAutomatically switch
+                {
+                    true => "AccentTextBrush",
+                    false => "DangerTextBrush",
+                    _ => "SecondaryTextBrush"
+                };
+                string stateSuffix = window.IsFullscreen
+                    ? " · Plein écran"
+                    : window.IsMaximized
+                        ? " · Maximisée"
+                        : string.Empty;
+
+                return new DetectedWindowRow(
+                    window.Handle,
+                    (long)window.Handle,
+                    window.Title,
+                    window.ProcessName,
+                    $"{window.ProcessName}.exe{stateSuffix}",
+                    window.CenterAutomatically,
+                    window.IsMaximized,
+                    window.IsFullscreen,
+                    ruleLabel,
+                    ResolveThemeBrush(badgeBgKey),
+                    ResolveThemeBrush(badgeFgKey));
+            }).ToList();
+
+            ApplyWindowSearchFilter();
+        }
+        catch
+        {
+            SetStatus("Impossible de détecter les fenêtres ouvertes pour le moment.");
+        }
+        finally
+        {
+            _windowRefreshInProgress = false;
+        }
+    }
+
+    private void ApplyWindowSearchFilter()
+    {
+        string query = WindowSearchBox.Text.Trim();
+        var filtered = string.IsNullOrEmpty(query)
+            ? _allDetectedWindows
+            : _allDetectedWindows.Where(w =>
+                w.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                w.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        OpenWindowsCountBadge.Text = filtered.Count.ToString();
+        NoDetectedWindowsText.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (DetectedWindowsList.ItemsSource is List<DetectedWindowRow> current && AreWindowListsEquivalent(current, filtered))
+        {
+            if (_selectedWindow is not null)
+            {
+                var updated = filtered.FirstOrDefault(r => r.Handle == _selectedWindow.Handle);
+                if (updated is not null) ShowSelectedWindow(updated);
+            }
+            return;
+        }
+
+        nint selectedHandle = _selectedWindow?.Handle ?? 0;
+        DetectedWindowsList.ItemsSource = filtered;
+        var selected = filtered.FirstOrDefault(row => row.Handle == selectedHandle);
+        DetectedWindowsList.SelectedItem = selected;
+        ShowSelectedWindow(selected);
+    }
+
+    private static bool AreWindowListsEquivalent(List<DetectedWindowRow> a, List<DetectedWindowRow> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (a[i].Handle != b[i].Handle ||
+                a[i].Title != b[i].Title ||
+                a[i].RuleLabel != b[i].RuleLabel ||
+                a[i].IsMaximized != b[i].IsMaximized ||
+                a[i].IsFullscreen != b[i].IsFullscreen)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void ShowSelectedWindow(DetectedWindowRow? window)
+    {
+        _selectedWindow = window;
+        SelectedWindowPanel.Visibility = window is null ? Visibility.Collapsed : Visibility.Visible;
+        if (window is null) return;
+
+        SelectedWindowTitle.Text = window.Title;
+        SelectedWindowProcess.Text = $"{window.ProcessName}.exe · La règle s’applique à toutes les fenêtres de ce processus.";
+
+        var accentStyle = Application.Current.Resources.TryGetValue("AccentButtonStyle", out object? accObj)
+            ? accObj as Style
+            : null;
+        var defaultStyle = Application.Current.Resources.TryGetValue("DefaultButtonStyle", out object? defObj)
+            ? defObj as Style
+            : null;
+        DefaultRuleBtn.Style = window.CenterAutomatically is null ? accentStyle : defaultStyle;
+        AllowRuleBtn.Style = window.CenterAutomatically == true ? accentStyle : defaultStyle;
+        ExcludeRuleBtn.Style = window.CenterAutomatically == false ? accentStyle : defaultStyle;
+    }
+
+    private void WindowSearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyWindowSearchFilter();
+    private void DetectedWindowsList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        ShowSelectedWindow(DetectedWindowsList.SelectedItem as DetectedWindowRow);
+    private void RefreshWindowsButton_Click(object sender, RoutedEventArgs e) => _ = RefreshOpenWindowsAsync();
+
+    private void SetRuleDefault_Click(object sender, RoutedEventArgs e) => ApplySelectedRule(null);
+    private void SetRuleAllow_Click(object sender, RoutedEventArgs e) => ApplySelectedRule(true);
+    private void SetRuleExclude_Click(object sender, RoutedEventArgs e) => ApplySelectedRule(false);
+
+    private void ApplySelectedRule(bool? centerAutomatically)
+    {
+        if (_selectedWindow is null) return;
+        string processName = _selectedWindow.ProcessName;
+
+        if (centerAutomatically is null)
+            _engine.RemoveAppRule(processName);
+        else
+            _engine.SetAppRule(processName, centerAutomatically.Value);
+
+        BuildRulesList();
+        SetStatus(_engine.SettingsSaved
+            ? $"Règle mise à jour pour {processName}."
+            : "La règle a été modifiée, mais n’a pas pu être enregistrée.");
+        _ = RefreshOpenWindowsAsync();
+    }
+
+    private void QuickCenterRowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: long handleValue })
+            _engine.CenterWindow((nint)handleValue);
+    }
+
+    private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is not null) _engine.CenterWindow(_selectedWindow.Handle);
+    }
+
+    private void AutoPolicySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || AutoPolicySelector.SelectedIndex < 0) return;
+        _engine.AutoPolicy = (AutoCenterPolicy)AutoPolicySelector.SelectedIndex;
+        UpdatePolicyHint();
+        UpdateOverviewSummaries();
+        SetStatus(_engine.SettingsSaved
+            ? "Mode de centrage automatique enregistré."
+            : "Mode modifié, mais non enregistré.");
+    }
+
+    private void UpdatePolicyHint()
+    {
+        AutoPolicyHint.Text = _engine.AutoPolicy == AutoCenterPolicy.AllExceptExcluded
+            ? "Toutes les nouvelles fenêtres sont centrées, sauf les applications marquées « Ne jamais centrer »."
+            : "Seules les applications explicitement marquées « Toujours centrer » sont centrées automatiquement.";
+    }
+
+    private void AddManualRuleButton_Click(object sender, RoutedEventArgs e) => AddManualRule();
+
+    private void ManualProcessBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter) AddManualRule();
+    }
+
+    private void AddManualRule()
+    {
+        string raw = ManualProcessBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            SetStatus("Saisis un nom de processus (ex : notepad ou chrome).");
+            return;
+        }
+
+        bool centerAutomatically = ManualRuleBehavior.SelectedIndex == 0;
+        _engine.SetAppRule(raw, centerAutomatically);
+        ManualProcessBox.Text = string.Empty;
+        BuildRulesList();
+        _ = RefreshOpenWindowsAsync();
+        SetStatus(_engine.SettingsSaved
+            ? $"Règle ajoutée pour {Path.GetFileNameWithoutExtension(raw)}."
+            : "Règle ajoutée, mais non enregistrée.");
+    }
+
+    private void ToggleRuleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string processName }) return;
+        bool current = _engine.GetAppRule(processName) ?? true;
+        _engine.SetAppRule(processName, !current);
+        BuildRulesList();
+        _ = RefreshOpenWindowsAsync();
+        SetStatus($"Règle basculée pour {processName}.");
+    }
+
+    private void RemoveRuleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string processName }) return;
+        _engine.RemoveAppRule(processName);
+        BuildRulesList();
+        SetStatus(_engine.SettingsSaved
+            ? $"Règle supprimée : {processName}."
+            : "La règle a été retirée, mais n’a pas pu être enregistrée.");
+        _ = RefreshOpenWindowsAsync();
+    }
+
+    private async void ClearAllRulesButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Effacer toutes les règles ?",
+            Content = $"Cette action supprimera les {_engine.AppRules.Count} règles personnalisées enregistrées.",
+            PrimaryButtonText = "Tout effacer",
+            CloseButtonText = "Annuler",
+            XamlRoot = Root.XamlRoot
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        _engine.ClearAllAppRules();
+        BuildRulesList();
+        _ = RefreshOpenWindowsAsync();
+        SetStatus("Toutes les règles personnalisées ont été supprimées.");
+    }
+
+    private void CenterButton_Click(object sender, RoutedEventArgs e) => _engine.CenterLastForeground();
+
+    private void CenterPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: string raw } &&
+            double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double fraction))
+        {
+            _engine.CenterLastForeground(scaleFraction: fraction);
+        }
+    }
+
+    private void CenterPrimaryMonitor_Click(object sender, RoutedEventArgs e) =>
+        _engine.CenterLastForeground(modeOverride: CenterMonitorMode.PrimaryMonitor);
+
+    private void NextMonitor_Click(object sender, RoutedEventArgs e) =>
+        _engine.MoveLastForegroundToNextMonitor();
+
+    private void QuickExcludeTargetBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentTarget is null) return;
+        _engine.SetAppRule(_currentTarget.ProcessName, false);
+        BuildRulesList();
+        _ = RefreshOverviewMetricsAsync();
+        SetStatus($"{_currentTarget.ProcessName} est désormais exclue du centrage automatique.");
+    }
+
+    private void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        var flyout = new MenuFlyout();
+        var items = _engine.RecentHistory;
+        if (items.Count == 0)
+        {
+            flyout.Items.Add(new MenuFlyoutItem { Text = "Aucune fenêtre centrée pour le moment", IsEnabled = false });
+        }
+        else
+        {
+            foreach (var entry in items)
+            {
+                string title = entry.Title.Length > 34 ? entry.Title[..34] + "…" : entry.Title;
+                var item = new MenuFlyoutItem
+                {
+                    Text = $"{entry.Timestamp:HH:mm:ss} · {entry.ProcessName} — {title} ({entry.ActionLabel})",
+                    Tag = (long)entry.Handle
+                };
+                item.Click += (s, _) =>
+                {
+                    if (s is MenuFlyoutItem { Tag: long h })
+                        _engine.CenterWindow((nint)h);
+                };
+                flyout.Items.Add(item);
+            }
+        }
+        flyout.ShowAt(HistoryButton);
+    }
+
+    private async void CenterAllButton_Click(object sender, RoutedEventArgs e) => await CenterAllWindowsAsync();
+
+    private async Task CenterAllWindowsAsync()
+    {
+        int count = await Task.Run(_engine.CenterAllOpenWindows);
+        SetStatus(count switch
+        {
+            0 => "Aucune fenêtre compatible à centrer.",
+            1 => "Une fenêtre a été centrée sans changer le focus.",
+            _ => $"{count} fenêtres ont été centrées sans changer le focus."
+        });
+        _ = RefreshOverviewMetricsAsync();
+    }
+
+    private void OpenRules_Click(object sender, RoutedEventArgs e) => AppNavigation.SelectedItem = AppNavigation.MenuItems[1];
+    private void OpenShortcuts_Click(object sender, RoutedEventArgs e) => AppNavigation.SelectedItem = AppNavigation.MenuItems[2];
+    private void OpenSettings_Click(object sender, RoutedEventArgs e) => AppNavigation.SelectedItem = AppNavigation.FooterMenuItems[1];
+
+    private void ThemeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || ThemeSelector.SelectedIndex < 0) return;
+        _engine.ThemeIndex = ThemeSelector.SelectedIndex;
+        ApplyRequestedTheme(_engine.ThemeIndex);
+        SetStatus(_engine.SettingsSaved ? "Thème enregistré." : "Le thème est appliqué, mais n’a pas pu être enregistré.");
+    }
+
+    private void BackdropSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
+        _engine.BackdropIndex = BackdropSelector.SelectedIndex;
+        ApplyBackdrop(_engine.BackdropIndex);
+        SetStatus(_engine.SettingsSaved ? "Matériau de fenêtre mis à jour." : "Matériau appliqué, mais non enregistré.");
+    }
+
+    private void MonitorModeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || MonitorModeSelector.SelectedIndex < 0) return;
+        _engine.MonitorMode = (CenterMonitorMode)MonitorModeSelector.SelectedIndex;
+        UpdateOverviewSummaries();
+        SetStatus("Écran cible mis à jour.");
+    }
+
+    private void SkipFullscreenToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.SkipFullscreenWindows = SkipFullscreenToggle.IsOn;
+    }
+
+    private void RestoreMaximizedToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.RestoreMaximizedOnManualCenter = RestoreMaximizedToggle.IsOn;
+    }
+
+    private void AutoDelaySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int ms = (int)Math.Round(e.NewValue / 10.0) * 10;
+        UpdateAutoDelayText(ms);
+        if (_isInitializing) return;
+        _engine.AutoDelayMs = ms;
+    }
+
+    private void UpdateAutoDelayText(int ms)
+    {
+        AutoDelayDescription.Text = $"{ms} ms · Laisse aux nouvelles fenêtres le temps de se stabiliser.";
+    }
+
+    private void StartWithWindowsToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        bool desired = StartWithWindowsToggle.IsOn;
+        if (!SetStartupEnabled(desired))
+        {
+            _isInitializing = true;
+            StartWithWindowsToggle.IsOn = !desired;
+            _isInitializing = false;
+            SetStatus("Impossible de modifier le démarrage automatique avec Windows.");
+            return;
+        }
+        SetStatus(desired ? "Centrum démarrera avec Windows." : "Démarrage automatique avec Windows désactivé.");
+    }
+
+    private void StartMinimizedToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.StartMinimizedToTray = StartMinimizedToggle.IsOn;
+    }
+
+    private void CenterMainOnLaunchToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.CenterMainOnLaunch = CenterMainOnLaunchToggle.IsOn;
+    }
+
+    private void AutoOnLaunchToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.AutoOnLaunch = AutoOnLaunchToggle.IsOn;
+    }
+
+    private void MinimizeToTrayToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.MinimizeToTrayOnClose = MinimizeToTrayToggle.IsOn;
+    }
+
+    private static bool IsStartupEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: false);
+            return key?.GetValue(RunRegistryValueName) is string value && !string.IsNullOrWhiteSpace(value);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool SetStartupEnabled(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: true)
+                ?? Registry.CurrentUser.CreateSubKey(RunRegistryPath, writable: true);
+            if (key is null) return false;
+
+            if (enabled)
+            {
+                string? exePath = Environment.ProcessPath;
+                if (string.IsNullOrWhiteSpace(exePath)) return false;
+                key.SetValue(RunRegistryValueName, $"\"{exePath}\"");
+            }
+            else
+            {
+                key.DeleteValue(RunRegistryValueName, throwOnMissingValue: false);
+            }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void OpenDataFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(_engine.SettingsDirectory);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = _engine.SettingsDirectory,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            SetStatus($"Dossier des préférences : {_engine.SettingsDirectory}");
+        }
+    }
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync(manual: true);
+
+    internal async Task CheckForUpdatesAsync(bool manual = false)
+    {
+        if (_updateInProgress) return;
+        if (manual)
+        {
+            CheckUpdatesButton.IsEnabled = false;
+            UpdateStatusText.Text = "Recherche de mises à jour en cours…";
+        }
+
+        try
+        {
+            var updates = new UpdateManager(new GithubSource("https://github.com/Ulai12/CENTRUM", accessToken: null, prerelease: false));
+            if (!updates.IsInstalled)
+            {
+                if (manual) UpdateStatusText.Text = "Version portable / développement — mises à jour automatiques inactives.";
+                return;
+            }
+
+            var update = await updates.CheckForUpdatesAsync();
+            if (update is null)
+            {
+                if (manual) UpdateStatusText.Text = $"Centrum est à jour (version {GetDisplayVersion()}).";
+                return;
+            }
+
+            string displayVersion = FormatDisplayVersion(update.TargetFullRelease.Version.ToString());
+            if (manual) UpdateStatusText.Text = $"Mise à jour {displayVersion} disponible.";
+
+            var dialog = new ContentDialog
+            {
+                Title = $"Mise à jour {displayVersion}",
+                Content = "Une nouvelle version de Centrum est prête à être installée.",
+                PrimaryButtonText = "Mettre à jour",
+                CloseButtonText = "Plus tard",
+                XamlRoot = Root.XamlRoot
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+            _updateInProgress = true;
+            SetStatus("Téléchargement de la mise à jour…");
+            UpdateStatusText.Text = "Téléchargement de la mise à jour…";
+            await updates.DownloadUpdatesAsync(update);
+            SetStatus("Fermeture de Centrum pour installer la mise à jour…");
+
+            _allowExit = true;
+            updates.WaitExitThenApplyUpdates(update.TargetFullRelease, restart: true);
+            Close();
+            Application.Current.Exit();
+        }
+        catch (NotInstalledException)
+        {
+            if (manual) UpdateStatusText.Text = "Version non installée via l’installateur — vérifie GitHub Releases.";
+        }
+        catch
+        {
+            _updateInProgress = false;
+            _allowExit = false;
+            if (manual) UpdateStatusText.Text = "Vérification des mises à jour impossible pour le moment.";
+            SetStatus("Vérification des mises à jour impossible pour le moment.");
+        }
+        finally
+        {
+            if (manual) CheckUpdatesButton.IsEnabled = true;
+        }
+    }
+
+    private static string FormatDisplayVersion(string packageVersion)
+    {
+        if (Version.TryParse(packageVersion, out var version) && version.Major == 1 && version.Minor == 0 && version.Build > 0)
+            return $"0.{version.Build:000}";
+        return packageVersion;
+    }
+
+    private static string GetDisplayVersion() =>
+        FormatDisplayVersion(typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "Version inconnue");
+
+    private nint WindowProc(nint hwnd, uint msg, nuint wParam, nint lParam, nuint id, nuint data)
+    {
+        if (msg == Native.WM_HOTKEY)
+        {
+            _engine.TriggerRegisteredHotkey((int)wParam);
+            return 0;
+        }
+
+        if (msg == Native.WM_TRAY_CALLBACK)
+        {
+            uint mouseMsg = (uint)lParam & 0xFFFF;
+            if (mouseMsg is Native.WM_LBUTTONDBLCLK or Native.WM_LBUTTONUP) RestoreFromTray();
+            else if (mouseMsg == Native.WM_RBUTTONUP) ShowTrayMenu();
+            return 0;
+        }
+        if (msg == Native.WM_COMMAND)
+        {
+            int cmd = (int)(wParam & 0xFFFF);
+            if (cmd == Native.TRAY_OPEN) RestoreFromTray();
+            else if (cmd == Native.TRAY_EXIT) ExitApplication();
+            else if (cmd == Native.TRAY_CENTER_ACTIVE) _engine.CenterLastForeground();
+            else if (cmd == Native.TRAY_CENTER_ALL) _ = CenterAllWindowsAsync();
+            else if (cmd == Native.TRAY_NEXT_MONITOR) _engine.MoveLastForegroundToNextMonitor();
+            else if (cmd == Native.TRAY_TOGGLE_AUTO) SetAutomatic(!_auto);
+            return 0;
+        }
+        if (msg == Native.WM_CLOSE && !_allowExit && _engine.MinimizeToTrayOnClose)
+        {
+            _windowRefreshTimer.Stop();
+            _overviewRefreshTimer.Stop();
+            ShowWindow(_hwnd, 0);
+            return 0;
+        }
+        return Native.DefSubclassProc(hwnd, msg, wParam, lParam);
+    }
+
+    private void StartSingleInstanceListener()
+    {
+        try
+        {
+            _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ActivateEventName);
+            _activateWaitHandle = ThreadPool.RegisterWaitForSingleObject(
+                _activateEvent,
+                (_, _) => DispatcherQueue.TryEnqueue(RestoreFromTray),
+                null,
+                Timeout.Infinite,
+                executeOnlyOnce: false);
+        }
+        catch
+        {
+            // Ignore if the activation event cannot be registered.
+        }
+    }
+
+    private void OnHotkeyTriggered(int hotkeyId)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (hotkeyId == WindowEngine.CenterHotkeyId) _engine.CenterLastForeground();
+            else if (hotkeyId == WindowEngine.AutomaticHotkeyId) SetAutomatic(!_auto);
+            else if (hotkeyId == WindowEngine.CenterAllHotkeyId) _ = CenterAllWindowsAsync();
+            else if (hotkeyId == WindowEngine.NextMonitorHotkeyId) _engine.MoveLastForegroundToNextMonitor();
+        });
+    }
+
+    private void OnForegroundWindowChanged(nint hwnd)
+    {
+        _engine.RememberForeground(hwnd);
+        DispatcherQueue.TryEnqueue(() => _ = RefreshOverviewMetricsAsync());
+    }
+
+    private void OnWindowCentered() =>
+        DispatcherQueue.TryEnqueue(UpdateOverviewSummaries);
+
+    private void OnAutomaticStateChanged(bool enabled)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            UpdateAutoUi(enabled, updateStatus: false);
+            if (!enabled) SetStatus("Le centrage automatique n’a pas pu démarrer.");
+        });
+    }
+
+    private void AddTrayIcon()
+    {
+        if (_trayIcon == 0 && !string.IsNullOrWhiteSpace(Environment.ProcessPath))
+            _trayIcon = Native.ExtractIcon(0, Environment.ProcessPath, 0);
+
+        var data = new Native.NOTIFYICONDATA
+        {
+            Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(),
+            Window = _hwnd,
+            Id = 1,
+            Flags = Native.NIF_MESSAGE | Native.NIF_ICON | Native.NIF_TIP,
+            CallbackMessage = Native.WM_TRAY_CALLBACK,
+            Icon = _trayIcon,
+            Tip = GetTrayTooltip(_auto)
+        };
+        Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+    }
+
+    private void UpdateTrayTooltip()
+    {
+        var data = new Native.NOTIFYICONDATA
+        {
+            Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(),
+            Window = _hwnd,
+            Id = 1,
+            Flags = Native.NIF_TIP,
+            Tip = GetTrayTooltip(_auto)
+        };
+        Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref data);
+    }
+
+    private static string GetTrayTooltip(bool autoEnabled) =>
+        autoEnabled ? "CENTRUM — Centrage automatique actif" : "CENTRUM — En pause";
+
+    private void RemoveTrayIcon()
+    {
+        var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
+        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+        if (_trayIcon != 0)
+        {
+            Native.DestroyIcon(_trayIcon);
+            _trayIcon = 0;
+        }
+    }
+
+    private void ShowTrayMenu()
+    {
+        if (!Native.GetCursorPos(out var point)) return;
+        nint menu = Native.CreatePopupMenu();
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_CENTER_ACTIVE, "Centrer la fenêtre active");
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_NEXT_MONITOR, "Déplacer sur l’écran suivant");
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_CENTER_ALL, "Centrer toutes les fenêtres");
+        Native.AppendMenu(menu, Native.MF_STRING | (_auto ? Native.MF_CHECKED : 0u), Native.TRAY_TOGGLE_AUTO, "Centrage automatique");
+        Native.AppendMenu(menu, Native.MF_SEPARATOR, 0, null);
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_OPEN, "Ouvrir CENTRUM");
+        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_EXIT, "Quitter Centrum");
+        Native.SetMenuDefaultItem(menu, Native.TRAY_OPEN, 0);
+        Native.SetForegroundWindow(_hwnd);
+        Native.TrackPopupMenu(menu, Native.TPM_RIGHTBUTTON, point.X, point.Y, 0, _hwnd, 0);
+        Native.DestroyMenu(menu);
+    }
+
+    private void ExitApplication()
+    {
+        _allowExit = true;
+        Application.Current.Exit();
+    }
+
+    private void RestoreFromTray()
+    {
+        ShowWindow(_hwnd, 9);
+        Native.SetForegroundWindow(_hwnd);
+        Activate();
+        if (OverviewPage.Visibility == Visibility.Visible)
+            _overviewRefreshTimer.Start();
+        if (RulesPage.Visibility == Visibility.Visible)
+        {
+            _windowRefreshTimer.Start();
+            _ = RefreshOpenWindowsAsync();
+        }
+        _ = RefreshOverviewMetricsAsync();
+    }
+
+    [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int command);
+
+    private void AutoToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        SetAutomatic(AutoToggle.IsOn);
+    }
+
+    private void SetAutomatic(bool enabled)
+    {
+        bool actual = _engine.SetAutomatic(enabled);
+        UpdateAutoUi(actual, updateStatus: true, requested: enabled);
+    }
+
+    private void UpdateAutoUi(bool enabled, bool updateStatus, bool requested = false)
+    {
+        _auto = enabled;
+        AutoToggle.Toggled -= AutoToggle_Toggled;
+        AutoToggle.IsOn = enabled;
+        AutoToggle.Toggled += AutoToggle_Toggled;
+
+        AutoDescription.Text = enabled
+            ? "Actif. Les nouvelles fenêtres compatibles sont centrées."
+            : "En pause. Active-le pour centrer chaque nouvelle fenêtre.";
+
+        var dotBrush = ResolveThemeBrush(enabled ? "SuccessDotBrush" : "SecondaryTextBrush");
+        var pillBrush = ResolveThemeBrush(enabled ? "SuccessPillBrush" : "NeutralPillBrush");
+        var pillTextBrush = ResolveThemeBrush(enabled ? "SuccessTextBrush" : "PageTextBrush");
+
+        HeroAutoDot.Fill = dotBrush;
+        HeroAutoBadge.Background = pillBrush;
+        HeroAutoBadgeText.Foreground = pillTextBrush;
+        HeroAutoBadgeText.Text = enabled ? "Centrage auto actif" : "En pause";
+
+        PaneAutoDot.Foreground = dotBrush;
+        PaneAutoLabel.Text = enabled ? "Centrage auto : Actif" : "Centrage auto : En pause";
+
+        UpdateTrayTooltip();
+        UpdateOverviewSummaries();
+
+        if (updateStatus)
+        {
+            SetStatus(enabled
+                ? "Le centrage automatique est actif."
+                : requested ? "Impossible de démarrer le centrage automatique." : "Le centrage automatique est en pause.");
+        }
+    }
+
+    private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
+
+    private void RefreshShortcutUi()
+    {
+        CenterHotkeyButton.Content = _engine.CenterShortcutLabel;
+        AutoHotkeyButton.Content = _engine.AutomaticShortcutLabel;
+        CenterAllHotkeyButton.Content = _engine.CenterAllShortcutLabel;
+        NextMonitorHotkeyButton.Content = _engine.NextMonitorShortcutLabel;
+
+        OverviewCenterShortcutBadge.Text = _engine.CenterShortcutLabel;
+        OverviewAutoShortcutBadge.Text = _engine.AutomaticShortcutLabel;
+        OverviewCenterAllShortcutBadge.Text = _engine.CenterAllShortcutLabel;
+
+        UpdateHotkeyRow(CenterHotkeyStatus, CenterAutoFixBtn, WindowEngine.CenterHotkeyId);
+        UpdateHotkeyRow(AutoHotkeyStatus, AutoAutoFixBtn, WindowEngine.AutomaticHotkeyId);
+        UpdateHotkeyRow(CenterAllHotkeyStatus, CenterAllAutoFixBtn, WindowEngine.CenterAllHotkeyId);
+        UpdateHotkeyRow(NextMonitorHotkeyStatus, NextMonitorAutoFixBtn, WindowEngine.NextMonitorHotkeyId);
+        UpdateOverviewSummaries();
+    }
+
+    private void UpdateHotkeyRow(TextBlock label, Button autoFixButton, int id)
+    {
+        bool ok = _engine.IsHotkeyRegistered(id);
+        bool fallback = _engine.IsHotkeyFallbackActive(id);
+        label.Text = ok
+            ? "Actif globalement"
+            : fallback
+                ? "Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)"
+                : "Conflit détecté — déjà réservé par une autre application";
+        label.Foreground = ResolveThemeBrush(ok ? "SuccessTextBrush" : "WarningTextBrush");
+        autoFixButton.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void CenterHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(WindowEngine.CenterHotkeyId);
+    private async void AutoHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(WindowEngine.AutomaticHotkeyId);
+    private async void CenterAllHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(WindowEngine.CenterAllHotkeyId);
+    private async void NextMonitorHotkeyButton_Click(object sender, RoutedEventArgs e) => await EditHotkeyAsync(WindowEngine.NextMonitorHotkeyId);
+
+    private void ResetCenterHotkey_Click(object sender, RoutedEventArgs e) => ResetSingleHotkey(WindowEngine.CenterHotkeyId);
+    private void ResetAutoHotkey_Click(object sender, RoutedEventArgs e) => ResetSingleHotkey(WindowEngine.AutomaticHotkeyId);
+    private void ResetCenterAllHotkey_Click(object sender, RoutedEventArgs e) => ResetSingleHotkey(WindowEngine.CenterAllHotkeyId);
+    private void ResetNextMonitorHotkey_Click(object sender, RoutedEventArgs e) => ResetSingleHotkey(WindowEngine.NextMonitorHotkeyId);
+
+    private void AutoFixCenterHotkey_Click(object sender, RoutedEventArgs e) => AutoFixHotkey(WindowEngine.CenterHotkeyId);
+    private void AutoFixAutoHotkey_Click(object sender, RoutedEventArgs e) => AutoFixHotkey(WindowEngine.AutomaticHotkeyId);
+    private void AutoFixCenterAllHotkey_Click(object sender, RoutedEventArgs e) => AutoFixHotkey(WindowEngine.CenterAllHotkeyId);
+    private void AutoFixNextMonitorHotkey_Click(object sender, RoutedEventArgs e) => AutoFixHotkey(WindowEngine.NextMonitorHotkeyId);
+
+    private void AutoFixHotkey(int id)
+    {
+        bool ok = _engine.FindAvailableShortcut(id);
+        RefreshShortcutUi();
+        SetStatus(ok
+            ? $"Raccourci disponible assigné : {_engine.GetShortcutLabel(id)}."
+            : "Aucune combinaison libre trouvée automatiquement.");
+    }
+
+    private void RetryHotkeysButton_Click(object sender, RoutedEventArgs e)
+    {
+        int active = _engine.RetryFailedHotkeys();
+        RefreshShortcutUi();
+        SetStatus($"{active}/{WindowEngine.AllHotkeyIds.Length} raccourcis globaux actifs.");
+    }
+
+    private void ResetSingleHotkey(int id)
+    {
+        bool ok = _engine.ResetHotkey(id);
+        RefreshShortcutUi();
+        SetStatus(ok ? "Raccourci réinitialisé." : "Le raccourci par défaut est déjà utilisé par une autre application.");
+    }
+
+    private void ResetAllHotkeysButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool allOk = true;
+        foreach (int id in WindowEngine.AllHotkeyIds)
+            allOk &= _engine.ResetHotkey(id);
+
+        RefreshShortcutUi();
+        SetStatus(allOk
+            ? "Tous les raccourcis ont été réinitialisés."
+            : "Certains raccourcis par défaut sont en conflit avec d’autres logiciels.");
+    }
+
+    private async Task EditHotkeyAsync(int id)
+    {
+        uint currentKey = _engine.GetShortcutKey(id);
+        int currentModifiers = _engine.GetShortcutModifiers(id);
+
+        var keySelector = new ComboBox
+        {
+            Width = 240,
+            ItemsSource = WindowEngine.SupportedShortcutKeys,
+            DisplayMemberPath = nameof(WindowEngine.ShortcutKeyOption.Label),
+            SelectedItem = WindowEngine.SupportedShortcutKeys.FirstOrDefault(k => k.VirtualKey == currentKey)
+                ?? WindowEngine.SupportedShortcutKeys[0]
+        };
+
+        var ctrl = new CheckBox { Content = "Ctrl", IsChecked = (currentModifiers & Native.MOD_CONTROL) != 0, Margin = new Thickness(0, 0, 14, 0) };
+        var shift = new CheckBox { Content = "Maj", IsChecked = (currentModifiers & Native.MOD_SHIFT) != 0, Margin = new Thickness(0, 0, 14, 0) };
+        var alt = new CheckBox { Content = "Alt", IsChecked = (currentModifiers & Native.MOD_ALT) != 0 };
+
+        var preview = new TextBlock
+        {
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = ResolveThemeBrush("AccentTextBrush")
+        };
+
+        void UpdatePreview()
+        {
+            int mods = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
+                     | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
+                     | (alt.IsChecked == true ? Native.MOD_ALT : 0);
+            var selected = keySelector.SelectedItem as WindowEngine.ShortcutKeyOption;
+            preview.Text = mods == 0
+                ? "Sélectionne au moins un modificateur (Ctrl, Maj ou Alt)."
+                : $"Combinaison : {WindowEngine.FormatShortcut(mods, selected?.VirtualKey ?? currentKey)}";
+        }
+
+        ctrl.Checked += (_, _) => UpdatePreview();
+        ctrl.Unchecked += (_, _) => UpdatePreview();
+        shift.Checked += (_, _) => UpdatePreview();
+        shift.Unchecked += (_, _) => UpdatePreview();
+        alt.Checked += (_, _) => UpdatePreview();
+        alt.Unchecked += (_, _) => UpdatePreview();
+        keySelector.SelectionChanged += (_, _) => UpdatePreview();
+        UpdatePreview();
+
+        var content = new StackPanel { Spacing = 14 };
+        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { ctrl, shift, alt } });
+        content.Children.Add(keySelector);
+        content.Children.Add(preview);
+
+        var dialog = new ContentDialog
+        {
+            Title = "Personnaliser le raccourci",
+            Content = content,
+            PrimaryButtonText = "Enregistrer",
+            CloseButtonText = "Annuler",
+            XamlRoot = Root.XamlRoot
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
+                      | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
+                      | (alt.IsChecked == true ? Native.MOD_ALT : 0);
+        if (modifiers == 0)
+        {
+            SetStatus("Sélectionne Ctrl, Maj ou Alt pour créer un raccourci global.");
+            return;
+        }
+
+        if (keySelector.SelectedItem is not WindowEngine.ShortcutKeyOption chosenKey) return;
+
+        if (_engine.ChangeHotkey(id, modifiers, chosenKey.VirtualKey))
+        {
+            RefreshShortcutUi();
+            SetStatus(_engine.SettingsSaved ? "Raccourci enregistré." : "Raccourci modifié, mais non enregistré.");
+        }
+        else
+        {
+            RefreshShortcutUi();
+            SetStatus("Ce raccourci est déjà utilisé. Choisis-en un autre.");
+        }
+    }
+
+    private static class Native
+    {
+        internal const int WM_HOTKEY = 0x0312, WM_CLOSE = 0x0010, WM_COMMAND = 0x0111, WM_APP = 0x8000, WM_TRAY_CALLBACK = WM_APP + 1;
+        internal const uint WM_LBUTTONUP = 0x0202, WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONUP = 0x0205;
+        internal const int MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4;
+        internal const int TRAY_OPEN = 1001, TRAY_EXIT = 1002, TRAY_CENTER_ACTIVE = 1003, TRAY_CENTER_ALL = 1004, TRAY_TOGGLE_AUTO = 1005, TRAY_NEXT_MONITOR = 1006;
+        internal const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4;
+        internal const uint MF_STRING = 0, MF_CHECKED = 0x0008, MF_SEPARATOR = 0x800, TPM_RIGHTBUTTON = 2;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct NOTIFYICONDATA
+        {
+            internal uint Size;
+            internal nint Window;
+            internal uint Id;
+            internal uint Flags;
+            internal uint CallbackMessage;
+            internal nint Icon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] internal string Tip;
+        }
+
+        [StructLayout(LayoutKind.Sequential)] internal struct POINT { internal int X; internal int Y; }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] internal static extern bool Shell_NotifyIcon(uint message, ref NOTIFYICONDATA data);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] internal static extern nint ExtractIcon(nint instance, string file, uint index);
+        [DllImport("user32.dll")] internal static extern bool DestroyIcon(nint hIcon);
+        [DllImport("user32.dll")] internal static extern nint CreatePopupMenu();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern bool AppendMenu(nint menu, uint flags, nuint id, string? text);
+        [DllImport("user32.dll")] internal static extern bool SetMenuDefaultItem(nint menu, uint item, uint byPosition);
+        [DllImport("user32.dll")] internal static extern bool GetCursorPos(out POINT point);
+        [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(nint hwnd);
+        [DllImport("user32.dll")] internal static extern bool TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint hwnd, nint rect);
+        [DllImport("user32.dll")] internal static extern bool DestroyMenu(nint menu);
+        [DllImport("comctl32.dll")] internal static extern bool SetWindowSubclass(nint hWnd, WindowEngine.SubclassProc callback, nuint id, nuint data);
+        [DllImport("comctl32.dll")] internal static extern bool RemoveWindowSubclass(nint hWnd, WindowEngine.SubclassProc callback, nuint id);
+        [DllImport("comctl32.dll")] internal static extern nint DefSubclassProc(nint hWnd, uint msg, nuint wParam, nint lParam);
+    }
+
+    public sealed record RuleRow(string ProcessName, string Behavior, Brush BadgeBrush, Brush BadgeTextBrush);
+
+    public sealed record DetectedWindowRow(
+        nint Handle,
+        long HandleValue,
+        string Title,
+        string ProcessName,
+        string WindowMeta,
+        bool? CenterAutomatically,
+        bool IsMaximized,
+        bool IsFullscreen,
+        string RuleLabel,
+        Brush RuleBadgeBrush,
+        Brush RuleBadgeTextBrush);
+}
