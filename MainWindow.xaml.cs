@@ -195,6 +195,7 @@ public sealed partial class MainWindow : Window
 
     private void OnActualThemeChanged()
     {
+        if (_engine.DynamicGlassEnabled) ApplyDynamicGlass(true);
         ApplyTitleBarTheme();
         BuildRulesList();
         ApplyWindowSearchFilter();
@@ -261,6 +262,7 @@ public sealed partial class MainWindow : Window
     {
         if (_isInitializing) return;
         _engine.AnimationsEnabled = MotionEnabledToggle.IsOn;
+        MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
         SetStatus(_engine.SettingsSaved
             ? (_engine.AnimationsEnabled ? "Animations de l’interface activées." : "Animations de l’interface désactivées.")
             : "Le réglage des animations est appliqué, mais n’a pas pu être enregistré.");
