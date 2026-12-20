@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Windows.UI;
 using Microsoft.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Dispatching;
@@ -174,6 +175,10 @@ public sealed partial class MainWindow : Window
         BackdropSelector.SelectedIndex = _engine.BackdropIndex;
         ApplyBackdrop(_engine.BackdropIndex);
 
+        DynamicGlassToggle.IsOn = _engine.DynamicGlassEnabled;
+        ApplyDynamicGlass(_engine.DynamicGlassEnabled);
+        MotionEnabledToggle.IsOn = _engine.AnimationsEnabled;
+
         AutoPolicySelector.SelectedIndex = (int)_engine.AutoPolicy;
         MonitorModeSelector.SelectedIndex = (int)_engine.MonitorMode;
         SkipFullscreenToggle.IsOn = _engine.SkipFullscreenWindows;
@@ -222,6 +227,43 @@ public sealed partial class MainWindow : Window
         {
             SystemBackdrop = new MicaBackdrop();
         }
+    }
+
+    private void ApplyDynamicGlass(bool enabled)
+    {
+        if (!enabled)
+        {
+            PageHost.Background = null;
+            return;
+        }
+
+        bool dark = Root.ActualTheme == ElementTheme.Dark;
+        PageHost.Background = new AcrylicBrush
+        {
+            BackgroundSource = AcrylicBackgroundSource.HostBackdrop,
+            TintColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252),
+            TintOpacity = 0.62,
+            FallbackColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252)
+        };
+    }
+
+    private void DynamicGlassToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.DynamicGlassEnabled = DynamicGlassToggle.IsOn;
+        ApplyDynamicGlass(_engine.DynamicGlassEnabled);
+        SetStatus(_engine.SettingsSaved
+            ? (_engine.DynamicGlassEnabled ? "Dynamic Glass activé." : "Dynamic Glass désactivé.")
+            : "Le réglage Dynamic Glass est appliqué, mais n’a pas pu être enregistré.");
+    }
+
+    private void MotionEnabledToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.AnimationsEnabled = MotionEnabledToggle.IsOn;
+        SetStatus(_engine.SettingsSaved
+            ? (_engine.AnimationsEnabled ? "Animations de l’interface activées." : "Animations de l’interface désactivées.")
+            : "Le réglage des animations est appliqué, mais n’a pas pu être enregistré.");
     }
 
     private Brush ResolveThemeBrush(string key)
@@ -387,6 +429,8 @@ public sealed partial class MainWindow : Window
         RulesPage.Visibility = page == "rules" ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
 
         if (page == "rules")
         {
