@@ -47,6 +47,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Root.Loaded += (_, _) => AttachButtonMotion(Root);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
@@ -420,6 +421,19 @@ public sealed partial class MainWindow : Window
         catch
         {
             // Keep the operating system's native title bar colors if customization is unavailable.
+        }
+    }
+
+    private void AttachButtonMotion(DependencyObject parent)
+    {
+        int childCount = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < childCount; i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+            if (child is Button button && button.Tag?.ToString() != "NoMotion")
+                MotionSystem.AttachButtonMotion(button, () => _engine.AnimationsEnabled);
+
+            AttachButtonMotion(child);
         }
     }
 
