@@ -92,6 +92,8 @@ internal sealed class WindowEngine : IDisposable
     private CenterMonitorMode _monitorMode = CenterMonitorMode.CurrentWindowMonitor;
     private int _themeIndex;
     private int _backdropIndex;
+    private bool _dynamicGlassEnabled;
+    private bool _animationsEnabled = true;
     private bool _centerMainOnLaunch = true;
     private bool _autoOnLaunch;
     private bool _startMinimizedToTray;
@@ -141,6 +143,18 @@ internal sealed class WindowEngine : IDisposable
     {
         get { lock (_stateGate) return _backdropIndex; }
         set { lock (_stateGate) { _backdropIndex = Math.Clamp(value, 0, 2); SettingsSaved = SaveSettingsLocked(); } }
+    }
+
+    internal bool DynamicGlassEnabled
+    {
+        get { lock (_stateGate) return _dynamicGlassEnabled; }
+        set { lock (_stateGate) { _dynamicGlassEnabled = value; SettingsSaved = SaveSettingsLocked(); } }
+    }
+
+    internal bool AnimationsEnabled
+    {
+        get { lock (_stateGate) return _animationsEnabled; }
+        set { lock (_stateGate) { _animationsEnabled = value; SettingsSaved = SaveSettingsLocked(); } }
     }
 
     internal bool CenterMainOnLaunch
@@ -1082,6 +1096,8 @@ internal sealed class WindowEngine : IDisposable
             if (settings.MonitorMode is >= 0 and <= 2) _monitorMode = (CenterMonitorMode)settings.MonitorMode;
             if (settings.ThemeIndex is >= 0 and <= 2) _themeIndex = settings.ThemeIndex.Value;
             if (settings.BackdropIndex is >= 0 and <= 2) _backdropIndex = settings.BackdropIndex.Value;
+            if (settings.DynamicGlassEnabled.HasValue) _dynamicGlassEnabled = settings.DynamicGlassEnabled.Value;
+            if (settings.AnimationsEnabled.HasValue) _animationsEnabled = settings.AnimationsEnabled.Value;
             if (settings.CenterMainOnLaunch.HasValue) _centerMainOnLaunch = settings.CenterMainOnLaunch.Value;
             if (settings.AutoOnLaunch.HasValue) _autoOnLaunch = settings.AutoOnLaunch.Value;
             if (settings.StartMinimizedToTray.HasValue) _startMinimizedToTray = settings.StartMinimizedToTray.Value;
@@ -1122,7 +1138,9 @@ internal sealed class WindowEngine : IDisposable
                 _minimizeToTrayOnClose,
                 _restoreMaximizedOnManualCenter,
                 _skipFullscreenWindows,
-                _autoDelayMs);
+                _autoDelayMs,
+                _dynamicGlassEnabled,
+                _animationsEnabled);
             string serialized = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(tempPath, serialized);
             File.Move(tempPath, SettingsPath, true);
@@ -1194,7 +1212,9 @@ internal sealed class WindowEngine : IDisposable
         bool? MinimizeToTrayOnClose = null,
         bool? RestoreMaximizedOnManualCenter = null,
         bool? SkipFullscreenWindows = null,
-        int? AutoDelayMs = null);
+        int? AutoDelayMs = null,
+        bool? DynamicGlassEnabled = null,
+        bool? AnimationsEnabled = null);
 
     private static uint ProcessId(nint hwnd) { Native.GetWindowThreadProcessId(hwnd, out uint pid); return pid; }
     private static string ClassName(nint hwnd) { var b = new StringBuilder(256); Native.GetClassName(hwnd, b, b.Capacity); return b.ToString(); }
