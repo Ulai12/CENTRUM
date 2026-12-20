@@ -1,12 +1,14 @@
 using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
+using Windows.UI.ViewManagement;
 
 namespace Centrum;
 
 /// <summary>
-/// Transitions de navigation discrètes, exécutées par Windows Composition.
+/// Micro-interactions légères exécutées par Windows Composition.
 /// </summary>
 internal static class MotionSystem
 {
@@ -16,7 +18,7 @@ internal static class MotionSystem
         visual.StopAnimation("Opacity");
         visual.StopAnimation("Offset");
 
-        if (!enabled)
+        if (!IsAnimationAllowed(enabled))
         {
             visual.Opacity = 1f;
             visual.Offset = Vector3.Zero;
@@ -27,11 +29,7 @@ internal static class MotionSystem
         visual.Opacity = 0.96f;
         visual.Offset = new Vector3(0f, 6f, 0f);
 
-        // Une courbe de décélération douce évite l'effet de déplacement mécanique.
-        CompositionEasingFunction easing = compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.16f, 1f),
-            new Vector2(0.3f, 1f));
-
+        CompositionEasingFunction easing = CreateEaseOut(compositor);
         ScalarKeyFrameAnimation opacity = compositor.CreateScalarKeyFrameAnimation();
         opacity.InsertKeyFrame(1f, 1f, easing);
         opacity.Duration = TimeSpan.FromMilliseconds(220);
@@ -42,5 +40,87 @@ internal static class MotionSystem
 
         visual.StartAnimation("Opacity", opacity);
         visual.StartAnimation("Offset", offset);
+    }
+
+    internal static void AttachButtonMotion(Button button, Func<bool> isEnabled)
+    {
+        bool hovered = false;
+        Visual visual = ElementCompositionPreview.GetElementVisual(button);
+        visual.Scale = Vector3.One;
+
+        button.PointerEntered += (_, _) =>
+        {
+            hovered = true;
+            AnimateButtonScale(button, 1.012f, isEnabled());
+        };
+
+        button.PointerExited += (_, _) =>
+        {
+            hovered = false;
+            AnimateButtonScale(button, 1f, isEnabled());
+        };
+
+        button.PointerPressed += (_, _) =>
+            AnimateButtonScale(button, 0.985f, isEnabled());
+
+        button.PointerReleased += (_, _) =>
+            AnimateButtonScale(button, hovered ? 1.012f : 1f, isEnabled());
+
+        button.PointerCanceled += (_, _) =>
+            AnimateButtonScale(button, hovered ? 1.012f : 1f, isEnabled());
+
+        button.PointerCaptureLost += (_, _) =>
+            AnimateButtonScale(button, hovered ? 1.012f : 1f, isEnabled());
+
+        button.IsEnabledChanged += (_, _) =>
+        {
+            if (!button.IsEnabled)
+            {
+                hovered = false;
+                AnimateButtonScale(button, 1f, isEnabled());
+            }
+        };
+    }
+
+    private static void AnimateButtonScale(Button button, float scale, bool enabled)
+    {
+        Visual visual = ElementCompositionPreview.GetElementVisual(button);
+        visual.StopAnimation("Scale");
+
+        if (!IsAnimationAllowed(enabled) || !button.IsEnabled)
+        {
+            visual.Scale = Vector3.One;
+            return;
+        }
+
+        visual.CenterPoint = new Vector3(
+            (float)(button.ActualWidth / 2),
+            (float)(button.ActualHeight / 2),
+            0f);
+
+        Vector3KeyFrameAnimation animation = visual.Compositor.CreateVector3KeyFrameAnimation();
+        animation.InsertKeyFrame(1f, new Vector3(scale, scale, 1f), CreateEaseOut(visual.Compositor));
+        animation.Duration = TimeSpan.FromMilliseconds(115);
+        visual.StartAnimation("Scale", animation);
+    }
+
+    private static CompositionEasingFunction CreateEaseOut(Compositor compositor) =>
+        compositor.CreateCubicBezierEasingFunction(
+            new Vector2(0.16f, 1f),
+            new Vector2(0.3f, 1f));
+
+    private static bool IsAnimationAllowed(bool enabled)
+    {
+        if (!enabled) return false;
+
+        try
+        {
+            return new UISettings().AnimationsEnabled;
+        }
+        catch
+        {
+            // En cas d'indisponibilité de l'API système, conserver le réglage de l'application.
+            return true;
+        }
     }
 }
