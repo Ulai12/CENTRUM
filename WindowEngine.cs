@@ -944,8 +944,9 @@ internal sealed class WindowEngine : IDisposable
 
         bool canResize = (Native.GetWindowLong(hwnd, GW_STYLE) & WS_THICKFRAME) != 0;
         bool shouldResize = scaleFraction.HasValue && canResize;
+        double fraction = Math.Clamp(scaleFraction ?? 1d, 0.35d, 0.98d);
 
-        // Up to 2 passes so cross-DPI monitor moves re-center accurately after DPI scaling.
+        // Deux passes corrigent les écarts de dimensions lors d'un déplacement entre écrans DPI différents.
         for (int pass = 0; pass < 2; pass++)
         {
             if (!Native.GetWindowRect(hwnd, out RECT outer)) return false;
@@ -955,19 +956,30 @@ internal sealed class WindowEngine : IDisposable
 
             int areaWidth = info.Work.Right - info.Work.Left;
             int areaHeight = info.Work.Bottom - info.Work.Top;
-            int frameExtraW = (outer.Right - outer.Left) - (visible.Right - visible.Left);
-            int frameExtraH = (outer.Bottom - outer.Top) - (visible.Bottom - visible.Top);
+            if (areaWidth <= 0 || areaHeight <= 0) return false;
 
-            int targetVisibleWidth = shouldResize
-                ? Math.Max(320, (int)Math.Round(areaWidth * scaleFraction!.Value))
-                : visible.Right - visible.Left;
-            int targetVisibleHeight = shouldResize
-                ? Math.Max(220, (int)Math.Round(areaHeight * scaleFraction!.Value))
-                : visible.Bottom - visible.Top;
+            int visibleWidth = Math.Max(1, visible.Right - visible.Left);
+            int visibleHeight = Math.Max(1, visible.Bottom - visible.Top);
+            int frameExtraW = (outer.Right - outer.Left) - visibleWidth;
+            int frameExtraH = (outer.Bottom - outer.Top) - visibleHeight;
+
+            int targetVisibleWidth = visibleWidth;
+            int targetVisibleHeight = visibleHeight;
+            if (shouldResize)
+            {
+                // Le pourcentage définit une boîte maximale : le ratio initial de la fenêtre est conservé.
+                double maxWidth = areaWidth * fraction;
+                double maxHeight = areaHeight * fraction;
+                double scale = Math.Min(maxWidth / visibleWidth, maxHeight / visibleHeight);
+
+                // Conserver une taille minimale raisonnable sans déformer le ratio.
+                scale = Math.Max(scale, Math.Max(320d / visibleWidth, 220d / visibleHeight));
+                targetVisibleWidth = Math.Max(1, (int)Math.Round(visibleWidth * scale));
+                targetVisibleHeight = Math.Max(1, (int)Math.Round(visibleHeight * scale));
+            }
 
             int offsetX = visible.Left - outer.Left;
             int offsetY = visible.Top - outer.Top;
-
             int centeredVisibleLeft = targetVisibleWidth >= areaWidth
                 ? info.Work.Left
                 : info.Work.Left + (areaWidth - targetVisibleWidth) / 2;
@@ -990,17 +1002,13 @@ internal sealed class WindowEngine : IDisposable
             int actualHeight = movedVisible.Bottom - movedVisible.Top;
 
             bool sizeChangedByDpi = !shouldResize &&
-                (Math.Abs(actualWidth - (visible.Right - visible.Left)) > 4 ||
-                 Math.Abs(actualHeight - (visible.Bottom - visible.Top)) > 4);
+                (Math.Abs(actualWidth - visibleWidth) > 4 || Math.Abs(actualHeight - visibleHeight) > 4);
             if (sizeChangedByDpi && pass == 0) continue;
-
-            if (actualWidth >= areaWidth || actualHeight >= areaHeight)
-                return Math.Abs(movedVisible.Top - info.Work.Top) <= 6;
 
             long targetCenterX2 = info.Work.Left + (long)info.Work.Right;
             long targetCenterY2 = info.Work.Top + (long)info.Work.Bottom;
-            return Math.Abs((movedVisible.Left + (long)movedVisible.Right) - targetCenterX2) <= 4 &&
-                   Math.Abs((movedVisible.Top + (long)movedVisible.Bottom) - targetCenterY2) <= 4;
+            return Math.Abs((movedVisible.Left + (long)movedVisible.Right) - targetCenterX2) <= 6 &&
+                   Math.Abs((movedVisible.Top + (long)movedVisible.Bottom) - targetCenterY2) <= 6;
         }
         return false;
     }
