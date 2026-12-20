@@ -131,9 +131,10 @@
                         <DropDownButton Content="Formats">
                           <DropDownButton.Flyout>
                             <MenuFlyout>
-                              <MenuFlyoutItem Text="Centrer · Compact (60 %)" Tag="0.60" Click="CenterPreset_Click" />
-                              <MenuFlyoutItem Text="Centrer · Confort (75 %)" Tag="0.75" Click="CenterPreset_Click" />
-                              <MenuFlyoutItem Text="Centrer · Large (88 %)" Tag="0.88" Click="CenterPreset_Click" />
+                              <MenuFlyoutItem Text="Centrer · Compact (55 %)" Tag="0.55" Click="CenterPreset_Click" />
+                              <MenuFlyoutItem Text="Centrer · Confort (70 %)" Tag="0.70" Click="CenterPreset_Click" />
+                              <MenuFlyoutItem Text="Centrer · Large (85 %)" Tag="0.85" Click="CenterPreset_Click" />
+                              <MenuFlyoutItem Text="Centrer · Espace de travail (94 %)" Tag="0.94" Click="CenterPreset_Click" />
                               <MenuFlyoutSeparator />
                               <MenuFlyoutItem Text="Déplacer sur l’écran suivant" Click="NextMonitor_Click" />
                               <MenuFlyoutItem Text="Centrer sur l’écran principal" Click="CenterPrimaryMonitor_Click" />
