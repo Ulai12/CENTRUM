@@ -543,7 +543,10 @@ internal sealed class WindowEngine : IDisposable
         foreach (var window in GetOpenWindows())
         {
             if (window.IsMaximized || (SkipFullscreenWindows && window.IsFullscreen)) continue;
-            if (Center(window.Handle, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0, actionLabel: "Tout centrer") == CenterResult.Centered)
+            WindowSizeRule? customSize = GetWindowSizeRule(window.ProcessName);
+            if (Center(window.Handle, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0,
+                actionLabel: customSize is null ? "Tout centrer" : "Tout centrer · profil personnalisé",
+                customWidth: customSize?.Width, customHeight: customSize?.Height) == CenterResult.Centered)
                 centered++;
         }
         return centered;
@@ -551,8 +554,13 @@ internal sealed class WindowEngine : IDisposable
 
     internal CenterResult CenterWindow(nint hwnd, double? scaleFraction = null)
     {
-        string actionLabel = scaleFraction.HasValue ? $"Centrée ({(int)Math.Round(scaleFraction.Value * 100)} %)" : "Centrée";
-        var result = Center(hwnd, allowRestoreMaximized: RestoreMaximizedOnManualCenter, scaleFraction: scaleFraction, monitorOverride: 0, actionLabel: actionLabel);
+        WindowSizeRule? customSize = scaleFraction.HasValue ? null : GetWindowSizeRule(ProcessName(hwnd));
+        string actionLabel = scaleFraction.HasValue
+            ? $"Centrée ({(int)Math.Round(scaleFraction.Value * 100)} %)"
+            : customSize is null ? "Centrée" : "Centrée · profil personnalisé";
+        var result = Center(hwnd, allowRestoreMaximized: RestoreMaximizedOnManualCenter,
+            scaleFraction: scaleFraction, monitorOverride: 0, actionLabel: actionLabel,
+            customWidth: customSize?.Width, customHeight: customSize?.Height);
         _status(result switch
         {
             CenterResult.Centered => scaleFraction.HasValue
@@ -1119,6 +1127,12 @@ internal sealed class WindowEngine : IDisposable
         var title = new StringBuilder(length + 1);
         Native.GetWindowText(hwnd, title, title.Capacity);
         return title.ToString().Trim();
+    }
+
+    private static string ProcessName(nint hwnd)
+    {
+        try { return Process.GetProcessById((int)ProcessId(hwnd)).ProcessName; }
+        catch { return string.Empty; }
     }
 
     private static string NormalizeProcessName(string processName) =>
