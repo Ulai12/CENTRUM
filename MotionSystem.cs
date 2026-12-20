@@ -82,6 +82,13 @@ internal static class MotionSystem
         };
     }
 
+    internal static void ResetButtonMotion(Button button)
+    {
+        Visual visual = ElementCompositionPreview.GetElementVisual(button);
+        visual.StopAnimation("Scale");
+        visual.Scale = Vector3.One;
+    }
+
     private static void AnimateButtonScale(Button button, float scale, bool enabled)
     {
         Visual visual = ElementCompositionPreview.GetElementVisual(button);
