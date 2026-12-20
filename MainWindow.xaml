@@ -391,6 +391,31 @@
                         <Button x:Name="AllowRuleBtn" Content="Toujours centrer" Click="SetRuleAllow_Click" />
                         <Button x:Name="ExcludeRuleBtn" Content="Ne jamais centrer" Click="SetRuleExclude_Click" />
                       </StackPanel>
+                      <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
+                      <StackPanel Spacing="8">
+                        <TextBlock Text="DIMENSIONS PERSONNALISÉES" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                        <TextBlock Text="Définis une taille en pixels pour cette application. Le profil sera conservé et réutilisé sur ses prochaines fenêtres." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                        <Grid ColumnSpacing="10">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                          </Grid.ColumnDefinitions>
+                          <StackPanel Spacing="4">
+                            <TextBlock Text="Largeur (px)" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <NumberBox x:Name="CustomWidthBox" Minimum="320" Maximum="16384" SmallChange="50" SpinButtonPlacementMode="Inline" Value="1100" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Hauteur (px)" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                            <NumberBox x:Name="CustomHeightBox" Minimum="220" Maximum="16384" SmallChange="50" SpinButtonPlacementMode="Inline" Value="760" />
+                          </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="CustomSizeHint" Text="Aucun profil personnalisé enregistré pour cette application." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Button Content="Enregistrer le profil" Style="{ThemeResource AccentButtonStyle}" Click="SaveCustomSizeButton_Click" />
+                          <Button Content="Appliquer maintenant" Click="ApplyCustomSizeButton_Click" />
+                          <Button Content="Supprimer" Click="RemoveCustomSizeButton_Click" />
+                        </StackPanel>
+                      </StackPanel>
                     </StackPanel>
                   </Border>
                 </StackPanel>
