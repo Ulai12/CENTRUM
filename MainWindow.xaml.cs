@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowEngine.SubclassProc _subclass;
     private readonly DispatcherQueueTimer _windowRefreshTimer;
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
+    private readonly HashSet<Button> _motionButtons = new();
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
     private DetectedWindowRow? _selectedWindow;
@@ -262,6 +263,11 @@ public sealed partial class MainWindow : Window
     {
         if (_isInitializing) return;
         _engine.AnimationsEnabled = MotionEnabledToggle.IsOn;
+        if (!_engine.AnimationsEnabled)
+        {
+            foreach (Button button in _motionButtons)
+                MotionSystem.ResetButtonMotion(button);
+        }
         MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
         SetStatus(_engine.SettingsSaved
             ? (_engine.AnimationsEnabled ? "Animations de l’interface activées." : "Animations de l’interface désactivées.")
@@ -430,7 +436,7 @@ public sealed partial class MainWindow : Window
         for (int i = 0; i < childCount; i++)
         {
             DependencyObject child = VisualTreeHelper.GetChild(parent, i);
-            if (child is Button button && button.Tag?.ToString() != "NoMotion")
+            if (child is Button button && button.Tag?.ToString() != "NoMotion" && _motionButtons.Add(button))
                 MotionSystem.AttachButtonMotion(button, () => _engine.AnimationsEnabled);
 
             AttachButtonMotion(child);
