@@ -6,37 +6,39 @@ using Microsoft.UI.Xaml.Hosting;
 namespace Centrum;
 
 /// <summary>
-/// Animations de navigation légères, exécutées par Windows Composition.
+/// Transitions de navigation discrètes, exécutées par Windows Composition.
 /// </summary>
 internal static class MotionSystem
 {
     internal static void PlayPageTransition(UIElement element, bool enabled)
     {
+        Visual visual = ElementCompositionPreview.GetElementVisual(element);
+        visual.StopAnimation("Opacity");
+        visual.StopAnimation("Offset");
+
         if (!enabled)
         {
-            var immediateVisual = ElementCompositionPreview.GetElementVisual(element);
-            immediateVisual.StopAnimation("Opacity");
-            immediateVisual.StopAnimation("Offset");
-            immediateVisual.Opacity = 1f;
-            immediateVisual.Offset = Vector3.Zero;
+            visual.Opacity = 1f;
+            visual.Offset = Vector3.Zero;
             return;
         }
 
-        var visual = ElementCompositionPreview.GetElementVisual(element);
         Compositor compositor = visual.Compositor;
+        visual.Opacity = 0.96f;
+        visual.Offset = new Vector3(0f, 6f, 0f);
 
-        visual.StopAnimation("Opacity");
-        visual.StopAnimation("Offset");
-        visual.Opacity = 0f;
-        visual.Offset = new Vector3(0f, 9f, 0f);
+        // Une courbe de décélération douce évite l'effet de déplacement mécanique.
+        CompositionEasingFunction easing = compositor.CreateCubicBezierEasingFunction(
+            new Vector2(0.16f, 1f),
+            new Vector2(0.3f, 1f));
 
         ScalarKeyFrameAnimation opacity = compositor.CreateScalarKeyFrameAnimation();
-        opacity.InsertKeyFrame(1f, 1f);
-        opacity.Duration = TimeSpan.FromMilliseconds(190);
+        opacity.InsertKeyFrame(1f, 1f, easing);
+        opacity.Duration = TimeSpan.FromMilliseconds(220);
 
         Vector3KeyFrameAnimation offset = compositor.CreateVector3KeyFrameAnimation();
-        offset.InsertKeyFrame(1f, Vector3.Zero);
-        offset.Duration = TimeSpan.FromMilliseconds(230);
+        offset.InsertKeyFrame(1f, Vector3.Zero, easing);
+        offset.Duration = TimeSpan.FromMilliseconds(260);
 
         visual.StartAnimation("Opacity", opacity);
         visual.StartAnimation("Offset", offset);
