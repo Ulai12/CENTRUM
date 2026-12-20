@@ -33,6 +33,7 @@ public sealed partial class MainWindow : Window
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
     private DetectedWindowRow? _selectedWindow;
+    private string _customSizeEditorProcess = string.Empty;
     private WindowEngine.TargetWindowInfo? _currentTarget;
     private EventWaitHandle? _activateEvent;
     private RegisteredWaitHandle? _activateWaitHandle;
@@ -709,18 +710,22 @@ public sealed partial class MainWindow : Window
 
         SelectedWindowTitle.Text = window.Title;
         SelectedWindowProcess.Text = $"{window.ProcessName}.exe · La règle s’applique à toutes les fenêtres de ce processus.";
-        WindowEngine.WindowSizeRule? savedSize = _engine.GetWindowSizeRule(window.ProcessName);
-        if (savedSize is not null)
+        if (!_customSizeEditorProcess.Equals(window.ProcessName, StringComparison.OrdinalIgnoreCase))
         {
-            CustomWidthBox.Value = savedSize.Width;
-            CustomHeightBox.Value = savedSize.Height;
-            CustomSizeHint.Text = $"Profil enregistré : {savedSize.Width} × {savedSize.Height} px · appliqué aux prochaines fenêtres de {window.ProcessName}.";
-        }
-        else
-        {
-            CustomWidthBox.Value = 1100;
-            CustomHeightBox.Value = 760;
-            CustomSizeHint.Text = "Aucun profil personnalisé enregistré pour cette application.";
+            _customSizeEditorProcess = window.ProcessName;
+            WindowEngine.WindowSizeRule? savedSize = _engine.GetWindowSizeRule(window.ProcessName);
+            if (savedSize is not null)
+            {
+                CustomWidthBox.Value = savedSize.Width;
+                CustomHeightBox.Value = savedSize.Height;
+                CustomSizeHint.Text = $"Profil enregistré : {savedSize.Width} × {savedSize.Height} px · appliqué aux prochaines fenêtres de {window.ProcessName}.";
+            }
+            else
+            {
+                CustomWidthBox.Value = 1100;
+                CustomHeightBox.Value = 760;
+                CustomSizeHint.Text = "Aucun profil personnalisé enregistré pour cette application.";
+            }
         }
 
         var accentStyle = Application.Current.Resources.TryGetValue("AccentButtonStyle", out object? accObj)
@@ -798,6 +803,7 @@ public sealed partial class MainWindow : Window
         CustomSizeHint.Text = removed
             ? "Profil personnalisé supprimé pour cette application."
             : "Aucun profil enregistré pour cette application.";
+        if (removed) _customSizeEditorProcess = string.Empty;
         SetStatus(_engine.SettingsSaved ? "Profil personnalisé mis à jour." : "Impossible d’enregistrer la suppression.");
     }
 
