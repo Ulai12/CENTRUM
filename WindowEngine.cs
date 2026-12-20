@@ -74,6 +74,7 @@ internal sealed class WindowEngine : IDisposable
     private readonly ConcurrentDictionary<nint, byte> _pendingCenters = new();
     private readonly ConcurrentQueue<Action> _threadActions = new();
     private readonly List<AppRule> _appRules = new();
+    private readonly List<WindowSizeRule> _windowSizeRules = new();
     private readonly List<CenterHistoryEntry> _history = new();
     private readonly ManualResetEventSlim _loopReady = new(false);
     private readonly Thread _windowEventThread;
@@ -472,6 +473,39 @@ internal sealed class WindowEngine : IDisposable
             return _appRules.FirstOrDefault(rule => rule.ProcessName.Equals(normalized, StringComparison.OrdinalIgnoreCase))?.CenterAutomatically;
     }
 
+    internal WindowSizeRule? GetWindowSizeRule(string processName)
+    {
+        string normalized = NormalizeProcessName(processName);
+        lock (_stateGate)
+            return _windowSizeRules.FirstOrDefault(rule => rule.ProcessName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    internal void SetWindowSizeRule(string processName, int width, int height)
+    {
+        string normalized = NormalizeProcessName(processName);
+        if (string.IsNullOrWhiteSpace(normalized)) return;
+        width = Math.Clamp(width, 320, 16384);
+        height = Math.Clamp(height, 220, 16384);
+        lock (_stateGate)
+        {
+            _windowSizeRules.RemoveAll(rule => rule.ProcessName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            _windowSizeRules.Add(new WindowSizeRule(normalized, width, height));
+            SettingsSaved = SaveSettingsLocked();
+        }
+    }
+
+    internal bool RemoveWindowSizeRule(string processName)
+    {
+        string normalized = NormalizeProcessName(processName);
+        lock (_stateGate)
+        {
+            int removed = _windowSizeRules.RemoveAll(rule => rule.ProcessName.Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            if (removed == 0) return false;
+            SettingsSaved = SaveSettingsLocked();
+            return true;
+        }
+    }
+
     internal int GetMonitorCount() => GetOrderedMonitors().Count;
 
     internal IReadOnlyList<OpenWindow> GetOpenWindows()
@@ -527,6 +561,23 @@ internal sealed class WindowEngine : IDisposable
             CenterResult.Maximized => "Fenêtre maximisée — active la restauration dans Paramètres pour la centrer.",
             CenterResult.Fullscreen => "Fenêtre en plein écran ignorée.",
             _ => "Cette fenêtre n’est plus disponible pour le centrage."
+        });
+        return result;
+    }
+
+    internal CenterResult CenterWindowCustom(nint hwnd, int width, int height)
+    {
+        width = Math.Clamp(width, 320, 16384);
+        height = Math.Clamp(height, 220, 16384);
+        var result = Center(hwnd, allowRestoreMaximized: RestoreMaximizedOnManualCenter,
+            scaleFraction: null, monitorOverride: 0, actionLabel: $"Profil personnalisé · {width} × {height}",
+            customWidth: width, customHeight: height);
+        _status(result switch
+        {
+            CenterResult.Centered => $"Fenêtre ajustée à {width} × {height} px et centrée.",
+            CenterResult.Maximized => "Fenêtre maximisée — active la restauration dans Paramètres pour la redimensionner.",
+            CenterResult.Fullscreen => "Fenêtre en plein écran ignorée.",
+            _ => "Impossible d’appliquer ces dimensions à cette fenêtre."
         });
         return result;
     }
@@ -815,7 +866,13 @@ internal sealed class WindowEngine : IDisposable
         {
             await Task.Delay(AutoDelayMs).ConfigureAwait(false);
             if (!_disposed && _automatic && CanMove(hwnd, allowMaximized: false, allowFullscreen: !SkipFullscreenWindows) && ShouldCenterAutomatically(hwnd))
-                Center(hwnd, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0, actionLabel: "Automatique");
+            {
+                string processName = Process.GetProcessById((int)ProcessId(hwnd)).ProcessName;
+                WindowSizeRule? customSize = GetWindowSizeRule(processName);
+                Center(hwnd, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0,
+                    actionLabel: customSize is null ? "Automatique" : "Automatique · profil personnalisé",
+                    customWidth: customSize?.Width, customHeight: customSize?.Height);
+            }
         }
         catch
         {
@@ -892,7 +949,7 @@ internal sealed class WindowEngine : IDisposable
                outer.Bottom >= info.Monitor.Bottom;
     }
 
-    private CenterResult Center(nint hwnd, bool allowRestoreMaximized, double? scaleFraction, nint monitorOverride, string actionLabel)
+    private CenterResult Center(nint hwnd, bool allowRestoreMaximized, double? scaleFraction, nint monitorOverride, string actionLabel, int? customWidth = null, int? customHeight = null)
     {
         hwnd = Native.GetAncestor(hwnd, GA_ROOT);
         if (!CanMove(hwnd, allowMaximized: true, allowFullscreen: true)) return CenterResult.Unavailable;
@@ -909,7 +966,7 @@ internal sealed class WindowEngine : IDisposable
         }
 
         nint targetMonitor = monitorOverride != 0 ? monitorOverride : ResolveTargetMonitor(hwnd, MonitorMode);
-        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction)) return CenterResult.Unavailable;
+        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction, customWidth, customHeight)) return CenterResult.Unavailable;
 
         Interlocked.Increment(ref _sessionCenteredCount);
         RecordHistory(hwnd, actionLabel);
@@ -938,12 +995,13 @@ internal sealed class WindowEngine : IDisposable
         }
     }
 
-    private static bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction)
+    private static bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction, int? customWidth = null, int? customHeight = null)
     {
         if (targetMonitor == 0) return false;
 
         bool canResize = (Native.GetWindowLong(hwnd, GW_STYLE) & WS_THICKFRAME) != 0;
-        bool shouldResize = scaleFraction.HasValue && canResize;
+        bool hasCustomSize = customWidth.HasValue && customHeight.HasValue;
+        bool shouldResize = (scaleFraction.HasValue || hasCustomSize) && canResize;
         double fraction = Math.Clamp(scaleFraction ?? 1d, 0.35d, 0.98d);
 
         // Deux passes corrigent les écarts de dimensions lors d'un déplacement entre écrans DPI différents.
@@ -967,15 +1025,25 @@ internal sealed class WindowEngine : IDisposable
             int targetVisibleHeight = visibleHeight;
             if (shouldResize)
             {
-                // Le pourcentage définit une boîte maximale : le ratio initial de la fenêtre est conservé.
-                double maxWidth = areaWidth * fraction;
-                double maxHeight = areaHeight * fraction;
-                double scale = Math.Min(maxWidth / visibleWidth, maxHeight / visibleHeight);
-
-                // Conserver une taille minimale raisonnable sans déformer le ratio.
-                scale = Math.Max(scale, Math.Max(320d / visibleWidth, 220d / visibleHeight));
-                targetVisibleWidth = Math.Max(1, (int)Math.Round(visibleWidth * scale));
-                targetVisibleHeight = Math.Max(1, (int)Math.Round(visibleHeight * scale));
+                if (hasCustomSize)
+                {
+                    // Une taille explicite conserve ses proportions si elle doit être réduite pour tenir à l'écran.
+                    double requestedWidth = Math.Clamp(customWidth!.Value, 320, 16384);
+                    double requestedHeight = Math.Clamp(customHeight!.Value, 220, 16384);
+                    double fit = Math.Min(1d, Math.Min((areaWidth * 0.98d) / requestedWidth, (areaHeight * 0.98d) / requestedHeight));
+                    targetVisibleWidth = Math.Max(1, (int)Math.Round(requestedWidth * fit));
+                    targetVisibleHeight = Math.Max(1, (int)Math.Round(requestedHeight * fit));
+                }
+                else
+                {
+                    // Le pourcentage définit une boîte maximale : le ratio initial de la fenêtre est conservé.
+                    double maxWidth = areaWidth * fraction;
+                    double maxHeight = areaHeight * fraction;
+                    double scale = Math.Min(maxWidth / visibleWidth, maxHeight / visibleHeight);
+                    scale = Math.Max(scale, Math.Max(320d / visibleWidth, 220d / visibleHeight));
+                    targetVisibleWidth = Math.Max(1, (int)Math.Round(visibleWidth * scale));
+                    targetVisibleHeight = Math.Max(1, (int)Math.Round(visibleHeight * scale));
+                }
             }
 
             int offsetX = visible.Left - outer.Left;
@@ -1099,6 +1167,20 @@ internal sealed class WindowEngine : IDisposable
                         .DistinctBy(rule => rule.ProcessName, StringComparer.OrdinalIgnoreCase)
                         .Take(100));
             }
+            if (settings.WindowSizeRules is not null)
+            {
+                lock (_stateGate)
+                    _windowSizeRules.AddRange(settings.WindowSizeRules
+                        .Where(rule => !string.IsNullOrWhiteSpace(rule.ProcessName) && rule.Width >= 320 && rule.Height >= 220)
+                        .Select(rule => rule with
+                        {
+                            ProcessName = NormalizeProcessName(rule.ProcessName),
+                            Width = Math.Clamp(rule.Width, 320, 16384),
+                            Height = Math.Clamp(rule.Height, 220, 16384)
+                        })
+                        .DistinctBy(rule => rule.ProcessName, StringComparer.OrdinalIgnoreCase)
+                        .Take(100));
+            }
 
             if (settings.AutoPolicy is 0 or 1) _autoPolicy = (AutoCenterPolicy)settings.AutoPolicy;
             if (settings.MonitorMode is >= 0 and <= 2) _monitorMode = (CenterMonitorMode)settings.MonitorMode;
@@ -1148,7 +1230,8 @@ internal sealed class WindowEngine : IDisposable
                 _skipFullscreenWindows,
                 _autoDelayMs,
                 _dynamicGlassEnabled,
-                _animationsEnabled);
+                _animationsEnabled,
+                _windowSizeRules.ToList());
             string serialized = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(tempPath, serialized);
             File.Move(tempPath, SettingsPath, true);
@@ -1197,6 +1280,7 @@ internal sealed class WindowEngine : IDisposable
 
     internal sealed record ShortcutKeyOption(uint VirtualKey, string Label);
     internal sealed record AppRule(string ProcessName, bool CenterAutomatically);
+    internal sealed record WindowSizeRule(string ProcessName, int Width, int Height);
     internal sealed record OpenWindow(nint Handle, string Title, string ProcessName, bool? CenterAutomatically, bool IsMaximized, bool IsFullscreen);
     internal sealed record TargetWindowInfo(nint Handle, string Title, string ProcessName, bool IsMaximized, bool IsFullscreen, bool? AppRule);
     internal sealed record CenterHistoryEntry(DateTimeOffset Timestamp, string ProcessName, string Title, string ActionLabel, nint Handle);
@@ -1222,7 +1306,8 @@ internal sealed class WindowEngine : IDisposable
         bool? SkipFullscreenWindows = null,
         int? AutoDelayMs = null,
         bool? DynamicGlassEnabled = null,
-        bool? AnimationsEnabled = null);
+        bool? AnimationsEnabled = null,
+        List<WindowSizeRule>? WindowSizeRules = null);
 
     private static uint ProcessId(nint hwnd) { Native.GetWindowThreadProcessId(hwnd, out uint pid); return pid; }
     private static string ClassName(nint hwnd) { var b = new StringBuilder(256); Native.GetClassName(hwnd, b, b.Capacity); return b.ToString(); }
