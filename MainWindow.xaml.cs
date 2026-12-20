@@ -709,6 +709,19 @@ public sealed partial class MainWindow : Window
 
         SelectedWindowTitle.Text = window.Title;
         SelectedWindowProcess.Text = $"{window.ProcessName}.exe · La règle s’applique à toutes les fenêtres de ce processus.";
+        WindowEngine.WindowSizeRule? savedSize = _engine.GetWindowSizeRule(window.ProcessName);
+        if (savedSize is not null)
+        {
+            CustomWidthBox.Value = savedSize.Width;
+            CustomHeightBox.Value = savedSize.Height;
+            CustomSizeHint.Text = $"Profil enregistré : {savedSize.Width} × {savedSize.Height} px · appliqué aux prochaines fenêtres de {window.ProcessName}.";
+        }
+        else
+        {
+            CustomWidthBox.Value = 1100;
+            CustomHeightBox.Value = 760;
+            CustomSizeHint.Text = "Aucun profil personnalisé enregistré pour cette application.";
+        }
 
         var accentStyle = Application.Current.Resources.TryGetValue("AccentButtonStyle", out object? accObj)
             ? accObj as Style
@@ -756,6 +769,55 @@ public sealed partial class MainWindow : Window
     private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedWindow is not null) _engine.CenterWindow(_selectedWindow.Handle);
+    }
+
+    private void SaveCustomSizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is null) return;
+        if (!TryReadCustomSize(out int width, out int height)) return;
+
+        _engine.SetWindowSizeRule(_selectedWindow.ProcessName, width, height);
+        CustomSizeHint.Text = _engine.SettingsSaved
+            ? $"Profil enregistré : {width} × {height} px · réutilisé automatiquement pour { _selectedWindow.ProcessName }."
+            : "Profil modifié, mais l’enregistrement a échoué.";
+        SetStatus(_engine.SettingsSaved
+            ? $"Dimensions personnalisées enregistrées pour {_selectedWindow.ProcessName}."
+            : "Impossible d’enregistrer le profil personnalisé.");
+    }
+
+    private void ApplyCustomSizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is null || !TryReadCustomSize(out int width, out int height)) return;
+        _engine.CenterWindowCustom(_selectedWindow.Handle, width, height);
+    }
+
+    private void RemoveCustomSizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is null) return;
+        bool removed = _engine.RemoveWindowSizeRule(_selectedWindow.ProcessName);
+        CustomSizeHint.Text = removed
+            ? "Profil personnalisé supprimé pour cette application."
+            : "Aucun profil enregistré pour cette application.";
+        SetStatus(_engine.SettingsSaved ? "Profil personnalisé mis à jour." : "Impossible d’enregistrer la suppression.");
+    }
+
+    private bool TryReadCustomSize(out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        if (!double.IsFinite(CustomWidthBox.Value) || !double.IsFinite(CustomHeightBox.Value))
+        {
+            SetStatus("Saisis une largeur et une hauteur valides.");
+            return false;
+        }
+        width = (int)Math.Round(CustomWidthBox.Value);
+        height = (int)Math.Round(CustomHeightBox.Value);
+        if (width < 320 || height < 220 || width > 16384 || height > 16384)
+        {
+            SetStatus("Dimensions autorisées : largeur 320–16384 px, hauteur 220–16384 px.");
+            return false;
+        }
+        return true;
     }
 
     private void AutoPolicySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
