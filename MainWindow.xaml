@@ -649,6 +649,34 @@
                       <ComboBoxItem Content="Acrylique" />
                     </ComboBox>
                   </Grid>
+
+                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
+
+                  <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="Dynamic Glass" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Active une surface vitrée et translucide dans l’interface. Désactivé par défaut." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="DynamicGlassToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="DynamicGlassToggle_Toggled" />
+                  </Grid>
+
+                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
+
+                  <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="Animations de l’interface" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Transitions fluides entre les pages. Désactive-les pour réduire les mouvements." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="MotionEnabledToggle" Grid.Column="1" OnContent="Activées" OffContent="Désactivées" Toggled="MotionEnabledToggle_Toggled" />
+                  </Grid>
                 </StackPanel>
               </Border>
 
