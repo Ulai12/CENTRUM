@@ -1,0 +1,30 @@
+name: CENTRUM - validation continue
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Compiler CENTRUM
+        shell: pwsh
+        run: dotnet build Centrum.csproj --configuration Release --property:Platform=x64
+
