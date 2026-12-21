@@ -38,6 +38,7 @@
                     IsPaneOpen="True"
                     IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False"
+                    PaneBackground="Transparent"
                     Background="Transparent">
       <NavigationView.MenuItems>
         <NavigationViewItem Content="Vue d’ensemble" Tag="overview" IsSelected="True">
