@@ -6,7 +6,7 @@ public partial class App : Application
 {
     private Window? _window;
     private static readonly string LogPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Centrum",
         "startup.log");
 
