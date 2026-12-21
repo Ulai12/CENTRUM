@@ -546,9 +546,12 @@ internal sealed class WindowEngine : IDisposable
 
     internal int CenterAllOpenWindows()
     {
+        if (_disposed) return 0;
+
         int centered = 0;
         foreach (var window in GetOpenWindows())
         {
+            if (_disposed) break;
             if (window.IsMaximized || (SkipFullscreenWindows && window.IsFullscreen)) continue;
             WindowSizeRule? customSize = GetWindowSizeRule(window.ProcessName);
             if (Center(window.Handle, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0,
@@ -966,6 +969,8 @@ internal sealed class WindowEngine : IDisposable
 
     private CenterResult Center(nint hwnd, bool allowRestoreMaximized, double? scaleFraction, nint monitorOverride, string actionLabel, int? customWidth = null, int? customHeight = null)
     {
+        if (_disposed) return CenterResult.Unavailable;
+
         hwnd = Native.GetAncestor(hwnd, GA_ROOT);
         if (!CanMove(hwnd, allowMaximized: true, allowFullscreen: true)) return CenterResult.Unavailable;
 
@@ -1022,7 +1027,8 @@ internal sealed class WindowEngine : IDisposable
         // Deux passes corrigent les écarts de dimensions lors d'un déplacement entre écrans DPI différents.
         for (int pass = 0; pass < 2; pass++)
         {
-            if (!Native.GetWindowRect(hwnd, out RECT outer)) return false;
+            if (_disposed || !Native.IsWindow(hwnd) || !Native.GetWindowRect(hwnd, out RECT outer))
+                return false;
             RECT visible = GetVisibleBounds(hwnd, outer);
             var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
             if (!Native.GetMonitorInfo(targetMonitor, ref info)) return false;
@@ -1113,9 +1119,9 @@ internal sealed class WindowEngine : IDisposable
         }
     }
 
-    private static bool SetWindowPosAnimated(nint hwnd, int targetX, int targetY, int targetWidth, int targetHeight, int flags, bool resize)
+    private bool SetWindowPosAnimated(nint hwnd, int targetX, int targetY, int targetWidth, int targetHeight, int flags, bool resize)
     {
-        if (!Native.IsWindow(hwnd) || !Native.GetWindowRect(hwnd, out RECT start))
+        if (_disposed || !Native.IsWindow(hwnd) || !Native.GetWindowRect(hwnd, out RECT start))
             return false;
 
         int startWidth = start.Right - start.Left;
@@ -1125,7 +1131,7 @@ internal sealed class WindowEngine : IDisposable
 
         while (true)
         {
-            if (!Native.IsWindow(hwnd)) return false;
+            if (_disposed || !Native.IsWindow(hwnd)) return false;
             double progress = Math.Clamp(stopwatch.Elapsed.TotalMilliseconds / durationMs, 0d, 1d);
             // Courbe cubic-out : départ vif, arrivée douce, sans dépassement.
             double eased = 1d - Math.Pow(1d - progress, 3d);
@@ -1135,7 +1141,7 @@ internal sealed class WindowEngine : IDisposable
             int width = resize ? (int)Math.Round(startWidth + (targetWidth - startWidth) * eased) : targetWidth;
             int height = resize ? (int)Math.Round(startHeight + (targetHeight - startHeight) * eased) : targetHeight;
 
-            if (!Native.SetWindowPos(hwnd, 0, x, y, width, height, flags))
+            if (_disposed || !Native.SetWindowPos(hwnd, 0, x, y, width, height, flags))
                 return false;
 
             if (progress >= 1d) break;
@@ -1143,7 +1149,7 @@ internal sealed class WindowEngine : IDisposable
         }
 
         // Garantit la position et les dimensions exactes malgré les arrondis intermédiaires.
-        return Native.IsWindow(hwnd) &&
+        return !_disposed && Native.IsWindow(hwnd) &&
                Native.SetWindowPos(hwnd, 0, targetX, targetY, targetWidth, targetHeight, flags);
     }
 
