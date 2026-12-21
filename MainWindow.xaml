@@ -875,7 +875,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3">
-                      <TextBlock x:Name="AboutVersionText" Text="CENTRUM · Version 0.010 · .NET 11" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock x:Name="AboutVersionText" Text="CENTRUM · Version 0.011 · .NET 11" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                       <TextBlock x:Name="UpdateStatusText" Text="Centrage intelligent des fenêtres pour Windows 11." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">

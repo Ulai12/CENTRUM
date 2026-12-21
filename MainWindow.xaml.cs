@@ -225,12 +225,16 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            SystemBackdrop = index switch
-            {
-                1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
-                2 => new DesktopAcrylicBackdrop(),
-                _ => new MicaBackdrop { Kind = MicaKind.Base }
-            };
+            // Dynamic Glass uses the native Windows Desktop Acrylic system backdrop.
+            // Otherwise, restore the material explicitly selected by the user.
+            SystemBackdrop = _engine.DynamicGlassEnabled
+                ? new DesktopAcrylicBackdrop()
+                : index switch
+                {
+                    1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+                    2 => new DesktopAcrylicBackdrop(),
+                    _ => new MicaBackdrop { Kind = MicaKind.Base }
+                };
             return true;
         }
         catch (Exception exception)
@@ -242,19 +246,11 @@ public sealed partial class MainWindow : Window
 
     private void ApplyDynamicGlass(bool enabled)
     {
-        if (!enabled)
-        {
-            PageHost.Background = null;
-            return;
-        }
-
-        bool dark = Root.ActualTheme == ElementTheme.Dark;
-        PageHost.Background = new AcrylicBrush
-        {
-            TintColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252),
-            TintOpacity = 0.62,
-            FallbackColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252)
-        };
+        // WinUI 3 AcrylicBrush does not expose a HostBackdrop source.
+        // Use the supported DesktopAcrylicBackdrop API on the Window itself.
+        // This keeps the effect native and avoids painting an opaque panel over it.
+        PageHost.Background = null;
+        ApplyBackdrop(_engine.BackdropIndex);
     }
 
     private void DynamicGlassToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1615,7 +1611,8 @@ public sealed partial class MainWindow : Window
 
         var ctrl = new CheckBox { Content = "Ctrl", IsChecked = (currentModifiers & Native.MOD_CONTROL) != 0, Margin = new Thickness(0, 0, 14, 0) };
         var shift = new CheckBox { Content = "Maj", IsChecked = (currentModifiers & Native.MOD_SHIFT) != 0, Margin = new Thickness(0, 0, 14, 0) };
-        var alt = new CheckBox { Content = "Alt", IsChecked = (currentModifiers & Native.MOD_ALT) != 0 };
+        var alt = new CheckBox { Content = "Alt", IsChecked = (currentModifiers & Native.MOD_ALT) != 0, Margin = new Thickness(0, 0, 14, 0) };
+        var win = new CheckBox { Content = "Win", IsChecked = (currentModifiers & Native.MOD_WIN) != 0 };
 
         var preview = new TextBlock
         {
@@ -1627,10 +1624,11 @@ public sealed partial class MainWindow : Window
         {
             int mods = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
                      | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
-                     | (alt.IsChecked == true ? Native.MOD_ALT : 0);
+                     | (alt.IsChecked == true ? Native.MOD_ALT : 0)
+                     | (win.IsChecked == true ? Native.MOD_WIN : 0);
             var selected = keySelector.SelectedItem as WindowEngine.ShortcutKeyOption;
             preview.Text = mods == 0
-                ? "Sélectionne au moins un modificateur (Ctrl, Maj ou Alt)."
+                ? "Sélectionne au moins un modificateur (Ctrl, Maj, Alt ou Win)."
                 : $"Combinaison : {WindowEngine.FormatShortcut(mods, selected?.VirtualKey ?? currentKey)}";
         }
 
@@ -1640,11 +1638,13 @@ public sealed partial class MainWindow : Window
         shift.Unchecked += (_, _) => UpdatePreview();
         alt.Checked += (_, _) => UpdatePreview();
         alt.Unchecked += (_, _) => UpdatePreview();
+        win.Checked += (_, _) => UpdatePreview();
+        win.Unchecked += (_, _) => UpdatePreview();
         keySelector.SelectionChanged += (_, _) => UpdatePreview();
         UpdatePreview();
 
         var content = new StackPanel { Spacing = 14 };
-        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { ctrl, shift, alt } });
+        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { ctrl, shift, alt, win } });
         content.Children.Add(keySelector);
         content.Children.Add(preview);
 
@@ -1661,10 +1661,11 @@ public sealed partial class MainWindow : Window
 
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
                       | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
-                      | (alt.IsChecked == true ? Native.MOD_ALT : 0);
+                      | (alt.IsChecked == true ? Native.MOD_ALT : 0)
+                      | (win.IsChecked == true ? Native.MOD_WIN : 0);
         if (modifiers == 0)
         {
-            SetStatus("Sélectionne Ctrl, Maj ou Alt pour créer un raccourci global.");
+            SetStatus("Sélectionne au moins un modificateur : Ctrl, Maj, Alt ou Win.");
             return;
         }
 
@@ -1686,7 +1687,7 @@ public sealed partial class MainWindow : Window
     {
         internal const int WM_HOTKEY = 0x0312, WM_CLOSE = 0x0010, WM_COMMAND = 0x0111, WM_APP = 0x8000, WM_TRAY_CALLBACK = WM_APP + 1;
         internal const uint WM_LBUTTONUP = 0x0202, WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONUP = 0x0205;
-        internal const int MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4;
+        internal const int MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4, MOD_WIN = 8;
         internal const int TRAY_OPEN = 1001, TRAY_EXIT = 1002, TRAY_CENTER_ACTIVE = 1003, TRAY_CENTER_ALL = 1004, TRAY_TOGGLE_AUTO = 1005, TRAY_NEXT_MONITOR = 1006;
         internal const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4;
         internal const uint MF_STRING = 0, MF_CHECKED = 0x0008, MF_SEPARATOR = 0x800, TPM_RIGHTBUTTON = 2;

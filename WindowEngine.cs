@@ -832,10 +832,9 @@ internal sealed class WindowEngine : IDisposable
 
     private static int GetCurrentAsyncModifiers()
     {
-        if ((Native.GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 || (Native.GetAsyncKeyState(VK_RWIN) & 0x8000) != 0)
-            return -1;
-
         int mods = 0;
+        if ((Native.GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 || (Native.GetAsyncKeyState(VK_RWIN) & 0x8000) != 0)
+            mods |= 8;
         if ((Native.GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0) mods |= 2;
         if ((Native.GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0) mods |= 4;
         if ((Native.GetAsyncKeyState(VK_MENU) & 0x8000) != 0) mods |= 1;
@@ -1330,7 +1329,7 @@ internal sealed class WindowEngine : IDisposable
     }
 
     internal static bool IsValidShortcut(int modifiers, uint key) =>
-        modifiers != 0 && (modifiers & ~7) == 0 && SupportedShortcutKeys.Any(k => k.VirtualKey == key);
+        modifiers != 0 && (modifiers & ~15) == 0 && SupportedShortcutKeys.Any(k => k.VirtualKey == key);
 
     internal static string FormatShortcut(int modifiers, uint key)
     {
@@ -1338,6 +1337,7 @@ internal sealed class WindowEngine : IDisposable
         if ((modifiers & 2) != 0) parts.Add("Ctrl");
         if ((modifiers & 4) != 0) parts.Add("Maj");
         if ((modifiers & 1) != 0) parts.Add("Alt");
+        if ((modifiers & 8) != 0) parts.Add("Win");
         parts.Add(FormatKeyLabel(key));
         return string.Join(" + ", parts);
     }
@@ -1364,6 +1364,16 @@ internal sealed class WindowEngine : IDisposable
         list.Add(new ShortcutKeyOption(0x26, "Haut"));
         list.Add(new ShortcutKeyOption(0x27, "Droite"));
         list.Add(new ShortcutKeyOption(0x28, "Bas"));
+        list.Add(new ShortcutKeyOption(0x2D, "Inser"));
+        list.Add(new ShortcutKeyOption(0x2E, "Suppr"));
+        list.Add(new ShortcutKeyOption(0x21, "Page précédente"));
+        list.Add(new ShortcutKeyOption(0x22, "Page suivante"));
+        for (uint i = 0; i <= 9; i++) list.Add(new ShortcutKeyOption(0x60 + i, $"Pavé numérique {i}"));
+        list.Add(new ShortcutKeyOption(0x6A, "Pavé numérique ×"));
+        list.Add(new ShortcutKeyOption(0x6B, "Pavé numérique +"));
+        list.Add(new ShortcutKeyOption(0x6D, "Pavé numérique −"));
+        list.Add(new ShortcutKeyOption(0x6E, "Pavé numérique ,"));
+        list.Add(new ShortcutKeyOption(0x6F, "Pavé numérique ÷"));
         return list;
     }
 
