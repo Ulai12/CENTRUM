@@ -98,6 +98,7 @@ internal sealed class WindowEngine : IDisposable
     private AutoCenterPolicy _autoPolicy = AutoCenterPolicy.AllExceptExcluded;
     private CenterMonitorMode _monitorMode = CenterMonitorMode.CurrentWindowMonitor;
     private int _themeIndex;
+    private int _backdropIndex;
     private bool _animationsEnabled = true;
     private bool _windowMotionEnabled;
     private bool _centerMainOnLaunch = true;
@@ -143,6 +144,12 @@ internal sealed class WindowEngine : IDisposable
     {
         get { lock (_stateGate) return _themeIndex; }
         set { lock (_stateGate) { _themeIndex = Math.Clamp(value, 0, 2); SettingsSaved = SaveSettingsLocked(); } }
+    }
+
+    internal int BackdropIndex
+    {
+        get { lock (_stateGate) return _backdropIndex; }
+        set { lock (_stateGate) { _backdropIndex = Math.Clamp(value, 0, 2); SettingsSaved = SaveSettingsLocked(); } }
     }
 
     internal bool AnimationsEnabled
@@ -1265,6 +1272,7 @@ internal sealed class WindowEngine : IDisposable
             if (settings.AutoPolicy is 0 or 1) _autoPolicy = (AutoCenterPolicy)settings.AutoPolicy;
             if (settings.MonitorMode is >= 0 and <= 2) _monitorMode = (CenterMonitorMode)settings.MonitorMode;
             if (settings.ThemeIndex is >= 0 and <= 2) _themeIndex = settings.ThemeIndex.Value;
+            if (settings.BackdropIndex is >= 0 and <= 2) _backdropIndex = settings.BackdropIndex.Value;
             if (settings.AnimationsEnabled.HasValue) _animationsEnabled = settings.AnimationsEnabled.Value;
             if (settings.WindowMotionEnabled.HasValue) _windowMotionEnabled = settings.WindowMotionEnabled.Value;
             if (settings.CenterMainOnLaunch.HasValue) _centerMainOnLaunch = settings.CenterMainOnLaunch.Value;
@@ -1317,6 +1325,7 @@ internal sealed class WindowEngine : IDisposable
                 (int)_autoPolicy,
                 (int)_monitorMode,
                 _themeIndex,
+                _backdropIndex,
                 _centerMainOnLaunch,
                 _autoOnLaunch,
                 _startMinimizedToTray,
@@ -1403,6 +1412,7 @@ internal sealed class WindowEngine : IDisposable
         int AutoPolicy = 0,
         int MonitorMode = 0,
         int? ThemeIndex = null,
+        int? BackdropIndex = null,
         bool? CenterMainOnLaunch = null,
         bool? AutoOnLaunch = null,
         bool? StartMinimizedToTray = null,
