@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
 using Microsoft.UI;
-using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -179,11 +178,6 @@ public sealed partial class MainWindow : Window
         ThemeSelector.SelectedIndex = _engine.ThemeIndex;
         ApplyRequestedTheme(_engine.ThemeIndex);
 
-        BackdropSelector.SelectedIndex = _engine.BackdropIndex;
-        ApplyBackdrop(_engine.BackdropIndex);
-
-        DynamicGlassToggle.IsOn = _engine.DynamicGlassEnabled;
-        ApplyDynamicGlass(_engine.DynamicGlassEnabled);
         MotionEnabledToggle.IsOn = _engine.AnimationsEnabled;
         WindowMotionToggle.IsOn = _engine.WindowMotionEnabled;
 
@@ -203,7 +197,6 @@ public sealed partial class MainWindow : Window
 
     private void OnActualThemeChanged()
     {
-        if (_engine.DynamicGlassEnabled) ApplyDynamicGlass(true);
         ApplyTitleBarTheme();
         BuildRulesList();
         ApplyWindowSearchFilter();
@@ -219,48 +212,6 @@ public sealed partial class MainWindow : Window
             1 => ElementTheme.Light,
             _ => ElementTheme.Default
         };
-    }
-
-    private bool ApplyBackdrop(int index)
-    {
-        try
-        {
-            // Dynamic Glass uses the native Windows Desktop Acrylic system backdrop.
-            // Otherwise, restore the material explicitly selected by the user.
-            SystemBackdrop = _engine.DynamicGlassEnabled
-                ? new DesktopAcrylicBackdrop()
-                : index switch
-                {
-                    1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
-                    2 => new DesktopAcrylicBackdrop(),
-                    _ => new MicaBackdrop { Kind = MicaKind.Base }
-                };
-            return true;
-        }
-        catch (Exception exception)
-        {
-            SetStatus($"Impossible d’appliquer ce matériau de fenêtre : {exception.Message}");
-            return false;
-        }
-    }
-
-    private void ApplyDynamicGlass(bool enabled)
-    {
-        // WinUI 3 AcrylicBrush does not expose a HostBackdrop source.
-        // Use the supported DesktopAcrylicBackdrop API on the Window itself.
-        // This keeps the effect native and avoids painting an opaque panel over it.
-        PageHost.Background = null;
-        ApplyBackdrop(_engine.BackdropIndex);
-    }
-
-    private void DynamicGlassToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_isInitializing) return;
-        _engine.DynamicGlassEnabled = DynamicGlassToggle.IsOn;
-        ApplyDynamicGlass(_engine.DynamicGlassEnabled);
-        SetStatus(_engine.SettingsSaved
-            ? (_engine.DynamicGlassEnabled ? "Dynamic Glass activé." : "Dynamic Glass désactivé.")
-            : "Le réglage Dynamic Glass est appliqué, mais n’a pas pu être enregistré.");
     }
 
     private void MotionEnabledToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1048,20 +999,6 @@ public sealed partial class MainWindow : Window
         _engine.ThemeIndex = ThemeSelector.SelectedIndex;
         ApplyRequestedTheme(_engine.ThemeIndex);
         SetStatus(_engine.SettingsSaved ? "Thème enregistré." : "Le thème est appliqué, mais n’a pas pu être enregistré.");
-    }
-
-    private void BackdropSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
-        if (!ApplyBackdrop(BackdropSelector.SelectedIndex))
-        {
-            _isInitializing = true;
-            BackdropSelector.SelectedIndex = _engine.BackdropIndex;
-            _isInitializing = false;
-            return;
-        }
-        _engine.BackdropIndex = BackdropSelector.SelectedIndex;
-        SetStatus(_engine.SettingsSaved ? "Matériau de fenêtre mis à jour." : "Matériau appliqué, mais non enregistré.");
     }
 
     private void MonitorModeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
