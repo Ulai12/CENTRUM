@@ -40,6 +40,11 @@
                     IsSettingsVisible="False"
                     PaneBackground="Transparent"
                     Background="Transparent">
+      <NavigationView.Resources>
+        <!-- Fusionner visuellement le volet et le contenu sur le fond Mica. -->
+        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#00FFFFFF" />
+        <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#00FFFFFF" />
+      </NavigationView.Resources>
       <NavigationView.MenuItems>
         <NavigationViewItem Content="Vue d’ensemble" Tag="overview" IsSelected="True">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
