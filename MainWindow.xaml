@@ -77,7 +77,7 @@
       </NavigationView.FooterMenuItems>
 
       <NavigationView.Content>
-        <Grid x:Name="PageHost" Background="Transparent">
+        <Grid x:Name="PageHost" Background="{ThemeResource PageBackgroundBrush}">
           <!-- VUE D'ENSEMBLE (Row 0 scrollable + Row 1 status bar toujours visible) -->
           <Grid x:Name="OverviewPage">
             <Grid.RowDefinitions>
