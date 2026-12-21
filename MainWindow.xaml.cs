@@ -24,7 +24,7 @@ public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunRegistryValueName = "Centrum";
-    private const int SW_HIDE = 0, SW_SHOW = 5, SW_RESTORE = 9;
+    private const int SW_HIDE = 0, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
     private readonly nint _hwnd;
@@ -77,7 +77,11 @@ public sealed partial class MainWindow : Window
 
         _isInitializing = false;
 
-        Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
+        Root.SizeChanged += (_, _) =>
+        {
+            UpdateResponsiveLayout(PageHost.ActualWidth);
+            TryStartStartupPlacement();
+        };
         Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
         PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
         UpdateResponsiveLayout(PageHost.ActualWidth);
@@ -1492,6 +1496,7 @@ public sealed partial class MainWindow : Window
 
     private void RestoreFromTray()
     {
+        _hasHandledLaunch = true;
         _isHiddenToTray = false;
         ShowWindow(_hwnd, SW_RESTORE);
         Activate();
