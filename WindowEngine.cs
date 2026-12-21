@@ -435,7 +435,8 @@ internal sealed class WindowEngine : IDisposable
     internal void CenterMainWindow()
     {
         nint monitor = Native.MonitorFromWindow(_owner, MONITOR_DEFAULTTONEAREST);
-        MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: ShouldAnimateWindowMotion());
+        // Le centrage de démarrage doit être terminé avant l’affichage, sans animation ni flash.
+        MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: false);
     }
 
     internal void SetAppRule(string processName, bool centerAutomatically)
