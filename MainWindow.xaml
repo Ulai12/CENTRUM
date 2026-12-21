@@ -373,6 +373,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                           </Grid.ColumnDefinitions>
                           <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextTrimming="CharacterEllipsis" />
@@ -383,6 +384,9 @@
                           </Border>
                           <Button Grid.Column="2" Tag="{Binding HandleValue}" ToolTipService.ToolTip="Centrer cette fenêtre" Padding="9,6" Click="QuickCenterRowButton_Click">
                             <FontIcon Glyph="&#xE740;" FontSize="13" />
+                          </Button>
+                          <Button Grid.Column="3" Tag="{Binding HandleValue}" ToolTipService.ToolTip="Réduire cette fenêtre vers son icône de barre des tâches" Padding="9,6" Click="QuickMinimizeRowButton_Click">
+                            <FontIcon Glyph="&#xE921;" FontSize="13" />
                           </Button>
                         </Grid>
                       </DataTemplate>
@@ -400,7 +404,10 @@
                           <TextBlock x:Name="SelectedWindowTitle" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                           <TextBlock x:Name="SelectedWindowProcess" Foreground="{ThemeResource SecondaryTextBrush}" FontSize="12" />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Centrer maintenant" VerticalAlignment="Center" Click="CenterSelectedWindowButton_Click" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                          <Button Content="Centrer" Click="CenterSelectedWindowButton_Click" />
+                          <Button Content="Réduire" ToolTipService.ToolTip="Réduire vers le bouton propre à cette fenêtre dans la barre des tâches" Click="MinimizeSelectedWindowButton_Click" />
+                        </StackPanel>
                       </Grid>
                       <StackPanel x:Name="SelectedWindowActions" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="DefaultRuleBtn" Content="Par défaut" Click="SetRuleDefault_Click" />
