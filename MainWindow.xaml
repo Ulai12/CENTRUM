@@ -656,7 +656,11 @@
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="14">
                   <TextBlock Text="APPARENCE" Style="{StaticResource SectionLabelStyle}" />
-                  <Grid ColumnSpacing="18">
+                  <Grid ColumnSpacing="18" RowSpacing="10">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
@@ -859,10 +863,14 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                       <Button x:Name="CheckUpdatesButton" Content="Rechercher des mises à jour" Click="CheckUpdatesButton_Click" />
-                      <Button x:Name="OpenDataFolderButton" ToolTipService.ToolTip="Ouvrir le dossier des préférences" Click="OpenDataFolderButton_Click">
+                      <Button x:Name="BackupDataButton" Content="Sauvegarder" ToolTipService.ToolTip="Créer une archive de tes préférences" Click="BackupDataButton_Click" />
+                      <Button x:Name="OpenDataFolderButton" ToolTipService.ToolTip="Ouvrir le dossier des préférences" AutomationProperties.Name="Ouvrir le dossier des préférences" Click="OpenDataFolderButton_Click">
                         <FontIcon Glyph="&#xE8B7;" FontSize="15" />
                       </Button>
                     </StackPanel>
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
+                               Text="Préférences stockées dans ton profil Windows, séparément des fichiers de l’application. Elles sont conservées après une désinstallation standard."
+                               FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   </Grid>
                 </StackPanel>
               </Border>
