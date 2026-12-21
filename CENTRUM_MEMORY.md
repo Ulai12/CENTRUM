@@ -192,3 +192,13 @@ Fin de la mémoire de référence CENTRUM.
 - Aucun Python : ne pas l'ajouter à la stack, aux scripts, aux outils requis ni aux dépendances de développement de CENTRUM.
 - Audit du code d'animation effectué : les transitions WinUI Composition et les animations de déplacement natif consultent toutes deux le réglage utilisateur et `UISettings.AnimationsEnabled`; en cas d'erreur de lecture système, elles retombent sans animation. Les animations de boutons sont attachées une seule fois par élément grâce au `HashSet<Button>`.
 - Prochaine étape : poursuivre l'audit des scénarios de cycle de vie et de concurrence des fenêtres, puis préparer une checklist de tests Windows réels. Ne pas déclarer validés les tests matériels qui n'ont pas été exécutés.
+
+
+## 15. Protection des opérations en attente lors de la fermeture — 21/12/2026
+
+- Commit `b736b5d23e9bb640a619880aaab0ad1afc19882b` — `fix: prevent queued window operations after shutdown`.
+- Ajout d'un indicateur de fermeture thread-safe dans `MainWindow`.
+- Les opérations de centrage simples et « Tout centrer » vérifient l'état de fermeture avant d'être mises en file et après acquisition du sémaphore. Une opération encore en attente ne démarre donc pas après la fermeture de la fenêtre principale.
+- Le sémaphore n'est volontairement pas détruit pendant que des tâches peuvent encore l'attendre ou le libérer.
+- Limite : une opération synchrone déjà commencée peut terminer son traitement courant avant la fin de la fermeture. L'annulation au milieu d'une animation n'est pas encore implémentée.
+- Validation CI à effectuer pour ce commit. Les tests réels de fermeture pendant une animation et de fermeture avec plusieurs demandes en attente restent à exécuter sur Windows.
