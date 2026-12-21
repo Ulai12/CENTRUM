@@ -244,3 +244,16 @@ Fin de la mémoire de référence CENTRUM.
 - Limite : Velopack ne permet pas d'afficher une boîte de dialogue personnalisée de conservation/suppression depuis son hook de désinstallation (hook sans UI). La conservation est donc le comportement par défaut ; l'utilisateur peut supprimer manuellement `%AppData%\Centrum` après fermeture/désinstallation. Un désinstalleur complètement personnalisé nécessiterait un bootstrapper distinct.
 - Tests réels de migration et de désinstallation à effectuer sur Windows : vérifier migration depuis un dossier local existant, mise à jour in-place, désinstallation standard puis réinstallation, et restauration depuis une archive.
 - État de validation : build CI de ce nouveau lot à lancer via PR vers `main`. Aucun résultat de compilation ni test réel de mise à jour/installation/désinstallation n’est encore confirmé.
+
+
+## 18. Correctifs de stabilité et d’interface — CENTRUM 0.013 — 21/12/2026
+
+- Branche de travail : `fix/0.013-window-lifecycle-ui`, créée depuis `main`. PR brouillon #5 : https://github.com/Ulai12/CENTRUM/pull/5. Ne pas fusionner ni publier avant validation.
+- Version du projet préparée : `1.0.13` (version publique prévue : `0.013`). Stack inchangée : WinUI 3 + .NET 11.
+- Décision utilisateur : **Dynamic Glass est abandonné**. Ne pas le réintroduire dans l’interface, les paramètres ou le code. Les matériaux conservés sont Mica, Mica Alt et Acrylic, sélectionnables et persistés via `BackdropIndex`.
+- Interface : barre de titre native personnalisée sur toute la largeur, NavigationView en dessous, contenu dans la zone principale. Suppression du décalage artificiel de 48 px dans PageHost ; arrière-plan du contenu lié à `PageBackgroundBrush` pour éviter le flash de surface claire et respecter le thème.
+- Thème : appliquer explicitement le thème choisi à Root, NavigationView, PageHost et AppTitleBar ; réappliquer le backdrop lors d’un changement de thème.
+- Démarrage : le centrage de la fenêtre principale attend le chargement du Root et la première mise en page, puis est exécuté hors du thread UI avec un court délai avant lecture du rectangle HWND. Réessayer après les changements de taille si la première mesure n’est pas disponible.
+- Zone de notification : utiliser un état explicite `_isHiddenToTray`, centraliser le masquage et restaurer la fenêtre avec `SW_RESTORE` avant activation. Une restauration demandée par une seconde instance marque le lancement comme déjà traité afin d’éviter qu’un démarrage réduit tardif ne remasque la fenêtre.
+- Validation : PR #5 déclenche les workflows Windows/.NET 11 et contrôle de `Centrum.pri`. Les runs observés pendant la préparation sont en cours ; consulter le dernier run associé au HEAD actuel avant toute conclusion. Les tests visuels, multi-écrans/DPI, démarrage normal/réduit, restauration depuis la zone de notification et comportement réel du backdrop doivent être exécutés sur Windows avant fusion/publication.
+- Ne pas modifier `main` directement et ne pas publier de release automatiquement. Aucun test matériel n’est réputé réussi sur la seule base d’un build CI.
