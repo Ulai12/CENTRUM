@@ -280,3 +280,8 @@ Fin de la mémoire de référence CENTRUM.
 - Audit démarrage complémentaire : le rafraîchissement de la vue d'ensemble était lancé dans le constructeur, puis à nouveau dans l'événement `Activated`. En mode « démarrer dans la zone de notification », il pouvait donc faire du travail UI inutile juste avant le masquage ; les activations ultérieures pouvaient également déclencher des rafraîchissements en double.
 - Correctif poussé : le premier rafraîchissement et son minuteur sont maintenant démarrés seulement après la première activation visible. Le démarrage réduit ignore ce travail ; `RestoreFromTray()` conserve son rafraîchissement immédiat lors de la restauration. Le traitement de première activation ne se répète plus lors des activations suivantes.
 - À vérifier sur Windows : première ouverture normale, démarrage réduit sans flash, puis restauration depuis l'icône de notification avec actualisation des données.
+
+
+- Audit adaptativité : la taille initiale était fixée à 1060 × 760 px sans tenir compte de la zone de travail du moniteur. Sur un écran de faible résolution ou avec une zone utile réduite, CENTRUM pouvait donc être partiellement hors écran malgré son centrage.
+- Correctif poussé : `InitializeWindowSize()` interroge maintenant `DisplayArea.WorkArea` et adapte la taille initiale en conservant le format standard lorsque l'espace le permet ; un fallback conserve le dimensionnement antérieur si les métriques d'écran ne sont pas accessibles.
+- Référence API : Microsoft Learn, `DisplayArea.GetFromWindowId` et `WorkArea`. À vérifier sur Windows avec écran 1366×768, résolution plus faible, et plusieurs écrans avec DPI différents.
