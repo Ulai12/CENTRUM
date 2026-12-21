@@ -251,8 +251,10 @@ public sealed partial class MainWindow : Window
         bool dark = Root.ActualTheme == ElementTheme.Dark;
         PageHost.Background = new AcrylicBrush
         {
+            BackgroundSource = AcrylicBackgroundSource.HostBackdrop,
             TintColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252),
-            TintOpacity = 0.62,
+            TintOpacity = 0.38,
+            TintLuminosityOpacity = 0.52,
             FallbackColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252)
         };
     }
