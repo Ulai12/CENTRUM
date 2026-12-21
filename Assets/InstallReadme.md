@@ -12,8 +12,16 @@ CENTRUM fonctionne normalement avec les droits du compte Windows connecté. L’
 
 CENTRUM n’a pas besoin d’un accès administrateur permanent pour centrer les fenêtres ordinaires.
 
+### Préférences et sauvegarde
+
+Les préférences et les journaux de CENTRUM sont enregistrés dans `%AppData%\Centrum`, dans le profil Windows de l’utilisateur. Ce dossier est indépendant du dossier d’installation Velopack : une désinstallation standard supprime les fichiers de l’application, mais laisse les données utilisateur dans leur emplacement séparé.
+
+À la première ouverture de cette version, CENTRUM copie automatiquement les anciens fichiers `settings.json` et `appearance.txt` depuis l’ancien emplacement `%LocalAppData%\Centrum` vers le nouvel emplacement. Les fichiers d’origine ne sont pas supprimés pendant la migration.
+
+Tu peux créer une archive ZIP de tes préférences depuis **Paramètres > Mises à jour & À propos > Sauvegarder**. L’archive est placée dans **Documents\CENTRUM Backups**.
+
 ### Désinstallation
 
 La désinstallation standard est accessible depuis **Paramètres Windows > Applications > Applications installées**. Pour une installation MSI à portée ordinateur, Windows peut demander une confirmation administrateur.
 
-Avant une désinstallation, ouvre le dossier de données depuis Paramètres dans CENTRUM et copie tes préférences vers un emplacement sûr si tu souhaites les conserver. La désinstallation standard retire les fichiers de l’application ; ne pars pas du principe que les réglages resteront disponibles.
+Les préférences restent dans `%AppData%\Centrum` après la désinstallation afin de permettre une réinstallation sans perdre la configuration. Si tu souhaites les supprimer définitivement, ferme CENTRUM après la désinstallation puis supprime ce dossier depuis ton profil Windows. Fais une sauvegarde ZIP avant toute suppression si tu veux pouvoir récupérer tes réglages.
