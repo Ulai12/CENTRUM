@@ -1631,10 +1631,10 @@ public sealed partial class MainWindow : Window
             int mods = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
                      | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
                      | (alt.IsChecked == true ? Native.MOD_ALT : 0)
-                      | (win.IsChecked == true ? Native.MOD_WIN : 0);
+                     | (win.IsChecked == true ? Native.MOD_WIN : 0);
             var selected = keySelector.SelectedItem as WindowEngine.ShortcutKeyOption;
             preview.Text = mods == 0
-                ? "Sélectionne au moins un modificateur (Ctrl, Maj ou Alt)."
+                ? "Sélectionne au moins un modificateur (Ctrl, Maj, Alt ou Win)."
                 : $"Combinaison : {WindowEngine.FormatShortcut(mods, selected?.VirtualKey ?? currentKey)}";
         }
 
@@ -1650,7 +1650,7 @@ public sealed partial class MainWindow : Window
         UpdatePreview();
 
         var content = new StackPanel { Spacing = 14 };
-        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { ctrl, shift, alt, win } });
+        content.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { ctrl, shift, alt, win } });
         content.Children.Add(keySelector);
         content.Children.Add(preview);
 
