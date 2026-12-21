@@ -31,6 +31,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
+    private volatile bool _isClosing;
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
     private DetectedWindowRow? _selectedWindow;
@@ -126,6 +127,7 @@ public sealed partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            _isClosing = true;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
             _activateWaitHandle?.Unregister(null);
@@ -981,19 +983,31 @@ public sealed partial class MainWindow : Window
 
     private async Task CenterAllWindowsAsync()
     {
+        if (_isClosing) return;
+
         try
         {
-            int count = await Task.Run(async () =>
+            int? count = await Task.Run(async () =>
             {
                 await _windowOperationGate.WaitAsync().ConfigureAwait(false);
-                try { return _engine.CenterAllOpenWindows(); }
-                finally { _windowOperationGate.Release(); }
+                try
+                {
+                    // Une demande en attente ne doit pas démarrer après la fermeture de l'application.
+                    return _isClosing ? (int?)null : _engine.CenterAllOpenWindows();
+                }
+                finally
+                {
+                    _windowOperationGate.Release();
+                }
             });
-            SetStatus(count switch
+
+            if (count is null) return;
+
+            SetStatus(count.Value switch
             {
                 0 => "Aucune fenêtre compatible à centrer.",
                 1 => "Une fenêtre a été centrée sans changer le focus.",
-                _ => $"{count} fenêtres ont été centrées sans changer le focus."
+                _ => $"{count.Value} fenêtres ont été centrées sans changer le focus."
             });
             _ = RefreshOverviewMetricsAsync();
         }
@@ -1447,12 +1461,16 @@ public sealed partial class MainWindow : Window
 
     private void QueueWindowOperation(Action operation)
     {
+        if (_isClosing) return;
+
         // Exécute les opérations de placement hors du thread UI et les sérialise.
         _ = Task.Run(async () =>
         {
             await _windowOperationGate.WaitAsync().ConfigureAwait(false);
             try
             {
+                // Ignore aussi les opérations déjà en file lorsque la fermeture a commencé.
+                if (_isClosing) return;
                 operation();
             }
             catch (Exception exception)
