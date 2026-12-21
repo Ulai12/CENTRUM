@@ -275,3 +275,8 @@ Fin de la mémoire de référence CENTRUM.
 
 - Audit complémentaire du thread d'événements : l'ancienne implémentation de `InvokeOnEventThread` disposait son `ManualResetEventSlim` après un timeout de 2 secondes alors que l'action pouvait encore être en attente ; son `finally` pouvait ensuite appeler `Set()` sur un objet déjà disposé. Correctif poussé : remplacement par `TaskCompletionSource<T>`, qui reste sûr si l'action se termine après le délai. Les exceptions de l'action sont désormais capturées et signalées sans faire tomber la boucle de messages.
 - Le délai de 2 secondes reste une limite de réponse : si le thread Windows ne répond pas à temps, l'appelant reçoit la valeur par défaut ; le diagnostic d'un démarrage très lent du thread reste à surveiller.
+
+
+- Audit démarrage complémentaire : le rafraîchissement de la vue d'ensemble était lancé dans le constructeur, puis à nouveau dans l'événement `Activated`. En mode « démarrer dans la zone de notification », il pouvait donc faire du travail UI inutile juste avant le masquage ; les activations ultérieures pouvaient également déclencher des rafraîchissements en double.
+- Correctif poussé : le premier rafraîchissement et son minuteur sont maintenant démarrés seulement après la première activation visible. Le démarrage réduit ignore ce travail ; `RestoreFromTray()` conserve son rafraîchissement immédiat lors de la restauration. Le traitement de première activation ne se répète plus lors des activations suivantes.
+- À vérifier sur Windows : première ouverture normale, démarrage réduit sans flash, puis restauration depuis l'icône de notification avec actualisation des données.
