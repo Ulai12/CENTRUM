@@ -110,23 +110,19 @@ public sealed partial class MainWindow : Window
         _engine.WindowCentered += OnWindowCentered;
 
         AppNavigation.SelectionChanged += Navigation_SelectionChanged;
-        if (OverviewPage.Visibility == Visibility.Visible)
-            _overviewRefreshTimer.Start();
 
         BuildRulesList();
         AddTrayIcon();
         UpdateAutoUi(_auto, updateStatus: false);
         UpdatePolicyHint();
-        _ = RefreshOverviewMetricsAsync();
 
         if (_engine.AutoOnLaunch)
             SetAutomatic(true);
 
         Activated += (_, _) =>
         {
-            _ = Task.Run(_engine.PrimeForegroundTarget);
-            _ = RefreshOverviewMetricsAsync();
-
+            // Traiter uniquement la première activation : éviter les rafraîchissements
+            // concurrents lors d'une restauration ou d'un simple retour au premier plan.
             if (_hasHandledLaunch) return;
             _hasHandledLaunch = true;
 
@@ -138,6 +134,12 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
+            _ = Task.Run(_engine.PrimeForegroundTarget);
+            if (OverviewPage.Visibility == Visibility.Visible)
+            {
+                _overviewRefreshTimer.Start();
+                _ = RefreshOverviewMetricsAsync();
+            }
         };
 
         Closed += (_, _) =>
