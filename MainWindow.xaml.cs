@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Windows.UI;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,6 +24,7 @@ public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunRegistryValueName = "Centrum";
+    private const int SW_HIDE = 0, SW_SHOW = 5, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
     private readonly nint _hwnd;
@@ -43,6 +45,9 @@ public sealed partial class MainWindow : Window
     private bool _auto;
     private bool _allowExit;
     private bool _hasHandledLaunch;
+    private bool _rootLoaded;
+    private bool _startupCenterPending;
+    private bool _isHiddenToTray;
     private bool _updateInProgress;
     private bool _windowRefreshInProgress;
     private bool _overviewRefreshInProgress;
@@ -52,7 +57,12 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Root.Loaded += (_, _) => AttachButtonMotion(Root);
+        Root.Loaded += (_, _) =>
+        {
+            _rootLoaded = true;
+            AttachButtonMotion(Root);
+            TryStartStartupPlacement();
+        };
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
@@ -117,12 +127,15 @@ public sealed partial class MainWindow : Window
             if (_engine.StartMinimizedToTray)
             {
                 _overviewRefreshTimer.Stop();
-                ShowWindow(_hwnd, 0);
-                SetStatus("Centrum a démarré réduit dans la zone de notification.");
+                HideToTray();
+                SetStatus("CENTRUM a démarré dans la zone de notification.");
+                return;
             }
-            else if (_engine.CenterMainOnLaunch)
+
+            if (_engine.CenterMainOnLaunch)
             {
-                DispatcherQueue.TryEnqueue(() => QueueWindowOperation(_engine.CenterMainWindow));
+                _startupCenterPending = true;
+                TryStartStartupPlacement();
             }
         };
 
@@ -178,6 +191,8 @@ public sealed partial class MainWindow : Window
     {
         ThemeSelector.SelectedIndex = _engine.ThemeIndex;
         ApplyRequestedTheme(_engine.ThemeIndex);
+        BackdropSelector.SelectedIndex = _engine.BackdropIndex;
+        ApplyBackdrop(_engine.BackdropIndex);
 
         MotionEnabledToggle.IsOn = _engine.AnimationsEnabled;
         WindowMotionToggle.IsOn = _engine.WindowMotionEnabled;
@@ -199,6 +214,7 @@ public sealed partial class MainWindow : Window
     private void OnActualThemeChanged()
     {
         ApplyTitleBarTheme();
+        ApplyBackdrop(_engine.BackdropIndex);
         BuildRulesList();
         ApplyWindowSearchFilter();
         UpdateAutoUi(_auto, updateStatus: false);
@@ -207,12 +223,74 @@ public sealed partial class MainWindow : Window
 
     private void ApplyRequestedTheme(int index)
     {
-        Root.RequestedTheme = index switch
+        ElementTheme theme = index switch
         {
             0 => ElementTheme.Dark,
             1 => ElementTheme.Light,
             _ => ElementTheme.Default
         };
+
+        // Appliquer le thème explicitement à la navigation, au contenu et à la barre supérieure
+        // évite les écarts de thème entre les zones natives de la fenêtre.
+        Root.RequestedTheme = theme;
+        AppNavigation.RequestedTheme = theme;
+        PageHost.RequestedTheme = theme;
+        AppTitleBar.RequestedTheme = theme;
+    }
+
+    private bool ApplyBackdrop(int index)
+    {
+        try
+        {
+            SystemBackdrop = index switch
+            {
+                1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+                2 => new DesktopAcrylicBackdrop(),
+                _ => new MicaBackdrop { Kind = MicaKind.Base }
+            };
+            return true;
+        }
+        catch (Exception exception)
+        {
+            SetStatus($"Impossible d’appliquer ce matériau de fenêtre : {exception.Message}");
+            return false;
+        }
+    }
+
+    private void BackdropSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
+        _engine.BackdropIndex = BackdropSelector.SelectedIndex;
+        bool applied = ApplyBackdrop(_engine.BackdropIndex);
+        SetStatus(applied
+            ? (_engine.SettingsSaved ? "Matériau de fenêtre enregistré." : "Matériau appliqué, mais non enregistré.")
+            : "Le matériau demandé n’a pas pu être appliqué.");
+    }
+
+    private void TryStartStartupPlacement()
+    {
+        if (!_startupCenterPending || !_rootLoaded || _isClosing || _isHiddenToTray) return;
+        if (Root.ActualWidth <= 0 || Root.ActualHeight <= 0) return;
+
+        _startupCenterPending = false;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_isClosing || _isHiddenToTray) return;
+            QueueWindowOperation(() =>
+            {
+                if (_isClosing || _isHiddenToTray) return;
+                // Laisse WinUI terminer son premier cycle de mesure avant de lire le rectangle HWND.
+                Thread.Sleep(120);
+                if (!_isClosing && !_isHiddenToTray)
+                    _engine.CenterMainWindow();
+            });
+        });
+    }
+
+    private void HideToTray()
+    {
+        _isHiddenToTray = true;
+        ShowWindow(_hwnd, SW_HIDE);
     }
 
     private void MotionEnabledToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1291,7 +1369,7 @@ public sealed partial class MainWindow : Window
         {
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
-            ShowWindow(_hwnd, 0);
+            HideToTray();
             return 0;
         }
         return Native.DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -1414,9 +1492,10 @@ public sealed partial class MainWindow : Window
 
     private void RestoreFromTray()
     {
-        ShowWindow(_hwnd, 9);
-        Native.SetForegroundWindow(_hwnd);
+        _isHiddenToTray = false;
+        ShowWindow(_hwnd, SW_RESTORE);
         Activate();
+        Native.SetForegroundWindow(_hwnd);
         if (OverviewPage.Visibility == Visibility.Visible)
             _overviewRefreshTimer.Start();
         if (RulesPage.Visibility == Visibility.Visible)
