@@ -345,6 +345,8 @@ public sealed partial class MainWindow : Window
             AppNavigation.PaneDisplayMode = compactNavigation
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
+            Root.ColumnDefinitions[0].Width = new GridLength(
+                compactNavigation ? AppNavigation.CompactPaneLength : AppNavigation.OpenPaneLength);
             AppNavigation.IsPaneOpen = !compactNavigation;
         }
 
