@@ -7,7 +7,7 @@
     <MicaBackdrop />
   </Window.SystemBackdrop>
 
-  <Grid x:Name="Root" Background="{ThemeResource PageBackgroundBrush}">
+  <Grid x:Name="Root" Background="Transparent">
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
       <RowDefinition Height="*" />
@@ -42,6 +42,9 @@
         </NavigationViewItem>
         <NavigationViewItem Content="Raccourcis clavier" Tag="shortcuts">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem Content="Crédits" Tag="credits">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE734;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
       </NavigationView.MenuItems>
 
@@ -885,12 +888,30 @@
                 </StackPanel>
               </Border>
 
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- CRÉDITS -->
+          <ScrollViewer x:Name="CreditsPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="CreditsContent" Width="{Binding ViewportWidth, ElementName=CreditsPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,24" MaxWidth="1160">
+              <StackPanel Spacing="4">
+                <TextBlock Text="CENTRUM · INFORMATIONS" Style="{StaticResource SectionLabelStyle}" />
+                <TextBlock Text="Crédits et licences" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                <TextBlock Text="Technologies, dépendances et licences utilisées par CENTRUM." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="10">
-                  <TextBlock Text="CRÉDITS, TECHNOLOGIES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="APPLICATION" Style="{StaticResource SectionLabelStyle}" />
                   <TextBlock Text="CENTRUM — application développée en C# avec .NET 11 et WinUI 3 (Windows App SDK). L’intégration des fenêtres et des matériaux système utilise les API Win32 et DWM de Windows." Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
-                  <TextBlock Text="Dépendances tierces : Velopack pour les mises à jour (licence MIT). Les composants Microsoft .NET et Windows App SDK sont distribués sous leurs licences open source respectives." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  <StackPanel Orientation="Horizontal" Spacing="12">
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="DÉPENDANCES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="Velopack est utilisé pour les mises à jour (licence MIT). Les composants Microsoft .NET et Windows App SDK sont distribués sous leurs licences open source respectives." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <StackPanel x:Name="CreditsLinks" Orientation="Horizontal" Spacing="12">
                     <HyperlinkButton Content="Licence Windows App SDK" NavigateUri="https://github.com/microsoft/WindowsAppSDK/blob/main/LICENSE" Padding="0" />
                     <HyperlinkButton Content="Licence .NET" NavigateUri="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT" Padding="0" />
                     <HyperlinkButton Content="Licence Velopack" NavigateUri="https://github.com/velopack/velopack/blob/develop/LICENSE" Padding="0" />

@@ -47,6 +47,7 @@ public sealed partial class MainWindow : Window
     private bool _windowRefreshInProgress;
     private bool _overviewRefreshInProgress;
     private bool _isInitializing = true;
+    private bool? _compactNavigation;
 
     public MainWindow()
     {
@@ -220,7 +221,7 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    private void ApplyBackdrop(int index)
+    private bool ApplyBackdrop(int index)
     {
         try
         {
@@ -230,10 +231,12 @@ public sealed partial class MainWindow : Window
                 2 => new DesktopAcrylicBackdrop(),
                 _ => new MicaBackdrop { Kind = MicaKind.Base }
             };
+            return true;
         }
-        catch
+        catch (Exception exception)
         {
-            SystemBackdrop = new MicaBackdrop();
+            SetStatus($"Impossible d’appliquer ce matériau de fenêtre : {exception.Message}");
+            return false;
         }
     }
 
@@ -305,6 +308,16 @@ public sealed partial class MainWindow : Window
 
     private void UpdateResponsiveLayout(double windowWidth)
     {
+        bool compactNavigation = Root.ActualWidth > 0 && Root.ActualWidth < 900;
+        if (Root.ActualWidth > 0 && _compactNavigation != compactNavigation)
+        {
+            _compactNavigation = compactNavigation;
+            AppNavigation.PaneDisplayMode = compactNavigation
+                ? NavigationViewPaneDisplayMode.LeftCompact
+                : NavigationViewPaneDisplayMode.Left;
+            AppNavigation.IsPaneOpen = !compactNavigation;
+        }
+
         bool compactLayout = windowWidth < 680;
         bool compactActions = windowWidth < 460;
         bool centerAllActionsStacked = windowWidth < 800;
@@ -318,7 +331,9 @@ public sealed partial class MainWindow : Window
         Grid.SetColumnSpan(CenterAllCard, twoQuickCols ? 2 : 1);
 
         CenterQuickActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        CenterQuickActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         CenterAllActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        CenterAllActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(CenterAllActions, centerAllActionsStacked ? 1 : 0);
         Grid.SetColumn(CenterAllActions, centerAllActionsStacked ? 1 : 2);
         Grid.SetColumnSpan(CenterAllActions, centerAllActionsStacked ? 2 : 1);
@@ -354,6 +369,7 @@ public sealed partial class MainWindow : Window
         Grid.SetColumn(AddManualRuleBtn, 2);
         Grid.SetColumnSpan(AddManualRuleBtn, 1);
         SelectedWindowActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        SelectedWindowActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
 
         ShortcutsHeaderLayout.ColumnDefinitions[1].Width = compactLayout
             ? new GridLength(0)
@@ -362,8 +378,13 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(ShortcutPageActions, 1);
         Grid.SetColumn(ShortcutPageActions, 0);
         Grid.SetColumnSpan(ShortcutPageActions, 2);
-        ShortcutPageActions.Orientation = Orientation.Horizontal;
-        ShortcutPageActions.HorizontalAlignment = HorizontalAlignment.Left;
+        ShortcutPageActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        ShortcutPageActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in ShortcutPageActions.Children)
+        {
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        }
 
         bool compactShortcuts = windowWidth < 1040;
         ConfigureHotkeyRow(CenterHotkeyRow, CenterHotkeyDescription, compactShortcuts);
@@ -386,6 +407,8 @@ public sealed partial class MainWindow : Window
         RulesContent.Padding = pagePadding;
         ShortcutsContent.Padding = pagePadding;
         SettingsContent.Padding = pagePadding;
+        CreditsContent.Padding = pagePadding;
+        CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
     }
 
     private static void ConfigureHotkeyRow(Grid row, StackPanel description, bool stacked)
@@ -466,6 +489,7 @@ public sealed partial class MainWindow : Window
         RulesPage.Visibility = page == "rules" ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
+        CreditsPage.Visibility = page == "credits" ? Visibility.Visible : Visibility.Collapsed;
 
         MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
 
@@ -1033,8 +1057,14 @@ public sealed partial class MainWindow : Window
     private void BackdropSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
+        if (!ApplyBackdrop(BackdropSelector.SelectedIndex))
+        {
+            _isInitializing = true;
+            BackdropSelector.SelectedIndex = _engine.BackdropIndex;
+            _isInitializing = false;
+            return;
+        }
         _engine.BackdropIndex = BackdropSelector.SelectedIndex;
-        ApplyBackdrop(_engine.BackdropIndex);
         SetStatus(_engine.SettingsSaved ? "Matériau de fenêtre mis à jour." : "Matériau appliqué, mais non enregistré.");
     }
 
@@ -1172,6 +1202,7 @@ public sealed partial class MainWindow : Window
     internal async Task CheckForUpdatesAsync(bool manual = false)
     {
         if (_updateInProgress) return;
+        _updateInProgress = true;
         if (manual)
         {
             CheckUpdatesButton.IsEnabled = false;
@@ -1207,7 +1238,6 @@ public sealed partial class MainWindow : Window
             };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-            _updateInProgress = true;
             SetStatus("Téléchargement de la mise à jour…");
             UpdateStatusText.Text = "Téléchargement de la mise à jour…";
             await updates.DownloadUpdatesAsync(update);
@@ -1231,6 +1261,7 @@ public sealed partial class MainWindow : Window
         }
         finally
         {
+            _updateInProgress = false;
             if (manual) CheckUpdatesButton.IsEnabled = true;
         }
     }

@@ -602,12 +602,21 @@ internal sealed class WindowEngine : IDisposable
 
     internal void RememberForeground(nint hwnd)
     {
-        if (CanMove(hwnd, allowMaximized: true, allowFullscreen: true))
+        if (hwnd == Native.GetForegroundWindow() &&
+            CanMove(hwnd, allowMaximized: true, allowFullscreen: true))
             _lastForeground = hwnd;
     }
 
     internal void PrimeForegroundTarget()
     {
+        nint foreground = Native.GetForegroundWindow();
+        if (foreground != 0 &&
+            CanMove(foreground, allowMaximized: true, allowFullscreen: true))
+        {
+            _lastForeground = foreground;
+            return;
+        }
+
         var candidate = Native.GetWindow(_owner, 2);
         for (int i = 0; candidate != 0 && i < 120; i++, candidate = Native.GetWindow(candidate, 2))
         {
@@ -859,7 +868,7 @@ internal sealed class WindowEngine : IDisposable
         {
             if (evt == EVENT_SYSTEM_FOREGROUND)
             {
-                if (!IsOwnProcessWindow(hwnd))
+                if (!IsOwnProcessWindow(hwnd) && hwnd == Native.GetForegroundWindow())
                     ThreadPool.QueueUserWorkItem(_ => ForegroundWindowChanged?.Invoke(hwnd));
                 return;
             }
@@ -1423,6 +1432,7 @@ internal sealed class WindowEngine : IDisposable
     {
         [DllImport("user32.dll")] internal static extern nint SetWinEventHook(uint min, uint max, nint module, WinEventProc callback, uint pid, uint tid, uint flags);
         [DllImport("user32.dll")] internal static extern bool UnhookWinEvent(nint hook);
+        [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
         [DllImport("user32.dll")] internal static extern nint SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, nint hMod, uint dwThreadId);
         [DllImport("user32.dll")] internal static extern bool UnhookWindowsHookEx(nint hhk);
         [DllImport("user32.dll")] internal static extern nint CallNextHookEx(nint hhk, int nCode, nuint wParam, nint lParam);
