@@ -8,12 +8,16 @@
   </Window.SystemBackdrop>
 
   <Grid x:Name="Root" Background="Transparent">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="240" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid x:Name="AppTitleBar" Grid.Column="1" Grid.Row="0" Height="48" Padding="20,0,150,0" Background="Transparent">
+    <Grid x:Name="AppTitleBar" Grid.Column="1" Grid.Row="0" Panel.ZIndex="2" Height="48" Padding="20,0,150,0" Background="Transparent">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Border Width="30" Height="30" CornerRadius="8" Background="{ThemeResource CardSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1">
           <Image Width="22" Height="22" Source="ms-appx:///Assets/centrum-mark.png" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -28,6 +32,8 @@
     <NavigationView x:Name="AppNavigation"
                     Grid.Row="0"
                     Grid.RowSpan="2"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
                     PaneDisplayMode="Left"
                     OpenPaneLength="240"
                     IsPaneOpen="True"
