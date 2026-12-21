@@ -202,3 +202,13 @@ Fin de la mémoire de référence CENTRUM.
 - Le sémaphore n'est volontairement pas détruit pendant que des tâches peuvent encore l'attendre ou le libérer.
 - Limite : une opération synchrone déjà commencée peut terminer son traitement courant avant la fin de la fermeture. L'annulation au milieu d'une animation n'est pas encore implémentée.
 - Validation CI à effectuer pour ce commit. Les tests réels de fermeture pendant une animation et de fermeture avec plusieurs demandes en attente restent à exécuter sur Windows.
+
+## 16. Arrêt des déplacements animés pendant la fermeture — 21/12/2026
+
+- Commit de code : `bc5780c082ab554535406e0dec04abfef8b26b54` — `fix: stop window motion when Centrum shuts down`.
+- Le moteur de fenêtres vérifie désormais son état `_disposed` avant et pendant le centrage, entre les fenêtres de l'opération « Tout centrer », à chaque image de l'animation et avant le placement final.
+- Lorsque `WindowEngine.Dispose()` est appelé pendant une animation, la boucle interrompt le déplacement au lieu de continuer jusqu'à la fin des 220 ms.
+- Le centrage de plusieurs fenêtres s'arrête également entre deux fenêtres si la fermeture commence.
+- Cette protection complète le garde-fou de file d'attente du commit `b736b5d23e9bb640a619880aaab0ad1afc19882b`.
+- Limite : une instruction Win32 déjà engagée au moment exact de la fermeture ne peut pas être annulée rétroactivement. Les tests de fermeture réelle sur Windows restent à effectuer.
+- Build GitHub Actions du commit : à contrôler avant de considérer ce correctif comme validé.
