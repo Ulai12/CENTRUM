@@ -346,6 +346,8 @@ public sealed partial class MainWindow : Window
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
             AppNavigation.IsPaneOpen = !compactNavigation;
+            // La barre de titre commence exactement après le volet, même en mode compact.
+            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
         }
 
         bool compactLayout = windowWidth < 680;
