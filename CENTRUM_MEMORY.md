@@ -172,3 +172,22 @@ Fin de la mémoire de référence CENTRUM.
 - Statut CI du nouveau commit : à vérifier ; ne pas confondre avec le run #43 qui valide le commit précédent.
 - Tests non réalisés dans cet environnement : lancement réel sur Windows, fermeture de la fenêtre cible pendant l'animation, multi-écrans/DPI mixtes, déconnexion d'écran, mesures CPU/mémoire et test complet de l'installateur.
 - Prochaine étape : vérifier le build de ce commit, puis préparer une checklist de validation manuelle sur le ThinkPad ; ne pas publier une release sans contrôle des artefacts et de l'installation.
+
+
+## 14. Build #44 réussi et accessibilité des animations — 21/12/2026
+
+- Le commit `381d659630f1148f53a1f6578d9ef237e6101acd` a été validé par GitHub Actions : run **#44**, ID `50699536567`, `completed / success` : https://github.com/Ulai12/CENTRUM/actions/runs/50699536567.
+- Deux corrections complémentaires ont été poussées sur `main` :
+  - `8e1872951606d672e53d67c325190972c71202b0` — `fix: honor reduced motion when system settings are unavailable` (`WindowEngine.cs`).
+  - `dd50611cb12b54b7369f0ca9e0adf16dbaa42409` — `fix: default to accessible motion behavior on settings errors` (`MotionSystem.cs`).
+- Les deux chemins d'animation adoptent maintenant un comportement prudent : si la lecture de `UISettings.AnimationsEnabled` échoue, les animations sont désactivées plutôt que forcées. Cela évite d'ignorer potentiellement une préférence d'accessibilité système.
+- Les commits d'accessibilité sont postérieurs au build #44 : leur propre CI doit être contrôlée avant toute validation finale.
+- Stratégie de langages confirmée pour le projet :
+  - C# / .NET 11 : logique et cœur de l'application.
+  - XAML / WinUI 3 : interface native.
+  - C++/WinRT : uniquement pour les intégrations Windows natives que C# ne couvre pas proprement.
+  - PowerShell : scripts d'automatisation et d'administration du projet.
+  - Rust : optionnel, uniquement pour un composant isolé qui justifie réellement cette complexité.
+  - Python : outils externes de développement/test, sans dépendance runtime dans l'application.
+- Ne pas ajouter des langages ou dépendances uniquement pour afficher une stack plus longue. Conserver l'application principale native et simple à déployer. La stratégie de localisation de l'interface (langues visibles par l'utilisateur) reste un chantier distinct à préciser.
+- Prochaine étape : contrôler les workflows déclenchés par les deux commits d'accessibilité, puis poursuivre l'amélioration du moteur et établir une checklist de tests Windows réels.
