@@ -220,3 +220,22 @@ Fin de la mémoire de référence CENTRUM.
 - Correction poussée : commit `e7756a4d9be5989fb8bf9baeff1dcfe09fc45b83` — `fix: align monitor positioning with engine shutdown state`. `MoveToMonitorCenter` est maintenant une méthode d'instance, cohérente avec l'état de vie de `WindowEngine`.
 - L'erreur XAML `WMC9999` a été signalée après les erreurs C# et peut être une conséquence de la compilation interrompue ; elle doit être réévaluée après le prochain build.
 - Validation CI du commit correctif : en attente.
+
+
+## 15. Centre de mises à jour et expérience d’installation — 21/12/2026
+
+- La PR #2 (« CENTRUM 0.011 — intégrer la navigation à la barre de titre ») a été fusionnée sur `main` par l’utilisateur ; commit de merge observé : `135d6113c38ea11a48dc42c2b6b8bd73dc4fe17d`. Ne pas réécrire cette PR ni modifier `main` directement.
+- Nouveau lot isolé sur la branche `feature/update-center-installer-experience`, créée depuis ce commit de `main`.
+- Nouveau composant `UpdateCenterDialog.xaml` / `.xaml.cs` :
+  - affiche la version installée et la version cible ;
+  - demande une confirmation avant le téléchargement ;
+  - utilise le callback de progression de `Velopack.UpdateManager.DownloadUpdatesAsync` pour une barre de progression réelle (0–100 %) ;
+  - indique la préparation, l’échec et la réussite du téléchargement ;
+  - demande un second clic explicite avant de fermer et relancer l’application pour appliquer la mise à jour.
+- `MainWindow.xaml.cs` relie le contrôle existant « Rechercher des mises à jour » à ce composant. La vérification reste basée sur les releases GitHub publiques de CENTRUM. Une version portable/de développement n’est pas présentée comme auto-mise à jour.
+- Ressources de marque ajoutées sous `Assets/Brand` : wordmark, symbole, pictogrammes update/uninstall et README d’utilisation.
+- Textes MSI revus : accueil, informations, fin d’installation. Ils expliquent les modes « utilisateur actuel » et « tous les utilisateurs », ainsi que la demande UAC uniquement pour l’installation à portée ordinateur.
+- Le workflow Velopack existant génère déjà Setup.exe et MSI, utilise `--instLocation Either`, `--instWelcome`, `--instReadme`, `--instConclusion`, l’icône ICO, le splash PNG et la bannière BMP. Les ressources de production existantes sont conservées.
+- Limite importante du packaging : le Setup.exe Velopack est un installateur « one-click » ; les pages et le choix de portée sont disponibles dans le MSI. Le flux actuel ne permet pas d’ajouter librement un questionnaire personnalisé au Setup.exe ni une boîte de dialogue personnalisée dans le désinstalleur MSI. L’UAC et les confirmations de désinstallation restent gérés par Windows Installer. Ne pas promettre une question personnalisée de conservation/suppression des données tant qu’un système d’installation dédié n’est pas conçu.
+- La désinstallation peut retirer le dossier d’installation qui contient aussi le dossier de données actuel. Le texte d’installation conseille donc d’ouvrir et de sauvegarder le dossier de données depuis CENTRUM avant désinstallation. Une migration vers un emplacement de données indépendant et un véritable choix « conserver / supprimer les préférences » restent à concevoir et tester.
+- État de validation : build CI de ce nouveau lot à lancer via PR vers `main`. Aucun résultat de compilation ni test réel de mise à jour/installation/désinstallation n’est encore confirmé.
