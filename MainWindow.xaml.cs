@@ -65,7 +65,7 @@ public sealed partial class MainWindow : Window
 
         InitializeWindowSize();
         // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
-        if (_engine.CenterMainOnLaunch)
+        if (_engine.CenterMainOnLaunch && !_engine.StartMinimizedToTray)
             _engine.CenterMainWindow();
         LoadPreferencesIntoUi();
         string displayVersion = GetDisplayVersion();
