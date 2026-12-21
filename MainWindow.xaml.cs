@@ -981,19 +981,27 @@ public sealed partial class MainWindow : Window
 
     private async Task CenterAllWindowsAsync()
     {
-        int count = await Task.Run(async () =>
+        try
         {
-            await _windowOperationGate.WaitAsync().ConfigureAwait(false);
-            try { return _engine.CenterAllOpenWindows(); }
-            finally { _windowOperationGate.Release(); }
-        });
-        SetStatus(count switch
+            int count = await Task.Run(async () =>
+            {
+                await _windowOperationGate.WaitAsync().ConfigureAwait(false);
+                try { return _engine.CenterAllOpenWindows(); }
+                finally { _windowOperationGate.Release(); }
+            });
+            SetStatus(count switch
+            {
+                0 => "Aucune fenêtre compatible à centrer.",
+                1 => "Une fenêtre a été centrée sans changer le focus.",
+                _ => $"{count} fenêtres ont été centrées sans changer le focus."
+            });
+            _ = RefreshOverviewMetricsAsync();
+        }
+        catch (Exception exception)
         {
-            0 => "Aucune fenêtre compatible à centrer.",
-            1 => "Une fenêtre a été centrée sans changer le focus.",
-            _ => $"{count} fenêtres ont été centrées sans changer le focus."
-        });
-        _ = RefreshOverviewMetricsAsync();
+            Debug.WriteLine($"Échec du centrage de toutes les fenêtres : {exception}");
+            SetStatus("Le centrage de toutes les fenêtres a échoué. Consulte les diagnostics de CENTRUM.");
+        }
     }
 
     private void OpenRules_Click(object sender, RoutedEventArgs e) => AppNavigation.SelectedItem = AppNavigation.MenuItems[1];
@@ -1443,8 +1451,19 @@ public sealed partial class MainWindow : Window
         _ = Task.Run(async () =>
         {
             await _windowOperationGate.WaitAsync().ConfigureAwait(false);
-            try { operation(); }
-            finally { _windowOperationGate.Release(); }
+            try
+            {
+                operation();
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine($"Échec d’une opération de positionnement : {exception}");
+                SetStatus("Une opération de positionnement a échoué. Consulte les diagnostics de CENTRUM.");
+            }
+            finally
+            {
+                _windowOperationGate.Release();
+            }
         });
     }
 
