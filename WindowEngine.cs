@@ -283,21 +283,31 @@ internal sealed class WindowEngine : IDisposable
         if (_disposed) return default!;
         if (Thread.CurrentThread == _windowEventThread) return action();
 
-        T result = default!;
-        using var done = new ManualResetEventSlim(false);
+        // Une TaskCompletionSource reste sûre si le délai expire alors que l'action est
+        // encore en file : contrairement à un wait handle, elle ne peut pas être disposée
+        // avant que le thread d'événements tente de signaler sa fin.
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _threadActions.Enqueue(() =>
         {
-            try { result = action(); }
-            finally { done.Set(); }
+            try
+            {
+                completion.TrySetResult(action());
+            }
+            catch (Exception exception)
+            {
+                _status($"Une opération du thread Windows a échoué : {exception.Message}");
+                completion.TrySetResult(default!);
+            }
         });
 
         uint tid = _windowEventThreadId;
-        if (tid != 0)
-        {
-            Native.PostThreadMessage(tid, WM_RUN_THREAD_ACTION, 0, 0);
-            done.Wait(TimeSpan.FromSeconds(2));
-        }
-        return result;
+        if (tid == 0 || !Native.PostThreadMessage(tid, WM_RUN_THREAD_ACTION, 0, 0))
+            return default!;
+
+        if (!completion.Task.Wait(TimeSpan.FromSeconds(2)))
+            return default!;
+
+        return completion.Task.GetAwaiter().GetResult();
     }
 
     internal void RegisterHotkeys()
