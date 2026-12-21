@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _windowRefreshTimer;
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
     private readonly HashSet<Button> _motionButtons = new();
+    private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
     private DetectedWindowRow? _selectedWindow;
@@ -980,7 +981,12 @@ public sealed partial class MainWindow : Window
 
     private async Task CenterAllWindowsAsync()
     {
-        int count = await Task.Run(_engine.CenterAllOpenWindows);
+        int count = await Task.Run(async () =>
+        {
+            await _windowOperationGate.WaitAsync().ConfigureAwait(false);
+            try { return _engine.CenterAllOpenWindows(); }
+            finally { _windowOperationGate.Release(); }
+        });
         SetStatus(count switch
         {
             0 => "Aucune fenêtre compatible à centrer.",
@@ -1433,8 +1439,13 @@ public sealed partial class MainWindow : Window
 
     private void QueueWindowOperation(Action operation)
     {
-        // Les animations Win32 sont temporisées : les exécuter hors du thread UI évite de figer WinUI.
-        _ = Task.Run(operation);
+        // Exécute les opérations de placement hors du thread UI et les sérialise.
+        _ = Task.Run(async () =>
+        {
+            await _windowOperationGate.WaitAsync().ConfigureAwait(false);
+            try { operation(); }
+            finally { _windowOperationGate.Release(); }
+        });
     }
 
     private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
