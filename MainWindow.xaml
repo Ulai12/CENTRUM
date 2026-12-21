@@ -703,6 +703,20 @@
                     </StackPanel>
                     <ToggleSwitch x:Name="MotionEnabledToggle" Grid.Column="1" OnContent="Activées" OffContent="Désactivées" Toggled="MotionEnabledToggle_Toggled" />
                   </Grid>
+
+                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
+
+                  <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="Window Motion" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Anime les déplacements et redimensionnements déclenchés par CENTRUM. Fonction expérimentale, désactivée par défaut." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="WindowMotionToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="WindowMotionToggle_Toggled" />
+                  </Grid>
                 </StackPanel>
               </Border>
 
