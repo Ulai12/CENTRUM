@@ -17,29 +17,41 @@ internal static class MotionSystem
         Visual visual = ElementCompositionPreview.GetElementVisual(element);
         visual.StopAnimation("Opacity");
         visual.StopAnimation("Offset");
+        visual.StopAnimation("Scale");
 
         if (!IsAnimationAllowed(enabled))
         {
             visual.Opacity = 1f;
             visual.Offset = Vector3.Zero;
+            visual.Scale = Vector3.One;
             return;
         }
 
         Compositor compositor = visual.Compositor;
         visual.Opacity = 0.96f;
-        visual.Offset = new Vector3(0f, 6f, 0f);
+        visual.Offset = new Vector3(0f, 5f, 0f);
+        visual.CenterPoint = new Vector3(
+            (float)(element is FrameworkElement frameworkElement ? frameworkElement.ActualWidth / 2 : 0),
+            (float)(element is FrameworkElement frameworkElement2 ? frameworkElement2.ActualHeight / 2 : 0),
+            0f);
+        visual.Scale = new Vector3(0.99f, 0.99f, 1f);
 
         CompositionEasingFunction easing = CreateEaseOut(compositor);
         ScalarKeyFrameAnimation opacity = compositor.CreateScalarKeyFrameAnimation();
         opacity.InsertKeyFrame(1f, 1f, easing);
-        opacity.Duration = TimeSpan.FromMilliseconds(220);
+        opacity.Duration = TimeSpan.FromMilliseconds(200);
 
         Vector3KeyFrameAnimation offset = compositor.CreateVector3KeyFrameAnimation();
         offset.InsertKeyFrame(1f, Vector3.Zero, easing);
-        offset.Duration = TimeSpan.FromMilliseconds(260);
+        offset.Duration = TimeSpan.FromMilliseconds(240);
+
+        Vector3KeyFrameAnimation scale = compositor.CreateVector3KeyFrameAnimation();
+        scale.InsertKeyFrame(1f, Vector3.One, easing);
+        scale.Duration = TimeSpan.FromMilliseconds(240);
 
         visual.StartAnimation("Opacity", opacity);
         visual.StartAnimation("Offset", offset);
+        visual.StartAnimation("Scale", scale);
     }
 
     internal static void AttachButtonMotion(Button button, Func<bool> isEnabled)

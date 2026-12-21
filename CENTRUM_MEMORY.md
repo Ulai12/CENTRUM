@@ -244,3 +244,54 @@ Fin de la mémoire de référence CENTRUM.
 - Limite : Velopack ne permet pas d'afficher une boîte de dialogue personnalisée de conservation/suppression depuis son hook de désinstallation (hook sans UI). La conservation est donc le comportement par défaut ; l'utilisateur peut supprimer manuellement `%AppData%\Centrum` après fermeture/désinstallation. Un désinstalleur complètement personnalisé nécessiterait un bootstrapper distinct.
 - Tests réels de migration et de désinstallation à effectuer sur Windows : vérifier migration depuis un dossier local existant, mise à jour in-place, désinstallation standard puis réinstallation, et restauration depuis une archive.
 - État de validation : build CI de ce nouveau lot à lancer via PR vers `main`. Aucun résultat de compilation ni test réel de mise à jour/installation/désinstallation n’est encore confirmé.
+
+
+## 18. Correctifs de stabilité et d’interface — CENTRUM 0.013 — 21/12/2026
+
+- Branche de travail : `fix/0.013-window-lifecycle-ui`, créée depuis `main`. PR brouillon #5 : https://github.com/Ulai12/CENTRUM/pull/5. Ne pas fusionner ni publier avant validation.
+- Version du projet préparée : `1.0.13` (version publique prévue : `0.013`). Stack inchangée : WinUI 3 + .NET 11.
+- Décision utilisateur : **Dynamic Glass est abandonné**. Ne pas le réintroduire dans l’interface, les paramètres ou le code. Les matériaux conservés sont Mica, Mica Alt et Acrylic, sélectionnables et persistés via `BackdropIndex`.
+- Interface : barre de titre native personnalisée sur toute la largeur, NavigationView en dessous, contenu dans la zone principale. Suppression du décalage artificiel de 48 px dans PageHost ; arrière-plan du contenu lié à `PageBackgroundBrush` pour éviter le flash de surface claire et respecter le thème.
+- Thème : appliquer explicitement le thème choisi à Root, NavigationView, PageHost et AppTitleBar ; réappliquer le backdrop lors d’un changement de thème.
+- Démarrage : le centrage de la fenêtre principale attend le chargement du Root et la première mise en page, puis est exécuté hors du thread UI avec un court délai avant lecture du rectangle HWND. Réessayer après les changements de taille si la première mesure n’est pas disponible.
+- Zone de notification : utiliser un état explicite `_isHiddenToTray`, centraliser le masquage et restaurer la fenêtre avec `SW_RESTORE` avant activation. Une restauration demandée par une seconde instance marque le lancement comme déjà traité afin d’éviter qu’un démarrage réduit tardif ne remasque la fenêtre.
+- Validation : PR #5 déclenche les workflows Windows/.NET 11 et contrôle de `Centrum.pri`. Les runs observés pendant la préparation sont en cours ; consulter le dernier run associé au HEAD actuel avant toute conclusion. Les tests visuels, multi-écrans/DPI, démarrage normal/réduit, restauration depuis la zone de notification et comportement réel du backdrop doivent être exécutés sur Windows avant fusion/publication.
+- Ne pas modifier `main` directement et ne pas publier de release automatiquement. Aucun test matériel n’est réputé réussi sur la seule base d’un build CI.
+
+
+## 19. Centrage initial et Windows Motion — 21/12/2026
+
+- Demande utilisateur : CENTRUM doit être centrée dès sa première apparition, sans s'afficher d'abord à une position puis se déplacer ; améliorer les animations Windows Motion ; la réduction doit suivre la trajectoire native vers l'icône de l'application ; effectuer un audit complémentaire des bugs.
+- Correctif sur `fix/0.013-window-lifecycle-ui` : le centrage principal est maintenant calculé et appliqué dans le constructeur, après le redimensionnement initial et avant `Window.Activate()`. L'ancien mécanisme différé qui attendait `Root.Loaded`, ajoutait 120 ms puis déplaçait la fenêtre est supprimé.
+- Le centrage de démarrage est instantané et invisible ; il ne doit pas être confondu avec les animations Window Motion utilisées pour les fenêtres externes.
+- Si l'option « démarrer dans la zone de notification » est activée, le centrage initial est ignoré.
+- Réduction vers la barre des tâches : `HideToTray()` utilise désormais `SW_MINIMIZE` pour laisser Windows jouer son animation système vers le bouton CENTRUM, puis masque la fenêtre après 320 ms. Une restauration arrête le minuteur avant `SW_RESTORE`. Il s'agit de la trajectoire native vers le bouton de la barre des tâches, pas d'une animation personnalisée vers l'icône de débordement de la zone de notification.
+- MotionSystem : transition de page affinée avec une combinaison discrète d'opacité, d'un léger décalage et d'une mise à l'échelle, avec retour à l'état neutre lorsque les animations sont désactivées ou que Windows demande de réduire les animations.
+- Audit statique initial : la CI vérifie la compilation et la ressource PRI, mais ne valide pas le comportement visuel réel. Les scénarios à tester sur Windows incluent démarrage normal centré, démarrage réduit, réduction via fermeture, restauration depuis l'icône de notification, restauration pendant les 320 ms de transition, multi-écrans/DPI, et respect de l'option système « animations désactivées ».
+- Points de vigilance restant à auditer : la vérification automatique des mises à jour est lancée après l'activation de la fenêtre ; le rafraîchissement de l'aperçu et l'initialisation du moteur ajoutent du travail au démarrage ; la fenêtre peut encore apparaître brièvement avant d'être réduite lorsque « démarrer dans la zone de notification » est activé. Ne pas déclarer ces scénarios corrigés sans test réel.
+- Validation : le run GitHub Actions `50800452278` correspond aux premiers correctifs de centrage et de réduction ; son statut doit être vérifié après les commits suivants. Aucun test d'exécution WinUI sur le PC cible n'a été effectué dans cet environnement.
+- Ne pas fusionner PR #5 ni publier `0.013` sans autorisation explicite et validation Windows réelle.
+
+
+- Audit complémentaire du thread d'événements : l'ancienne implémentation de `InvokeOnEventThread` disposait son `ManualResetEventSlim` après un timeout de 2 secondes alors que l'action pouvait encore être en attente ; son `finally` pouvait ensuite appeler `Set()` sur un objet déjà disposé. Correctif poussé : remplacement par `TaskCompletionSource<T>`, qui reste sûr si l'action se termine après le délai. Les exceptions de l'action sont désormais capturées et signalées sans faire tomber la boucle de messages.
+- Le délai de 2 secondes reste une limite de réponse : si le thread Windows ne répond pas à temps, l'appelant reçoit la valeur par défaut ; le diagnostic d'un démarrage très lent du thread reste à surveiller.
+
+
+- Audit démarrage complémentaire : le rafraîchissement de la vue d'ensemble était lancé dans le constructeur, puis à nouveau dans l'événement `Activated`. En mode « démarrer dans la zone de notification », il pouvait donc faire du travail UI inutile juste avant le masquage ; les activations ultérieures pouvaient également déclencher des rafraîchissements en double.
+- Correctif poussé : le premier rafraîchissement et son minuteur sont maintenant démarrés seulement après la première activation visible. Le démarrage réduit ignore ce travail ; `RestoreFromTray()` conserve son rafraîchissement immédiat lors de la restauration. Le traitement de première activation ne se répète plus lors des activations suivantes.
+- À vérifier sur Windows : première ouverture normale, démarrage réduit sans flash, puis restauration depuis l'icône de notification avec actualisation des données.
+
+
+- Audit adaptativité : la taille initiale était fixée à 1060 × 760 px sans tenir compte de la zone de travail du moniteur. Sur un écran de faible résolution ou avec une zone utile réduite, CENTRUM pouvait donc être partiellement hors écran malgré son centrage.
+- Correctif poussé : `InitializeWindowSize()` interroge maintenant `DisplayArea.WorkArea` et adapte la taille initiale en conservant le format standard lorsque l'espace le permet ; un fallback conserve le dimensionnement antérieur si les métriques d'écran ne sont pas accessibles.
+- Référence API : Microsoft Learn, `DisplayArea.GetFromWindowId` et `WorkArea`. À vérifier sur Windows avec écran 1366×768, résolution plus faible, et plusieurs écrans avec DPI différents.
+
+## 20. Réduction native fenêtre par fenêtre — 21/12/2026
+
+- Demande utilisateur confirmée : chaque fenêtre détectée doit pouvoir être réduite individuellement avec le comportement natif Windows, vers son propre bouton de barre des tâches (équivalent fonctionnel recherché au Genie effect de macOS). Ne pas réduire toutes les fenêtres d'un processus ensemble.
+- Implémentation sur `fix/0.013-window-lifecycle-ui` : ajout de `WindowEngine.MinimizeWindow(nint hwnd)`. La méthode valide le HWND, remonte à la fenêtre racine, évite une double réduction si la fenêtre est déjà iconic, puis appelle `ShowWindow(hwnd, SW_MINIMIZE)`. Le Shell Windows reste responsable de l'animation et de l'association au bouton de barre des tâches de cette fenêtre.
+- Interface : ajout d'un bouton de réduction par ligne dans « Fenêtres ouvertes », ainsi que d'une action « Réduire » dans le panneau de la fenêtre sélectionnée. Les actions sont par HWND, pas par nom de processus.
+- Limite technique explicitée : les API publiques Win32 ne permettent pas de forcer une animation macOS Genie personnalisée vers un bouton de barre des tâches arbitraire pour toutes les applications. L'implémentation utilise donc l'animation native Windows afin de respecter la destination réelle du Shell et les regroupements de boutons.
+- Build CI déclenché sur le commit `c42e7bf924c44f31b7300b3671517546a763b7ab` : run PR `50802141773`, en cours au moment de la note. Confirmer compilation et ressource PRI avant de considérer le correctif compilé.
+- Tests Windows requis : réduire/restaurer deux fenêtres du même processus, deux fenêtres d'applications différentes, fenêtre maximisée, fenêtre déjà réduite, fenêtres sur plusieurs moniteurs, barre des tâches avec regroupement activé/désactivé. Vérifier que le clic sur la ligne A ne réduit jamais la fenêtre B.
+- Ne pas fusionner PR #5 ni publier 0.013 sans validation CI et tests réels sur Windows.

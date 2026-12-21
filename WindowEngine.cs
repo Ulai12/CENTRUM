@@ -35,7 +35,7 @@ internal sealed class WindowEngine : IDisposable
     private const uint WM_APP = 0x8000, WM_SYNC_AUTO_HOOK = WM_APP + 1, WM_RUN_THREAD_ACTION = WM_APP + 2, WM_TRIGGER_HOTKEY = WM_APP + 3;
     private const uint PM_NOREMOVE = 0x0000, DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14;
     private const uint MONITOR_DEFAULTTOPRIMARY = 1, MONITOR_DEFAULTTONEAREST = 2;
-    private const int OBJID_WINDOW = 0, CHILDID_SELF = 0, GW_STYLE = -16, GW_EXSTYLE = -20, SW_RESTORE = 9;
+    private const int OBJID_WINDOW = 0, CHILDID_SELF = 0, GW_STYLE = -16, GW_EXSTYLE = -20, SW_MINIMIZE = 6, SW_RESTORE = 9;
     private const int WS_CHILD = unchecked((int)0x40000000), WS_THICKFRAME = 0x00040000;
     private const int WS_EX_TOOLWINDOW = 0x00000080, WS_EX_APPWINDOW = 0x00040000, WS_EX_NOACTIVATE = 0x08000000;
     private const int SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_NOSIZE = 1;
@@ -98,6 +98,7 @@ internal sealed class WindowEngine : IDisposable
     private AutoCenterPolicy _autoPolicy = AutoCenterPolicy.AllExceptExcluded;
     private CenterMonitorMode _monitorMode = CenterMonitorMode.CurrentWindowMonitor;
     private int _themeIndex;
+    private int _backdropIndex;
     private bool _animationsEnabled = true;
     private bool _windowMotionEnabled;
     private bool _centerMainOnLaunch = true;
@@ -143,6 +144,12 @@ internal sealed class WindowEngine : IDisposable
     {
         get { lock (_stateGate) return _themeIndex; }
         set { lock (_stateGate) { _themeIndex = Math.Clamp(value, 0, 2); SettingsSaved = SaveSettingsLocked(); } }
+    }
+
+    internal int BackdropIndex
+    {
+        get { lock (_stateGate) return _backdropIndex; }
+        set { lock (_stateGate) { _backdropIndex = Math.Clamp(value, 0, 2); SettingsSaved = SaveSettingsLocked(); } }
     }
 
     internal bool AnimationsEnabled
@@ -276,21 +283,31 @@ internal sealed class WindowEngine : IDisposable
         if (_disposed) return default!;
         if (Thread.CurrentThread == _windowEventThread) return action();
 
-        T result = default!;
-        using var done = new ManualResetEventSlim(false);
+        // Une TaskCompletionSource reste sûre si le délai expire alors que l'action est
+        // encore en file : contrairement à un wait handle, elle ne peut pas être disposée
+        // avant que le thread d'événements tente de signaler sa fin.
+        var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _threadActions.Enqueue(() =>
         {
-            try { result = action(); }
-            finally { done.Set(); }
+            try
+            {
+                completion.TrySetResult(action());
+            }
+            catch (Exception exception)
+            {
+                _status($"Une opération du thread Windows a échoué : {exception.Message}");
+                completion.TrySetResult(default!);
+            }
         });
 
         uint tid = _windowEventThreadId;
-        if (tid != 0)
-        {
-            Native.PostThreadMessage(tid, WM_RUN_THREAD_ACTION, 0, 0);
-            done.Wait(TimeSpan.FromSeconds(2));
-        }
-        return result;
+        if (tid == 0 || !Native.PostThreadMessage(tid, WM_RUN_THREAD_ACTION, 0, 0))
+            return default!;
+
+        if (!completion.Task.Wait(TimeSpan.FromSeconds(2)))
+            return default!;
+
+        return completion.Task.GetAwaiter().GetResult();
     }
 
     internal void RegisterHotkeys()
@@ -428,7 +445,27 @@ internal sealed class WindowEngine : IDisposable
     internal void CenterMainWindow()
     {
         nint monitor = Native.MonitorFromWindow(_owner, MONITOR_DEFAULTTONEAREST);
-        MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: ShouldAnimateWindowMotion());
+        // Le centrage de démarrage doit être terminé avant l’affichage, sans animation ni flash.
+        MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: false);
+    }
+
+    internal bool MinimizeWindow(nint hwnd)
+    {
+        if (_disposed || hwnd == 0 || !Native.IsWindow(hwnd))
+            return false;
+
+        hwnd = Native.GetAncestor(hwnd, GA_ROOT);
+        if (hwnd == 0 || !Native.IsWindow(hwnd))
+            return false;
+
+        if (Native.IsIconic(hwnd))
+            return true;
+
+        // SW_MINIMIZE laisse le Shell Windows gérer l’animation native et sa destination.
+        // Le Shell associe chaque fenêtre à son propre bouton de barre des tâches,
+        // y compris lorsque plusieurs fenêtres appartiennent au même processus.
+        Native.ShowWindow(hwnd, SW_MINIMIZE);
+        return Native.IsWindow(hwnd) && Native.IsIconic(hwnd);
     }
 
     internal void SetAppRule(string processName, bool centerAutomatically)
@@ -1265,6 +1302,7 @@ internal sealed class WindowEngine : IDisposable
             if (settings.AutoPolicy is 0 or 1) _autoPolicy = (AutoCenterPolicy)settings.AutoPolicy;
             if (settings.MonitorMode is >= 0 and <= 2) _monitorMode = (CenterMonitorMode)settings.MonitorMode;
             if (settings.ThemeIndex is >= 0 and <= 2) _themeIndex = settings.ThemeIndex.Value;
+            if (settings.BackdropIndex is >= 0 and <= 2) _backdropIndex = settings.BackdropIndex.Value;
             if (settings.AnimationsEnabled.HasValue) _animationsEnabled = settings.AnimationsEnabled.Value;
             if (settings.WindowMotionEnabled.HasValue) _windowMotionEnabled = settings.WindowMotionEnabled.Value;
             if (settings.CenterMainOnLaunch.HasValue) _centerMainOnLaunch = settings.CenterMainOnLaunch.Value;
@@ -1317,6 +1355,7 @@ internal sealed class WindowEngine : IDisposable
                 (int)_autoPolicy,
                 (int)_monitorMode,
                 _themeIndex,
+                _backdropIndex,
                 _centerMainOnLaunch,
                 _autoOnLaunch,
                 _startMinimizedToTray,
@@ -1403,6 +1442,7 @@ internal sealed class WindowEngine : IDisposable
         int AutoPolicy = 0,
         int MonitorMode = 0,
         int? ThemeIndex = null,
+        int? BackdropIndex = null,
         bool? CenterMainOnLaunch = null,
         bool? AutoOnLaunch = null,
         bool? StartMinimizedToTray = null,

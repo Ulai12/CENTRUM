@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Windows.UI;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -23,12 +24,14 @@ public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunRegistryValueName = "Centrum";
+    private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
     private readonly nint _hwnd;
     private readonly WindowEngine.SubclassProc _subclass;
     private readonly DispatcherQueueTimer _windowRefreshTimer;
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
+    private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
     private volatile bool _isClosing;
@@ -43,6 +46,7 @@ public sealed partial class MainWindow : Window
     private bool _auto;
     private bool _allowExit;
     private bool _hasHandledLaunch;
+    private bool _isHiddenToTray;
     private bool _updateInProgress;
     private bool _windowRefreshInProgress;
     private bool _overviewRefreshInProgress;
@@ -60,6 +64,9 @@ public sealed partial class MainWindow : Window
         _engine = new WindowEngine(_hwnd, SetStatus);
 
         InitializeWindowSize();
+        // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
+        if (_engine.CenterMainOnLaunch && !_engine.StartMinimizedToTray)
+            _engine.CenterMainWindow();
         LoadPreferencesIntoUi();
         string displayVersion = GetDisplayVersion();
         AppVersionBadge.Text = displayVersion;
@@ -84,6 +91,15 @@ public sealed partial class MainWindow : Window
         _overviewRefreshTimer.Interval = TimeSpan.FromSeconds(3);
         _overviewRefreshTimer.Tick += async (_, _) => await RefreshOverviewMetricsAsync();
 
+        _trayHideTimer = DispatcherQueue.CreateTimer();
+        _trayHideTimer.Interval = TimeSpan.FromMilliseconds(320);
+        _trayHideTimer.Tick += (_, _) =>
+        {
+            _trayHideTimer.Stop();
+            if (_isHiddenToTray)
+                ShowWindow(_hwnd, SW_HIDE);
+        };
+
         _engine.RegisterHotkeys();
         _engine.HotkeyTriggered += OnHotkeyTriggered;
         RefreshShortcutUi();
@@ -94,35 +110,35 @@ public sealed partial class MainWindow : Window
         _engine.WindowCentered += OnWindowCentered;
 
         AppNavigation.SelectionChanged += Navigation_SelectionChanged;
-        if (OverviewPage.Visibility == Visibility.Visible)
-            _overviewRefreshTimer.Start();
 
         BuildRulesList();
         AddTrayIcon();
         UpdateAutoUi(_auto, updateStatus: false);
         UpdatePolicyHint();
-        _ = RefreshOverviewMetricsAsync();
 
         if (_engine.AutoOnLaunch)
             SetAutomatic(true);
 
         Activated += (_, _) =>
         {
-            _ = Task.Run(_engine.PrimeForegroundTarget);
-            _ = RefreshOverviewMetricsAsync();
-
+            // Traiter uniquement la première activation : éviter les rafraîchissements
+            // concurrents lors d'une restauration ou d'un simple retour au premier plan.
             if (_hasHandledLaunch) return;
             _hasHandledLaunch = true;
 
             if (_engine.StartMinimizedToTray)
             {
                 _overviewRefreshTimer.Stop();
-                ShowWindow(_hwnd, 0);
-                SetStatus("Centrum a démarré réduit dans la zone de notification.");
+                HideToTray();
+                SetStatus("CENTRUM a démarré dans la zone de notification.");
+                return;
             }
-            else if (_engine.CenterMainOnLaunch)
+
+            _ = Task.Run(_engine.PrimeForegroundTarget);
+            if (OverviewPage.Visibility == Visibility.Visible)
             {
-                DispatcherQueue.TryEnqueue(() => QueueWindowOperation(_engine.CenterMainWindow));
+                _overviewRefreshTimer.Start();
+                _ = RefreshOverviewMetricsAsync();
             }
         };
 
@@ -131,6 +147,7 @@ public sealed partial class MainWindow : Window
             _isClosing = true;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
+            _trayHideTimer.Stop();
             _activateWaitHandle?.Unregister(null);
             _activateEvent?.Dispose();
             RemoveTrayIcon();
@@ -143,12 +160,28 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
-            appWindow.Resize(new SizeInt32(1060, 760));
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var appWindow = AppWindow.GetFromWindowId(windowId);
+            var workArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Nearest).WorkArea;
+
+            // Conserver le format habituel, mais ne jamais créer une fenêtre plus grande
+            // que la zone de travail disponible sur les petits écrans ou en faible résolution.
+            int width = Math.Min(1060, Math.Max(320, workArea.Width - 48));
+            int height = Math.Min(760, Math.Max(260, workArea.Height - 48));
+            appWindow.Resize(new SizeInt32(width, height));
         }
         catch
         {
-            // Keep default window size if AppWindow sizing is unavailable.
+            // Keep a safe default window size if display metrics are unavailable.
+            try
+            {
+                AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd))
+                    .Resize(new SizeInt32(1060, 760));
+            }
+            catch
+            {
+                // Keep the framework's default size if AppWindow sizing is unavailable.
+            }
         }
 
         ApplyWindowIcon();
@@ -178,6 +211,8 @@ public sealed partial class MainWindow : Window
     {
         ThemeSelector.SelectedIndex = _engine.ThemeIndex;
         ApplyRequestedTheme(_engine.ThemeIndex);
+        BackdropSelector.SelectedIndex = _engine.BackdropIndex;
+        ApplyBackdrop(_engine.BackdropIndex);
 
         MotionEnabledToggle.IsOn = _engine.AnimationsEnabled;
         WindowMotionToggle.IsOn = _engine.WindowMotionEnabled;
@@ -199,6 +234,7 @@ public sealed partial class MainWindow : Window
     private void OnActualThemeChanged()
     {
         ApplyTitleBarTheme();
+        ApplyBackdrop(_engine.BackdropIndex);
         BuildRulesList();
         ApplyWindowSearchFilter();
         UpdateAutoUi(_auto, updateStatus: false);
@@ -207,12 +243,60 @@ public sealed partial class MainWindow : Window
 
     private void ApplyRequestedTheme(int index)
     {
-        Root.RequestedTheme = index switch
+        ElementTheme theme = index switch
         {
             0 => ElementTheme.Dark,
             1 => ElementTheme.Light,
             _ => ElementTheme.Default
         };
+
+        // Appliquer le thème explicitement à la navigation, au contenu et à la barre supérieure
+        // évite les écarts de thème entre les zones natives de la fenêtre.
+        Root.RequestedTheme = theme;
+        AppNavigation.RequestedTheme = theme;
+        PageHost.RequestedTheme = theme;
+        AppTitleBar.RequestedTheme = theme;
+    }
+
+    private bool ApplyBackdrop(int index)
+    {
+        try
+        {
+            SystemBackdrop = index switch
+            {
+                1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+                2 => new DesktopAcrylicBackdrop(),
+                _ => new MicaBackdrop { Kind = MicaKind.Base }
+            };
+            return true;
+        }
+        catch (Exception exception)
+        {
+            SetStatus($"Impossible d’appliquer ce matériau de fenêtre : {exception.Message}");
+            return false;
+        }
+    }
+
+    private void BackdropSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
+        _engine.BackdropIndex = BackdropSelector.SelectedIndex;
+        bool applied = ApplyBackdrop(_engine.BackdropIndex);
+        SetStatus(applied
+            ? (_engine.SettingsSaved ? "Matériau de fenêtre enregistré." : "Matériau appliqué, mais non enregistré.")
+            : "Le matériau demandé n’a pas pu être appliqué.");
+    }
+
+    private void HideToTray()
+    {
+        if (_isHiddenToTray) return;
+        _isHiddenToTray = true;
+
+        // Laisser Windows exécuter sa vraie animation de réduction vers le bouton CENTRUM
+        // dans la barre des tâches, puis masquer la fenêtre sans casser cette transition.
+        _trayHideTimer.Stop();
+        ShowWindow(_hwnd, SW_MINIMIZE);
+        _trayHideTimer.Start();
     }
 
     private void MotionEnabledToggle_Toggled(object sender, RoutedEventArgs e)
@@ -264,6 +348,8 @@ public sealed partial class MainWindow : Window
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
             AppNavigation.IsPaneOpen = !compactNavigation;
+            // La barre de titre commence exactement après le volet, même en mode compact.
+            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
         }
 
         bool compactLayout = windowWidth < 680;
@@ -756,6 +842,24 @@ public sealed partial class MainWindow : Window
     {
         if (sender is Button { Tag: long handleValue })
             _engine.CenterWindow((nint)handleValue);
+    }
+
+    private void QuickMinimizeRowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: long handleValue }) return;
+        bool minimized = _engine.MinimizeWindow((nint)handleValue);
+        SetStatus(minimized
+            ? "Fenêtre réduite vers son bouton dans la barre des tâches."
+            : "Windows n’a pas pu réduire cette fenêtre.");
+    }
+
+    private void MinimizeSelectedWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is null) return;
+        bool minimized = _engine.MinimizeWindow(_selectedWindow.Handle);
+        SetStatus(minimized
+            ? "Fenêtre réduite vers son bouton dans la barre des tâches."
+            : "Windows n’a pas pu réduire cette fenêtre.");
     }
 
     private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
@@ -1291,7 +1395,7 @@ public sealed partial class MainWindow : Window
         {
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
-            ShowWindow(_hwnd, 0);
+            HideToTray();
             return 0;
         }
         return Native.DefSubclassProc(hwnd, msg, wParam, lParam);
@@ -1414,9 +1518,12 @@ public sealed partial class MainWindow : Window
 
     private void RestoreFromTray()
     {
-        ShowWindow(_hwnd, 9);
-        Native.SetForegroundWindow(_hwnd);
+        _hasHandledLaunch = true;
+        _trayHideTimer.Stop();
+        _isHiddenToTray = false;
+        ShowWindow(_hwnd, SW_RESTORE);
         Activate();
+        Native.SetForegroundWindow(_hwnd);
         if (OverviewPage.Visibility == Visibility.Visible)
             _overviewRefreshTimer.Start();
         if (RulesPage.Visibility == Visibility.Visible)
