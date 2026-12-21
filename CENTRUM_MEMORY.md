@@ -1,0 +1,149 @@
+# CENTRUM — Mémoire du projet
+
+> Document de continuité destiné aux futures sessions de développement, corrections, améliorations et implémentations.
+> Dernière mise à jour : 21 décembre 2026.
+> Dépôt de référence : https://github.com/Ulai12/CENTRUM
+
+## 1. Identité et objectif
+
+CENTRUM est une application Windows native qui centre, redimensionne et positionne automatiquement des fenêtres d'applications sur les écrans disponibles. Le projet doit rester un utilitaire Windows léger, fiable, soigné et facile à configurer.
+
+- Nom officiel : **CENTRUM**.
+- Dépôt public : `Ulai12/CENTRUM`.
+- Branche de référence actuelle : `main`.
+- Branche de travail complémentaire existante : `feature/motion-system-foundation`. Ne pas supposer qu'elle est la branche active sans vérifier.
+- Langue de l'interface et des commentaires/documents destinés au projet : français, sauf nécessité technique.
+- Priorités : fiabilité du positionnement, expérience Windows moderne, performances, accessibilité et stabilité des mises à jour.
+
+## 2. Décisions techniques non négociables
+
+- Langage : C#.
+- Interface : WinUI 3 + XAML.
+- Framework cible : **.NET 11** (`net11.0-windows10.0.19041.0`).
+- SDK UI : Microsoft Windows App SDK 2.7.2 (version constatée dans `Centrum.csproj`).
+- Architecture native : Win32 interop lorsque nécessaire pour manipuler les fenêtres et écrans.
+- Ne pas rétrograder vers .NET 8.
+- Ne pas remplacer WinUI 3 par WPF, WinForms ou une interface web sans demande explicite.
+- Préserver l'identité visuelle et les fonctionnalités validées. Ne pas entreprendre une refonte esthétique non demandée.
+- Les modifications de code doivent être ciblées, testées et documentées.
+
+## 3. État vérifié du dépôt au 21/12/2026
+
+- Branche par défaut : `main`.
+- Dernier commit observé : `a0f1975392aa337fa3e0eb80131cf8d0a1a6fdcf` — « Animate CENTRUM window placement and resizing ».
+- Version projet dans `Centrum.csproj` : `1.0.10`.
+- Badge de version visible dans l'interface : `0.010`.
+- Le README indique la convention de versions publiques `0.001`, `0.002`, etc., mappées vers des versions de package SemVer croissantes (`1.0.1`, `1.0.2`, etc.).
+- Les fichiers principaux observés : `App.xaml`, `App.xaml.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `WindowEngine.cs`, `MotionSystem.cs`, `Program.cs`, `Centrum.csproj`.
+- Documentation existante : `docs/MOTION_SYSTEM.md`, `docs/REMOTE_CONFIGURATION.md`.
+- CI de validation : `.github/workflows/build.yml`, publication : `.github/workflows/release.yml`.
+
+## 4. Diagnostic du build signalé — résolution constatée
+
+Une exécution GitHub Actions a échoué sur le commit `dd55af3bf4b691ec9f1d5d45f4ba5c90343343b2` (« Wire Window Motion preferences »).
+
+Erreur principale :
+- `MainWindow.xaml.cs` référençait `WindowEngine.WindowMotionEnabled` à plusieurs endroits.
+- La propriété n'existait pas encore dans `WindowEngine`.
+- Erreur C# : `CS1061: 'WindowEngine' does not contain a definition for 'WindowMotionEnabled'`.
+
+Correction déjà présente sur le HEAD actuel :
+- Le commit `a0f1975392aa337fa3e0eb80131cf8d0a1a6fdcf` ajoute `WindowMotionEnabled` dans `WindowEngine`, sa lecture/écriture dans les préférences, et le comportement de déplacement animé.
+- Le workflow GitHub Actions suivant, run **#38** (ID `50698345508`), est terminé avec la conclusion **success**.
+- Les étapes « Compiler et publier pour validation », « Vérifier la ressource PRI de CENTRUM » et « Conserver le build de validation » sont toutes marquées **success**.
+- La ressource `Centrum.pri` a donc passé la vérification CI de ce run.
+
+**Conclusion opérationnelle :** le build qui avait échoué a été corrigé dans un commit ultérieur et le build x64 actuel est validé par GitHub Actions. Ne pas réappliquer aveuglément un correctif à l'ancienne erreur. Toujours consulter le dernier run avant de modifier le code.
+
+Liens de diagnostic :
+- Commit de correction : https://github.com/Ulai12/CENTRUM/commit/a0f1975392aa337fa3e0eb80131cf8d0a1a6fdcf
+- Run CI réussi : https://github.com/Ulai12/CENTRUM/actions/runs/50698345508
+- Run CI en échec, historique : https://github.com/Ulai12/CENTRUM/actions/runs/50698342253
+
+## 5. Fonctionnalités et comportements repérés
+
+Selon le README et le code consultés :
+- Centrage manuel de la dernière fenêtre compatible sur l'écran ciblé.
+- Centrage de la fenêtre principale de CENTRUM.
+- Centrage automatique configurable, initialement en pause.
+- Règles par application.
+- Profils/formats de taille et dimensions personnalisées.
+- Gestion de plusieurs écrans et modes de sélection du moniteur.
+- Possibilité d'ignorer les fenêtres plein écran et de restaurer les fenêtres maximisées selon les préférences.
+- Raccourcis clavier globaux configurables.
+- Zone de notification : fermer la fenêtre masque CENTRUM lorsque l'option correspondante est active ; le menu de la zone de notification permet de rouvrir ou quitter.
+- Préférences locales sous `%LOCALAPPDATA%\Centrum`.
+- Matériaux de fenêtre Mica, Mica Alt ou Acrylic.
+- Option Dynamic Glass, distincte des matériaux Windows.
+- Vérification des mises à jour publiques GitHub Releases et packages d'installation.
+
+## 6. Design et expérience utilisateur
+
+Direction souhaitée :
+- Interface Windows moderne, native et premium, minimaliste et cohérente avec WinUI 3.
+- Hiérarchie visuelle claire, cartes maîtrisées, navigation latérale, états lisibles.
+- Éviter le rendu ancien, les composants décoratifs excessifs et les animations gratuites.
+- Respecter les tailles de cibles tactiles et les comportements clavier/accessibilité de Windows.
+- Le Dynamic Glass reste facultatif et ne doit pas être imposé.
+- Respecter les préférences Windows relatives aux animations. Prévoir un comportement instantané ou réduit lorsque les animations système sont désactivées.
+- Ne pas changer l'apparence générale sans demande ou validation explicite.
+
+## 7. Architecture du mouvement
+
+- `MotionSystem.cs` gère les micro-interactions WinUI/Composition (transitions de page et états de boutons).
+- `WindowEngine.cs` gère le mouvement natif des fenêtres externes et la préférence `WindowMotionEnabled`.
+- La préférence de mouvement des fenêtres est enregistrée dans les paramètres JSON locaux.
+- La documentation de référence est `docs/MOTION_SYSTEM.md`.
+- Le mouvement des fenêtres doit rester optionnel, court, fluide, précis et compatible avec les préférences d'accessibilité de Windows.
+
+Point de vigilance à évaluer lors d'une prochaine revue : `SetWindowPosAnimated` réalise actuellement une interpolation temporelle avec une boucle synchrone et `Thread.Sleep`. Vérifier sur l'application réelle que cette méthode ne bloque pas excessivement le thread UI, ne provoque pas de saccades et gère correctement la fermeture/disparition de la fenêtre cible. Ne pas modifier sans reproduire et mesurer le comportement.
+
+## 8. Historique et incidents connus
+
+- Un ancien incident de lancement a été signalé après installation/mise à jour : CENTRUM ne s'ouvrait plus. Les rapports Windows Error Reporting mentionnaient notamment `Microsoft.UI.Xaml.dll` 3.3.0.0, exception `0xc000027b`, et un autre rapport `combase.dll` / `0x80004005`.
+- L'utilisateur avait demandé de vérifier la présence de `Centrum.pri`. La CI actuelle vérifie explicitement cette ressource après publication.
+- Une version précédente avait été jugée insatisfaisante visuellement. Toute évolution future doit préserver le design accepté et éviter les refontes non sollicitées.
+- L'utilisateur a précédemment demandé de garder .NET 11, pas .NET 8.
+- Les incidents historiques doivent être considérés comme des pistes de diagnostic, pas comme des bugs encore présents sans reproduction.
+
+## 9. Règles de travail pour les prochaines sessions
+
+1. Commencer par vérifier le dépôt, la branche, le HEAD et les derniers workflows GitHub Actions.
+2. Lire cette mémoire, le README, `Centrum.csproj` et les fichiers concernés avant toute modification.
+3. Confirmer que la branche cible est bien celle voulue. La branche par défaut actuelle est `main`; ne pas supposer que la branche de fonctionnalité est à jour.
+4. Ne jamais rétrograder .NET 11 ni remplacer WinUI 3 sans autorisation explicite.
+5. Avant de corriger, reproduire ou établir le diagnostic à partir des erreurs et des logs. Distinguer erreurs de compilation, XAML, publication, PRI, installation et démarrage.
+6. Faire des modifications minimales et cohérentes. Mettre à jour les documents de conception si l'architecture change.
+7. Après chaque lot : lancer/consulter le build x64, vérifier le résultat du contrôle `Centrum.pri`, puis tester le lancement et les fonctions touchées lorsque possible.
+8. Ne jamais annoncer un build, une publication ou une installation réussie sans résultat observable.
+9. Ne pas publier une release utilisateur simplement parce que le build CI réussit : vérifier les artefacts, la version, l'installateur et le fonctionnement.
+10. Ajouter à cette mémoire les décisions durables, les versions, les commits importants, les régressions, les solutions vérifiées et les prochaines étapes. Ne pas y inscrire des hypothèses comme des faits.
+
+## 10. Feuille de route — éléments à évaluer, pas encore validés
+
+- [ ] Revue du mouvement des fenêtres : fluidité, thread UI, fenêtres détruites pendant l'animation et respect du mode animations réduites.
+- [ ] Tests multi-écrans : DPI différents, écran principal secondaire, déconnexion/reconnexion d'un moniteur et zones de travail avec barre des tâches.
+- [ ] Vérification de la persistance des préférences après redémarrage et mise à jour.
+- [ ] Tests de démarrage, réduction dans la zone de notification, instance unique et raccourcis.
+- [ ] Vérification de la cohérence entre version affichée, version du package et version des releases.
+- [ ] Contrôle de la consommation mémoire et CPU sur un PC modeste.
+- [ ] Tests d'accessibilité clavier, contraste, réduction des animations et mise à l'échelle.
+- [ ] Vérification des installateurs et du mécanisme de mise à jour sur une installation propre et une mise à niveau.
+
+Ces éléments ne doivent être marqués terminés qu'après vérification réelle.
+
+## 11. Format de mise à jour de cette mémoire
+
+Pour chaque intervention importante, ajouter :
+- Date ;
+- Objectif et problème constaté ;
+- Branche et commit de départ ;
+- Fichiers modifiés ;
+- Cause racine (si bug) ;
+- Solution appliquée ;
+- Résultat du build et du test ;
+- Commit final ;
+- Risques ou tâches restantes.
+
+---
+Fin de la mémoire de référence CENTRUM.
