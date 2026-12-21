@@ -160,12 +160,28 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
-            appWindow.Resize(new SizeInt32(1060, 760));
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var appWindow = AppWindow.GetFromWindowId(windowId);
+            var workArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Nearest).WorkArea;
+
+            // Conserver le format habituel, mais ne jamais créer une fenêtre plus grande
+            // que la zone de travail disponible sur les petits écrans ou en faible résolution.
+            int width = Math.Min(1060, Math.Max(320, workArea.Width - 48));
+            int height = Math.Min(760, Math.Max(260, workArea.Height - 48));
+            appWindow.Resize(new SizeInt32(width, height));
         }
         catch
         {
-            // Keep default window size if AppWindow sizing is unavailable.
+            // Keep a safe default window size if display metrics are unavailable.
+            try
+            {
+                AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd))
+                    .Resize(new SizeInt32(1060, 760));
+            }
+            catch
+            {
+                // Keep the framework's default size if AppWindow sizing is unavailable.
+            }
         }
 
         ApplyWindowIcon();
