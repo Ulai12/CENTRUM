@@ -1108,8 +1108,8 @@ internal sealed class WindowEngine : IDisposable
         }
         catch
         {
-            // Si Windows ne fournit pas l'état des animations, respecter le choix explicite de l'utilisateur.
-            return true;
+            // En cas d'indisponibilité de l'état système, privilégier le comportement accessible sans animation.
+            return false;
         }
     }
 
