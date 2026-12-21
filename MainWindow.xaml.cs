@@ -181,6 +181,7 @@ public sealed partial class MainWindow : Window
         DynamicGlassToggle.IsOn = _engine.DynamicGlassEnabled;
         ApplyDynamicGlass(_engine.DynamicGlassEnabled);
         MotionEnabledToggle.IsOn = _engine.AnimationsEnabled;
+        WindowMotionToggle.IsOn = _engine.WindowMotionEnabled;
 
         AutoPolicySelector.SelectedIndex = (int)_engine.AutoPolicy;
         MonitorModeSelector.SelectedIndex = (int)_engine.MonitorMode;
@@ -273,6 +274,17 @@ public sealed partial class MainWindow : Window
         SetStatus(_engine.SettingsSaved
             ? (_engine.AnimationsEnabled ? "Animations de l’interface activées." : "Animations de l’interface désactivées.")
             : "Le réglage des animations est appliqué, mais n’a pas pu être enregistré.");
+    }
+
+    private void WindowMotionToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _engine.WindowMotionEnabled = WindowMotionToggle.IsOn;
+        SetStatus(_engine.SettingsSaved
+            ? (_engine.WindowMotionEnabled
+                ? "Window Motion activé : les opérations de CENTRUM sont animées."
+                : "Window Motion désactivé : placement instantané des fenêtres.")
+            : "Le réglage Window Motion est appliqué, mais n’a pas pu être enregistré.");
     }
 
     private Brush ResolveThemeBrush(string key)
