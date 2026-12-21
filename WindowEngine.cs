@@ -35,7 +35,7 @@ internal sealed class WindowEngine : IDisposable
     private const uint WM_APP = 0x8000, WM_SYNC_AUTO_HOOK = WM_APP + 1, WM_RUN_THREAD_ACTION = WM_APP + 2, WM_TRIGGER_HOTKEY = WM_APP + 3;
     private const uint PM_NOREMOVE = 0x0000, DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14;
     private const uint MONITOR_DEFAULTTOPRIMARY = 1, MONITOR_DEFAULTTONEAREST = 2;
-    private const int OBJID_WINDOW = 0, CHILDID_SELF = 0, GW_STYLE = -16, GW_EXSTYLE = -20, SW_RESTORE = 9;
+    private const int OBJID_WINDOW = 0, CHILDID_SELF = 0, GW_STYLE = -16, GW_EXSTYLE = -20, SW_MINIMIZE = 6, SW_RESTORE = 9;
     private const int WS_CHILD = unchecked((int)0x40000000), WS_THICKFRAME = 0x00040000;
     private const int WS_EX_TOOLWINDOW = 0x00000080, WS_EX_APPWINDOW = 0x00040000, WS_EX_NOACTIVATE = 0x08000000;
     private const int SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_NOSIZE = 1;
@@ -447,6 +447,25 @@ internal sealed class WindowEngine : IDisposable
         nint monitor = Native.MonitorFromWindow(_owner, MONITOR_DEFAULTTONEAREST);
         // Le centrage de démarrage doit être terminé avant l’affichage, sans animation ni flash.
         MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: false);
+    }
+
+    internal bool MinimizeWindow(nint hwnd)
+    {
+        if (_disposed || hwnd == 0 || !Native.IsWindow(hwnd))
+            return false;
+
+        hwnd = Native.GetAncestor(hwnd, GA_ROOT);
+        if (hwnd == 0 || !Native.IsWindow(hwnd))
+            return false;
+
+        if (Native.IsIconic(hwnd))
+            return true;
+
+        // SW_MINIMIZE laisse le Shell Windows gérer l’animation native et sa destination.
+        // Le Shell associe chaque fenêtre à son propre bouton de barre des tâches,
+        // y compris lorsque plusieurs fenêtres appartiennent au même processus.
+        Native.ShowWindow(hwnd, SW_MINIMIZE);
+        return Native.IsWindow(hwnd) && Native.IsIconic(hwnd);
     }
 
     internal void SetAppRule(string processName, bool centerAutomatically)
