@@ -1329,7 +1329,7 @@ internal sealed class WindowEngine : IDisposable
     }
 
     internal static bool IsValidShortcut(int modifiers, uint key) =>
-        modifiers != 0 && (modifiers & ~7) == 0 && SupportedShortcutKeys.Any(k => k.VirtualKey == key);
+        modifiers != 0 && (modifiers & ~15) == 0 && SupportedShortcutKeys.Any(k => k.VirtualKey == key);
 
     internal static string FormatShortcut(int modifiers, uint key)
     {
@@ -1337,6 +1337,7 @@ internal sealed class WindowEngine : IDisposable
         if ((modifiers & 2) != 0) parts.Add("Ctrl");
         if ((modifiers & 4) != 0) parts.Add("Maj");
         if ((modifiers & 1) != 0) parts.Add("Alt");
+        if ((modifiers & 8) != 0) parts.Add("Win");
         parts.Add(FormatKeyLabel(key));
         return string.Join(" + ", parts);
     }
