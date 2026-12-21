@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
@@ -1129,6 +1130,56 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async void BackupDataButton_Click(object sender, RoutedEventArgs e)
+    {
+        string backupDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "CENTRUM Backups");
+        string backupPath = Path.Combine(
+            backupDirectory,
+            $"CENTRUM-settings-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+
+        try
+        {
+            Directory.CreateDirectory(_engine.SettingsDirectory);
+            Directory.CreateDirectory(backupDirectory);
+            ZipFile.CreateFromDirectory(
+                _engine.SettingsDirectory,
+                backupPath,
+                CompressionLevel.Optimal,
+                includeBaseDirectory: true);
+
+            var dialog = new ContentDialog
+            {
+                Title = "Sauvegarde créée",
+                Content = $"Tes préférences ont été archivées.\n\n{backupPath}",
+                PrimaryButtonText = "Ouvrir le dossier",
+                CloseButtonText = "Fermer",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = Root.XamlRoot
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = backupDirectory,
+                    UseShellExecute = true
+                });
+            }
+        }
+        catch (Exception exception)
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "Sauvegarde impossible",
+                Content = $"CENTRUM n’a pas pu créer l’archive.\n\nDétail : {exception.Message}",
+                CloseButtonText = "Fermer",
+                XamlRoot = Root.XamlRoot
+            };
+            await dialog.ShowAsync();
+        }
+    }
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
         await CheckForUpdatesAsync(manual: true);
 
