@@ -119,7 +119,7 @@ public sealed partial class MainWindow : Window
             }
             else if (_engine.CenterMainOnLaunch)
             {
-                DispatcherQueue.TryEnqueue(_engine.CenterMainWindow);
+                DispatcherQueue.TryEnqueue(() => QueueWindowOperation(_engine.CenterMainWindow));
             }
         };
 
@@ -921,22 +921,22 @@ public sealed partial class MainWindow : Window
         SetStatus("Toutes les règles personnalisées ont été supprimées.");
     }
 
-    private void CenterButton_Click(object sender, RoutedEventArgs e) => _engine.CenterLastForeground();
+    private void CenterButton_Click(object sender, RoutedEventArgs e) => QueueWindowOperation(() => _engine.CenterLastForeground());
 
     private void CenterPreset_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuFlyoutItem { Tag: string raw } &&
             double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double fraction))
         {
-            _engine.CenterLastForeground(scaleFraction: fraction);
+            QueueWindowOperation(() => _engine.CenterLastForeground(scaleFraction: fraction));
         }
     }
 
     private void CenterPrimaryMonitor_Click(object sender, RoutedEventArgs e) =>
-        _engine.CenterLastForeground(modeOverride: CenterMonitorMode.PrimaryMonitor);
+        QueueWindowOperation(() => _engine.CenterLastForeground(modeOverride: CenterMonitorMode.PrimaryMonitor));
 
     private void NextMonitor_Click(object sender, RoutedEventArgs e) =>
-        _engine.MoveLastForegroundToNextMonitor();
+        QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor);
 
     private void QuickExcludeTargetBtn_Click(object sender, RoutedEventArgs e)
     {
@@ -1237,9 +1237,9 @@ public sealed partial class MainWindow : Window
             int cmd = (int)(wParam & 0xFFFF);
             if (cmd == Native.TRAY_OPEN) RestoreFromTray();
             else if (cmd == Native.TRAY_EXIT) ExitApplication();
-            else if (cmd == Native.TRAY_CENTER_ACTIVE) _engine.CenterLastForeground();
+            else if (cmd == Native.TRAY_CENTER_ACTIVE) QueueWindowOperation(() => _engine.CenterLastForeground());
             else if (cmd == Native.TRAY_CENTER_ALL) _ = CenterAllWindowsAsync();
-            else if (cmd == Native.TRAY_NEXT_MONITOR) _engine.MoveLastForegroundToNextMonitor();
+            else if (cmd == Native.TRAY_NEXT_MONITOR) QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor);
             else if (cmd == Native.TRAY_TOGGLE_AUTO) SetAutomatic(!_auto);
             return 0;
         }
@@ -1275,10 +1275,10 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (hotkeyId == WindowEngine.CenterHotkeyId) _engine.CenterLastForeground();
+            if (hotkeyId == WindowEngine.CenterHotkeyId) QueueWindowOperation(() => _engine.CenterLastForeground());
             else if (hotkeyId == WindowEngine.AutomaticHotkeyId) SetAutomatic(!_auto);
             else if (hotkeyId == WindowEngine.CenterAllHotkeyId) _ = CenterAllWindowsAsync();
-            else if (hotkeyId == WindowEngine.NextMonitorHotkeyId) _engine.MoveLastForegroundToNextMonitor();
+            else if (hotkeyId == WindowEngine.NextMonitorHotkeyId) QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor);
         });
     }
 
@@ -1429,6 +1429,12 @@ public sealed partial class MainWindow : Window
                 ? "Le centrage automatique est actif."
                 : requested ? "Impossible de démarrer le centrage automatique." : "Le centrage automatique est en pause.");
         }
+    }
+
+    private void QueueWindowOperation(Action operation)
+    {
+        // Les animations Win32 sont temporisées : les exécuter hors du thread UI évite de figer WinUI.
+        _ = Task.Run(operation);
     }
 
     private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
