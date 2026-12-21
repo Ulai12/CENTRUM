@@ -285,3 +285,13 @@ Fin de la mémoire de référence CENTRUM.
 - Audit adaptativité : la taille initiale était fixée à 1060 × 760 px sans tenir compte de la zone de travail du moniteur. Sur un écran de faible résolution ou avec une zone utile réduite, CENTRUM pouvait donc être partiellement hors écran malgré son centrage.
 - Correctif poussé : `InitializeWindowSize()` interroge maintenant `DisplayArea.WorkArea` et adapte la taille initiale en conservant le format standard lorsque l'espace le permet ; un fallback conserve le dimensionnement antérieur si les métriques d'écran ne sont pas accessibles.
 - Référence API : Microsoft Learn, `DisplayArea.GetFromWindowId` et `WorkArea`. À vérifier sur Windows avec écran 1366×768, résolution plus faible, et plusieurs écrans avec DPI différents.
+
+## 20. Réduction native fenêtre par fenêtre — 21/12/2026
+
+- Demande utilisateur confirmée : chaque fenêtre détectée doit pouvoir être réduite individuellement avec le comportement natif Windows, vers son propre bouton de barre des tâches (équivalent fonctionnel recherché au Genie effect de macOS). Ne pas réduire toutes les fenêtres d'un processus ensemble.
+- Implémentation sur `fix/0.013-window-lifecycle-ui` : ajout de `WindowEngine.MinimizeWindow(nint hwnd)`. La méthode valide le HWND, remonte à la fenêtre racine, évite une double réduction si la fenêtre est déjà iconic, puis appelle `ShowWindow(hwnd, SW_MINIMIZE)`. Le Shell Windows reste responsable de l'animation et de l'association au bouton de barre des tâches de cette fenêtre.
+- Interface : ajout d'un bouton de réduction par ligne dans « Fenêtres ouvertes », ainsi que d'une action « Réduire » dans le panneau de la fenêtre sélectionnée. Les actions sont par HWND, pas par nom de processus.
+- Limite technique explicitée : les API publiques Win32 ne permettent pas de forcer une animation macOS Genie personnalisée vers un bouton de barre des tâches arbitraire pour toutes les applications. L'implémentation utilise donc l'animation native Windows afin de respecter la destination réelle du Shell et les regroupements de boutons.
+- Build CI déclenché sur le commit `c42e7bf924c44f31b7300b3671517546a763b7ab` : run PR `50802141773`, en cours au moment de la note. Confirmer compilation et ressource PRI avant de considérer le correctif compilé.
+- Tests Windows requis : réduire/restaurer deux fenêtres du même processus, deux fenêtres d'applications différentes, fenêtre maximisée, fenêtre déjà réduite, fenêtres sur plusieurs moniteurs, barre des tâches avec regroupement activé/désactivé. Vérifier que le clic sur la ligne A ne réduit jamais la fenêtre B.
+- Ne pas fusionner PR #5 ni publier 0.013 sans validation CI et tests réels sur Windows.
