@@ -145,5 +145,17 @@ Pour chaque intervention importante, ajouter :
 - Commit final ;
 - Risques ou tâches restantes.
 
+
+## 12. Audit et correction du thread UI — 21/12/2026
+
+- Commit de départ : `f1b93d92a71d3be0c4fed90dd3b89679992483bc`.
+- Constat statique : `SetWindowPosAnimated` utilise une boucle temporisée de 220 ms avec `Thread.Sleep(15)`. Plusieurs points d'entrée de centrage manuel étaient appelés directement depuis le thread UI WinUI (bouton principal, formats, écran suivant/principal, raccourcis et commandes de la zone de notification). Le centrage au lancement de la fenêtre principale était également dispatché sur le thread UI.
+- Risque : l'interface pouvait rester bloquée pendant l'animation, et potentiellement davantage lors de plusieurs opérations successives.
+- Correction : ajout de `QueueWindowOperation(Action)` dans `MainWindow.xaml.cs`, qui exécute les opérations de placement via `Task.Run`. Les points d'entrée manuels, raccourcis, commandes de la zone de notification et centrage de la fenêtre principale passent désormais par cette file de travail. `SetStatus` et `OnWindowCentered` continuent de publier leurs changements UI via `DispatcherQueue`.
+- Commit : `6c103ad6553e0394f56a5a2ccb25f63421a307c6` — « fix: keep animated window positioning off the UI thread ».
+- CI déclenchée : run `50699139036`, état initial observé : `queued`. Résultat à vérifier avant de déclarer le correctif validé.
+- Limite : cette correction déporte l'exécution synchrone des opérations depuis l'interface, mais ne remplace pas l'animation par une API asynchrone native. Vérifier la concurrence si plusieurs commandes de centrage sont déclenchées rapidement et tester les fenêtres qui disparaissent pendant l'animation.
+- Tests matériels non exécutés : pas de validation directe ici sur Windows, DPI mixtes, multi-écrans, performances ou fermeture réelle d'une fenêtre cible. Ces points restent ouverts dans la feuille de route.
+
 ---
 Fin de la mémoire de référence CENTRUM.
