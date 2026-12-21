@@ -95,6 +95,7 @@ internal sealed class WindowEngine : IDisposable
     private int _backdropIndex;
     private bool _dynamicGlassEnabled;
     private bool _animationsEnabled = true;
+    private bool _windowMotionEnabled;
     private bool _centerMainOnLaunch = true;
     private bool _autoOnLaunch;
     private bool _startMinimizedToTray;
@@ -156,6 +157,12 @@ internal sealed class WindowEngine : IDisposable
     {
         get { lock (_stateGate) return _animationsEnabled; }
         set { lock (_stateGate) { _animationsEnabled = value; SettingsSaved = SaveSettingsLocked(); } }
+    }
+
+    internal bool WindowMotionEnabled
+    {
+        get { lock (_stateGate) return _windowMotionEnabled; }
+        set { lock (_stateGate) { _windowMotionEnabled = value; SettingsSaved = SaveSettingsLocked(); } }
     }
 
     internal bool CenterMainOnLaunch
@@ -429,7 +436,7 @@ internal sealed class WindowEngine : IDisposable
     internal void CenterMainWindow()
     {
         nint monitor = Native.MonitorFromWindow(_owner, MONITOR_DEFAULTTONEAREST);
-        MoveToMonitorCenter(_owner, monitor, scaleFraction: null);
+        MoveToMonitorCenter(_owner, monitor, scaleFraction: null, animate: ShouldAnimateWindowMotion());
     }
 
     internal void SetAppRule(string processName, bool centerAutomatically)
@@ -974,7 +981,7 @@ internal sealed class WindowEngine : IDisposable
         }
 
         nint targetMonitor = monitorOverride != 0 ? monitorOverride : ResolveTargetMonitor(hwnd, MonitorMode);
-        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction, customWidth, customHeight)) return CenterResult.Unavailable;
+        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction, customWidth, customHeight, ShouldAnimateWindowMotion())) return CenterResult.Unavailable;
 
         Interlocked.Increment(ref _sessionCenteredCount);
         RecordHistory(hwnd, actionLabel);
@@ -1003,7 +1010,7 @@ internal sealed class WindowEngine : IDisposable
         }
     }
 
-    private static bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction, int? customWidth = null, int? customHeight = null)
+    private static bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction, int? customWidth = null, int? customHeight = null, bool animate = false)
     {
         if (targetMonitor == 0) return false;
 
@@ -1069,7 +1076,10 @@ internal sealed class WindowEngine : IDisposable
             int outerHeight = targetVisibleHeight + frameExtraH;
 
             int flags = SWP_NOZORDER | SWP_NOACTIVATE | (shouldResize ? 0 : SWP_NOSIZE);
-            if (!Native.SetWindowPos(hwnd, 0, x, y, outerWidth, outerHeight, flags))
+            bool positioned = animate
+                ? SetWindowPosAnimated(hwnd, x, y, outerWidth, outerHeight, flags, shouldResize)
+                : Native.SetWindowPos(hwnd, 0, x, y, outerWidth, outerHeight, flags);
+            if (!positioned)
                 return false;
 
             if (!Native.GetWindowRect(hwnd, out RECT movedOuter)) return false;
@@ -1087,6 +1097,54 @@ internal sealed class WindowEngine : IDisposable
                    Math.Abs((movedVisible.Top + (long)movedVisible.Bottom) - targetCenterY2) <= 6;
         }
         return false;
+    }
+
+    private bool ShouldAnimateWindowMotion()
+    {
+        if (!WindowMotionEnabled) return false;
+        try
+        {
+            return new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
+        }
+        catch
+        {
+            // Si Windows ne fournit pas l'état des animations, respecter le choix explicite de l'utilisateur.
+            return true;
+        }
+    }
+
+    private static bool SetWindowPosAnimated(nint hwnd, int targetX, int targetY, int targetWidth, int targetHeight, int flags, bool resize)
+    {
+        if (!Native.IsWindow(hwnd) || !Native.GetWindowRect(hwnd, out RECT start))
+            return false;
+
+        int startWidth = start.Right - start.Left;
+        int startHeight = start.Bottom - start.Top;
+        const int durationMs = 220;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        while (true)
+        {
+            if (!Native.IsWindow(hwnd)) return false;
+            double progress = Math.Clamp(stopwatch.Elapsed.TotalMilliseconds / durationMs, 0d, 1d);
+            // Courbe cubic-out : départ vif, arrivée douce, sans dépassement.
+            double eased = 1d - Math.Pow(1d - progress, 3d);
+
+            int x = (int)Math.Round(start.Left + (targetX - start.Left) * eased);
+            int y = (int)Math.Round(start.Top + (targetY - start.Top) * eased);
+            int width = resize ? (int)Math.Round(startWidth + (targetWidth - startWidth) * eased) : targetWidth;
+            int height = resize ? (int)Math.Round(startHeight + (targetHeight - startHeight) * eased) : targetHeight;
+
+            if (!Native.SetWindowPos(hwnd, 0, x, y, width, height, flags))
+                return false;
+
+            if (progress >= 1d) break;
+            Thread.Sleep(15);
+        }
+
+        // Garantit la position et les dimensions exactes malgré les arrondis intermédiaires.
+        return Native.IsWindow(hwnd) &&
+               Native.SetWindowPos(hwnd, 0, targetX, targetY, targetWidth, targetHeight, flags);
     }
 
     private static List<(nint Handle, RECT Bounds)> GetOrderedMonitors()
@@ -1202,6 +1260,7 @@ internal sealed class WindowEngine : IDisposable
             if (settings.BackdropIndex is >= 0 and <= 2) _backdropIndex = settings.BackdropIndex.Value;
             if (settings.DynamicGlassEnabled.HasValue) _dynamicGlassEnabled = settings.DynamicGlassEnabled.Value;
             if (settings.AnimationsEnabled.HasValue) _animationsEnabled = settings.AnimationsEnabled.Value;
+            if (settings.WindowMotionEnabled.HasValue) _windowMotionEnabled = settings.WindowMotionEnabled.Value;
             if (settings.CenterMainOnLaunch.HasValue) _centerMainOnLaunch = settings.CenterMainOnLaunch.Value;
             if (settings.AutoOnLaunch.HasValue) _autoOnLaunch = settings.AutoOnLaunch.Value;
             if (settings.StartMinimizedToTray.HasValue) _startMinimizedToTray = settings.StartMinimizedToTray.Value;
@@ -1245,7 +1304,8 @@ internal sealed class WindowEngine : IDisposable
                 _autoDelayMs,
                 _dynamicGlassEnabled,
                 _animationsEnabled,
-                _windowSizeRules.ToList());
+                _windowSizeRules.ToList(),
+                _windowMotionEnabled);
             string serialized = JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(tempPath, serialized);
             File.Move(tempPath, SettingsPath, true);
@@ -1321,7 +1381,8 @@ internal sealed class WindowEngine : IDisposable
         int? AutoDelayMs = null,
         bool? DynamicGlassEnabled = null,
         bool? AnimationsEnabled = null,
-        List<WindowSizeRule>? WindowSizeRules = null);
+        List<WindowSizeRule>? WindowSizeRules = null,
+        bool? WindowMotionEnabled = null);
 
     private static uint ProcessId(nint hwnd) { Native.GetWindowThreadProcessId(hwnd, out uint pid); return pid; }
     private static string ClassName(nint hwnd) { var b = new StringBuilder(256); Native.GetClassName(hwnd, b, b.Capacity); return b.ToString(); }
