@@ -9,17 +9,17 @@
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D9F6F8FB" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF0F6CBD" />
           <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF2B74C8" />
           <SolidColorBrush x:Key="BrandSoftBrush" Color="#172B74C8" />
-          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFFFF" />
-          <SolidColorBrush x:Key="CardStrokeBrush" Color="#FFDCE3EB" />
-          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#FFF0F4F8" />
-          <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#FFF5F7FA" />
-          <SolidColorBrush x:Key="KeycapBorderBrush" Color="#FFD7E0EA" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#EAFBFCFE" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="#55FFFFFF" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#CFEAF0F6" />
+          <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#DDF2F5F9" />
+          <SolidColorBrush x:Key="KeycapBorderBrush" Color="#55C8D4E2" />
           <SolidColorBrush x:Key="SuccessDotBrush" Color="#FF107C41" />
           <SolidColorBrush x:Key="SuccessPillBrush" Color="#1F107C41" />
           <SolidColorBrush x:Key="SuccessTextBrush" Color="#FF107C41" />
@@ -28,10 +28,10 @@
           <SolidColorBrush x:Key="DangerPillBrush" Color="#1FD13438" />
           <SolidColorBrush x:Key="DangerTextBrush" Color="#FFA4262C" />
           <SolidColorBrush x:Key="NeutralPillBrush" Color="#14637080" />
-          <SolidColorBrush x:Key="DividerBrush" Color="#FFDDE3EA" />
+          <SolidColorBrush x:Key="DividerBrush" Color="#40AAB8C8" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D9F6F8FB" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF0F6CBD" />
@@ -59,11 +59,11 @@
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF75B7F8" />
           <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF60A5FA" />
           <SolidColorBrush x:Key="BrandSoftBrush" Color="#263F70A8" />
-          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FF1A2029" />
-          <SolidColorBrush x:Key="CardStrokeBrush" Color="#FF2B3543" />
-          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#FF202732" />
-          <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#FF242B35" />
-          <SolidColorBrush x:Key="KeycapBorderBrush" Color="#FF3A4655" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#D91D2530" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="#355F7187" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#C9212B37" />
+          <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#D9273442" />
+          <SolidColorBrush x:Key="KeycapBorderBrush" Color="#555B6B7D" />
           <SolidColorBrush x:Key="SuccessDotBrush" Color="#FF6CCB91" />
           <SolidColorBrush x:Key="SuccessPillBrush" Color="#1F45A76E" />
           <SolidColorBrush x:Key="SuccessTextBrush" Color="#FF86D5A2" />
@@ -72,7 +72,7 @@
           <SolidColorBrush x:Key="DangerPillBrush" Color="#2F9B3838" />
           <SolidColorBrush x:Key="DangerTextBrush" Color="#FFFF9292" />
           <SolidColorBrush x:Key="NeutralPillBrush" Color="#FF28313D" />
-          <SolidColorBrush x:Key="DividerBrush" Color="#FF2B3543" />
+          <SolidColorBrush x:Key="DividerBrush" Color="#405B6B7D" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
@@ -80,7 +80,7 @@
         <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="20" />
       </Style>
 

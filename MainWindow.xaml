@@ -6,14 +6,17 @@
   <Window.SystemBackdrop>
     <MicaBackdrop />
   </Window.SystemBackdrop>
-
   <Grid x:Name="Root" Background="Transparent">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="240" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid x:Name="AppTitleBar" Height="48" Padding="14,0,150,0" Background="Transparent">
+    <Grid x:Name="AppTitleBar" Grid.Column="1" Grid.Row="0" Canvas.ZIndex="2" Height="48" Padding="20,0,150,0" Background="Transparent">
       <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Border Width="30" Height="30" CornerRadius="8" Background="{ThemeResource CardSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1">
           <Image Width="22" Height="22" Source="ms-appx:///Assets/centrum-mark.png" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -26,13 +29,21 @@
     </Grid>
 
     <NavigationView x:Name="AppNavigation"
-                    Grid.Row="1"
+                    Grid.Row="0"
+                    Grid.RowSpan="2"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
                     PaneDisplayMode="Left"
                     OpenPaneLength="240"
                     IsPaneOpen="True"
                     IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False"
-                    Background="{ThemeResource PageBackgroundBrush}">
+                    Background="Transparent">
+      <NavigationView.Resources>
+        <!-- Fusionner visuellement le volet et le contenu sur le fond Mica. -->
+        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#00FFFFFF" />
+        <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#00FFFFFF" />
+      </NavigationView.Resources>
       <NavigationView.MenuItems>
         <NavigationViewItem Content="Vue d’ensemble" Tag="overview" IsSelected="True">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
@@ -66,7 +77,7 @@
       </NavigationView.FooterMenuItems>
 
       <NavigationView.Content>
-        <Grid x:Name="PageHost">
+        <Grid x:Name="PageHost" Margin="0,48,0,0">
           <!-- VUE D'ENSEMBLE (Row 0 scrollable + Row 1 status bar toujours visible) -->
           <Grid x:Name="OverviewPage">
             <Grid.RowDefinitions>
@@ -659,38 +670,6 @@
                       <ComboBoxItem Content="Clair" />
                       <ComboBoxItem Content="Système" />
                     </ComboBox>
-                  </Grid>
-
-                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
-
-                  <Grid ColumnSpacing="18">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Matériau de la fenêtre" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <TextBlock Text="Choisis l’effet de transparence Windows 11." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ComboBox x:Name="BackdropSelector" Grid.Column="1" MinWidth="170" SelectedIndex="0" SelectionChanged="BackdropSelector_SelectionChanged">
-                      <ComboBoxItem Content="Mica" />
-                      <ComboBoxItem Content="Mica Alt" />
-                      <ComboBoxItem Content="Acrylique" />
-                    </ComboBox>
-                  </Grid>
-
-                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
-
-                  <Grid ColumnSpacing="18">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Dynamic Glass" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <TextBlock Text="Active une surface vitrée et translucide dans l’interface. Désactivé par défaut." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ToggleSwitch x:Name="DynamicGlassToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="DynamicGlassToggle_Toggled" />
                   </Grid>
 
                   <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
