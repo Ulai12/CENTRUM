@@ -126,8 +126,8 @@ internal static class MotionSystem
         }
         catch
         {
-            // En cas d'indisponibilité de l'API système, conserver le réglage de l'application.
-            return true;
+            // En cas d'indisponibilité de l'état système, privilégier le comportement accessible sans animation.
+            return false;
         }
     }
 }
