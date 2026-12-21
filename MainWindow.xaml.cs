@@ -844,6 +844,24 @@ public sealed partial class MainWindow : Window
             _engine.CenterWindow((nint)handleValue);
     }
 
+    private void QuickMinimizeRowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: long handleValue }) return;
+        bool minimized = _engine.MinimizeWindow((nint)handleValue);
+        SetStatus(minimized
+            ? "Fenêtre réduite vers son bouton dans la barre des tâches."
+            : "Windows n’a pas pu réduire cette fenêtre.");
+    }
+
+    private void MinimizeSelectedWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedWindow is null) return;
+        bool minimized = _engine.MinimizeWindow(_selectedWindow.Handle);
+        SetStatus(minimized
+            ? "Fenêtre réduite vers son bouton dans la barre des tâches."
+            : "Windows n’a pas pu réduire cette fenêtre.");
+    }
+
     private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedWindow is not null) _engine.CenterWindow(_selectedWindow.Handle);
