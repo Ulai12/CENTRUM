@@ -271,3 +271,7 @@ Fin de la mémoire de référence CENTRUM.
 - Points de vigilance restant à auditer : la vérification automatique des mises à jour est lancée après l'activation de la fenêtre ; le rafraîchissement de l'aperçu et l'initialisation du moteur ajoutent du travail au démarrage ; la fenêtre peut encore apparaître brièvement avant d'être réduite lorsque « démarrer dans la zone de notification » est activé. Ne pas déclarer ces scénarios corrigés sans test réel.
 - Validation : le run GitHub Actions `50800452278` correspond aux premiers correctifs de centrage et de réduction ; son statut doit être vérifié après les commits suivants. Aucun test d'exécution WinUI sur le PC cible n'a été effectué dans cet environnement.
 - Ne pas fusionner PR #5 ni publier `0.013` sans autorisation explicite et validation Windows réelle.
+
+
+- Audit complémentaire du thread d'événements : l'ancienne implémentation de `InvokeOnEventThread` disposait son `ManualResetEventSlim` après un timeout de 2 secondes alors que l'action pouvait encore être en attente ; son `finally` pouvait ensuite appeler `Set()` sur un objet déjà disposé. Correctif poussé : remplacement par `TaskCompletionSource<T>`, qui reste sûr si l'action se termine après le délai. Les exceptions de l'action sont désormais capturées et signalées sans faire tomber la boucle de messages.
+- Le délai de 2 secondes reste une limite de réponse : si le thread Windows ne répond pas à temps, l'appelant reçoit la valeur par défaut ; le diagnostic d'un démarrage très lent du thread reste à surveiller.
