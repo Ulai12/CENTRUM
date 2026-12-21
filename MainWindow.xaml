@@ -38,7 +38,6 @@
                     IsPaneOpen="True"
                     IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False"
-                    PaneBackground="Transparent"
                     Background="Transparent">
       <NavigationView.Resources>
         <!-- Fusionner visuellement le volet et le contenu sur le fond Mica. -->
