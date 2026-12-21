@@ -24,13 +24,14 @@ public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunRegistryValueName = "Centrum";
-    private const int SW_HIDE = 0, SW_RESTORE = 9;
+    private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
     private readonly nint _hwnd;
     private readonly WindowEngine.SubclassProc _subclass;
     private readonly DispatcherQueueTimer _windowRefreshTimer;
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
+    private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
     private volatile bool _isClosing;
@@ -45,8 +46,6 @@ public sealed partial class MainWindow : Window
     private bool _auto;
     private bool _allowExit;
     private bool _hasHandledLaunch;
-    private bool _rootLoaded;
-    private bool _startupCenterPending;
     private bool _isHiddenToTray;
     private bool _updateInProgress;
     private bool _windowRefreshInProgress;
@@ -57,12 +56,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Root.Loaded += (_, _) =>
-        {
-            _rootLoaded = true;
-            AttachButtonMotion(Root);
-            TryStartStartupPlacement();
-        };
+        Root.Loaded += (_, _) => AttachButtonMotion(Root);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
@@ -70,6 +64,9 @@ public sealed partial class MainWindow : Window
         _engine = new WindowEngine(_hwnd, SetStatus);
 
         InitializeWindowSize();
+        // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
+        if (_engine.CenterMainOnLaunch)
+            _engine.CenterMainWindow();
         LoadPreferencesIntoUi();
         string displayVersion = GetDisplayVersion();
         AppVersionBadge.Text = displayVersion;
@@ -77,11 +74,7 @@ public sealed partial class MainWindow : Window
 
         _isInitializing = false;
 
-        Root.SizeChanged += (_, _) =>
-        {
-            UpdateResponsiveLayout(PageHost.ActualWidth);
-            TryStartStartupPlacement();
-        };
+        Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
         Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
         PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
         UpdateResponsiveLayout(PageHost.ActualWidth);
@@ -97,6 +90,15 @@ public sealed partial class MainWindow : Window
         _overviewRefreshTimer = DispatcherQueue.CreateTimer();
         _overviewRefreshTimer.Interval = TimeSpan.FromSeconds(3);
         _overviewRefreshTimer.Tick += async (_, _) => await RefreshOverviewMetricsAsync();
+
+        _trayHideTimer = DispatcherQueue.CreateTimer();
+        _trayHideTimer.Interval = TimeSpan.FromMilliseconds(320);
+        _trayHideTimer.Tick += (_, _) =>
+        {
+            _trayHideTimer.Stop();
+            if (_isHiddenToTray)
+                ShowWindow(_hwnd, SW_HIDE);
+        };
 
         _engine.RegisterHotkeys();
         _engine.HotkeyTriggered += OnHotkeyTriggered;
@@ -136,11 +138,6 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            if (_engine.CenterMainOnLaunch)
-            {
-                _startupCenterPending = true;
-                TryStartStartupPlacement();
-            }
         };
 
         Closed += (_, _) =>
@@ -148,6 +145,7 @@ public sealed partial class MainWindow : Window
             _isClosing = true;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
+            _trayHideTimer.Stop();
             _activateWaitHandle?.Unregister(null);
             _activateEvent?.Dispose();
             RemoveTrayIcon();
@@ -271,30 +269,16 @@ public sealed partial class MainWindow : Window
             : "Le matériau demandé n’a pas pu être appliqué.");
     }
 
-    private void TryStartStartupPlacement()
-    {
-        if (!_startupCenterPending || !_rootLoaded || _isClosing || _isHiddenToTray) return;
-        if (Root.ActualWidth <= 0 || Root.ActualHeight <= 0) return;
-
-        _startupCenterPending = false;
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (_isClosing || _isHiddenToTray) return;
-            QueueWindowOperation(() =>
-            {
-                if (_isClosing || _isHiddenToTray) return;
-                // Laisse WinUI terminer son premier cycle de mesure avant de lire le rectangle HWND.
-                Thread.Sleep(120);
-                if (!_isClosing && !_isHiddenToTray)
-                    _engine.CenterMainWindow();
-            });
-        });
-    }
-
     private void HideToTray()
     {
+        if (_isHiddenToTray) return;
         _isHiddenToTray = true;
-        ShowWindow(_hwnd, SW_HIDE);
+
+        // Laisser Windows exécuter sa vraie animation de réduction vers le bouton CENTRUM
+        // dans la barre des tâches, puis masquer la fenêtre sans casser cette transition.
+        _trayHideTimer.Stop();
+        ShowWindow(_hwnd, SW_MINIMIZE);
+        _trayHideTimer.Start();
     }
 
     private void MotionEnabledToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1499,6 +1483,7 @@ public sealed partial class MainWindow : Window
     private void RestoreFromTray()
     {
         _hasHandledLaunch = true;
+        _trayHideTimer.Stop();
         _isHiddenToTray = false;
         ShowWindow(_hwnd, SW_RESTORE);
         Activate();
