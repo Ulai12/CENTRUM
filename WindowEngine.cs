@@ -1015,7 +1015,7 @@ internal sealed class WindowEngine : IDisposable
         }
     }
 
-    private static bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction, int? customWidth = null, int? customHeight = null, bool animate = false)
+    private bool MoveToMonitorCenter(nint hwnd, nint targetMonitor, double? scaleFraction, int? customWidth = null, int? customHeight = null, bool animate = false)
     {
         if (targetMonitor == 0) return false;
 
