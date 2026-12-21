@@ -35,6 +35,7 @@
                     Grid.ColumnSpan="2"
                     PaneDisplayMode="Left"
                     OpenPaneLength="240"
+                    CompactPaneLength="48"
                     IsPaneOpen="True"
                     IsBackButtonVisible="Collapsed"
                     IsSettingsVisible="False"
