@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
@@ -1129,52 +1130,104 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async void BackupDataButton_Click(object sender, RoutedEventArgs e)
+    {
+        string backupDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "CENTRUM Backups");
+        string backupPath = Path.Combine(
+            backupDirectory,
+            $"CENTRUM-settings-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+
+        try
+        {
+            Directory.CreateDirectory(_engine.SettingsDirectory);
+            Directory.CreateDirectory(backupDirectory);
+            ZipFile.CreateFromDirectory(
+                _engine.SettingsDirectory,
+                backupPath,
+                CompressionLevel.Optimal,
+                includeBaseDirectory: true);
+
+            var dialog = new ContentDialog
+            {
+                Title = "Sauvegarde créée",
+                Content = $"Tes préférences ont été archivées.\n\n{backupPath}",
+                PrimaryButtonText = "Ouvrir le dossier",
+                CloseButtonText = "Fermer",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = Root.XamlRoot
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = backupDirectory,
+                    UseShellExecute = true
+                });
+            }
+        }
+        catch (Exception exception)
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "Sauvegarde impossible",
+                Content = $"CENTRUM n’a pas pu créer l’archive.\n\nDétail : {exception.Message}",
+                CloseButtonText = "Fermer",
+                XamlRoot = Root.XamlRoot
+            };
+            await dialog.ShowAsync();
+        }
+    }
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
         await CheckForUpdatesAsync(manual: true);
 
     internal async Task CheckForUpdatesAsync(bool manual = false)
     {
         if (_updateInProgress) return;
+
         _updateInProgress = true;
+        CheckUpdatesButton.IsEnabled = false;
         if (manual)
-        {
-            CheckUpdatesButton.IsEnabled = false;
-            UpdateStatusText.Text = "Recherche de mises à jour en cours…";
-        }
+            UpdateStatusText.Text = "Recherche de mises à jour…";
 
         try
         {
-            var updates = new UpdateManager(new GithubSource("https://github.com/Ulai12/CENTRUM", accessToken: null, prerelease: false));
+            var updates = new UpdateManager(
+                new GithubSource("https://github.com/Ulai12/CENTRUM", accessToken: null, prerelease: false));
+
             if (!updates.IsInstalled)
             {
-                if (manual) UpdateStatusText.Text = "Version portable / développement — mises à jour automatiques inactives.";
+                UpdateStatusText.Text = "Cette version portable ou de développement ne prend pas en charge les mises à jour intégrées.";
                 return;
             }
 
             var update = await updates.CheckForUpdatesAsync();
             if (update is null)
             {
-                if (manual) UpdateStatusText.Text = $"Centrum est à jour (version {GetDisplayVersion()}).";
+                UpdateStatusText.Text = $"CENTRUM est à jour · Version {GetDisplayVersion()}.";
                 return;
             }
 
             string displayVersion = FormatDisplayVersion(update.TargetFullRelease.Version.ToString());
-            if (manual) UpdateStatusText.Text = $"Mise à jour {displayVersion} disponible.";
+            UpdateStatusText.Text = $"Mise à jour {displayVersion} disponible.";
 
-            var dialog = new ContentDialog
+            var updateDialog = new UpdateCenterDialog(
+                updates,
+                update,
+                GetDisplayVersion(),
+                displayVersion)
             {
-                Title = $"Mise à jour {displayVersion}",
-                Content = "Une nouvelle version de Centrum est prête à être installée.",
-                PrimaryButtonText = "Mettre à jour",
-                CloseButtonText = "Plus tard",
                 XamlRoot = Root.XamlRoot
             };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-            SetStatus("Téléchargement de la mise à jour…");
-            UpdateStatusText.Text = "Téléchargement de la mise à jour…";
-            await updates.DownloadUpdatesAsync(update);
-            SetStatus("Fermeture de Centrum pour installer la mise à jour…");
+            ContentDialogResult result = await updateDialog.ShowAsync();
+            if (result != ContentDialogResult.Primary || !updateDialog.IsDownloaded)
+                return;
+
+            UpdateStatusText.Text = $"Installation de la version {displayVersion}…";
+            SetStatus("Fermeture de CENTRUM pour appliquer la mise à jour…");
 
             _allowExit = true;
             updates.WaitExitThenApplyUpdates(update.TargetFullRelease, restart: true);
@@ -1183,19 +1236,18 @@ public sealed partial class MainWindow : Window
         }
         catch (NotInstalledException)
         {
-            if (manual) UpdateStatusText.Text = "Version non installée via l’installateur — vérifie GitHub Releases.";
+            UpdateStatusText.Text = "CENTRUM n’a pas été installé avec le programme d’installation pris en charge. Consulte les versions disponibles.";
         }
-        catch
+        catch (Exception exception)
         {
-            _updateInProgress = false;
             _allowExit = false;
-            if (manual) UpdateStatusText.Text = "Vérification des mises à jour impossible pour le moment.";
-            SetStatus("Vérification des mises à jour impossible pour le moment.");
+            UpdateStatusText.Text = "La recherche de mises à jour a échoué. Réessaie dans quelques instants.";
+            SetStatus($"Mise à jour impossible : {exception.Message}");
         }
         finally
         {
             _updateInProgress = false;
-            if (manual) CheckUpdatesButton.IsEnabled = true;
+            CheckUpdatesButton.IsEnabled = true;
         }
     }
 

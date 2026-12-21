@@ -1,3 +1,27 @@
-Centrum est une petite application Windows qui t’aide à organiser tes fenêtres.
+# Avant d’utiliser CENTRUM
 
-Après l’installation, ouvre Centrum depuis le Bureau ou le menu Démarrer. Fermer la fenêtre la masque dans la zone de notification. Pour quitter l’application, utilise le bouton « Quitter Centrum ».
+- Système pris en charge : Windows 10 version 2004 (build 19041) ou ultérieure, dont Windows 11.
+- L’application est publiée avec son runtime .NET : aucune installation séparée de .NET 11 n’est nécessaire.
+- Les raccourcis de CENTRUM sont disponibles depuis le menu Démarrer et le Bureau.
+- Fermer la fenêtre principale peut réduire CENTRUM dans la zone de notification selon le réglage choisi.
+- Les mises à jour sont vérifiées depuis les versions officielles publiées sur GitHub.
+
+### Autorisations
+
+CENTRUM fonctionne normalement avec les droits du compte Windows connecté. L’installation pour tous les utilisateurs est une option distincte du MSI et déclenche la demande UAC standard de Windows. N’accorde cette autorisation que si tu as choisi cette portée d’installation.
+
+CENTRUM n’a pas besoin d’un accès administrateur permanent pour centrer les fenêtres ordinaires.
+
+### Préférences et sauvegarde
+
+Les préférences et les journaux de CENTRUM sont enregistrés dans `%AppData%\Centrum`, dans le profil Windows de l’utilisateur. Ce dossier est indépendant du dossier d’installation Velopack : une désinstallation standard supprime les fichiers de l’application, mais laisse les données utilisateur dans leur emplacement séparé.
+
+À la première ouverture de cette version, CENTRUM copie automatiquement les anciens fichiers `settings.json` et `appearance.txt` depuis l’ancien emplacement `%LocalAppData%\Centrum` vers le nouvel emplacement. Les fichiers d’origine ne sont pas supprimés pendant la migration.
+
+Tu peux créer une archive ZIP de tes préférences depuis **Paramètres > Mises à jour & À propos > Sauvegarder**. L’archive est placée dans **Documents\CENTRUM Backups**.
+
+### Désinstallation
+
+La désinstallation standard est accessible depuis **Paramètres Windows > Applications > Applications installées**. Pour une installation MSI à portée ordinateur, Windows peut demander une confirmation administrateur.
+
+Les préférences restent dans `%AppData%\Centrum` après la désinstallation afin de permettre une réinstallation sans perdre la configuration. Si tu souhaites les supprimer définitivement, ferme CENTRUM après la désinstallation puis supprime ce dossier depuis ton profil Windows. Fais une sauvegarde ZIP avant toute suppression si tu veux pouvoir récupérer tes réglages.

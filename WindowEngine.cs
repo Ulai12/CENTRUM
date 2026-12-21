@@ -60,10 +60,16 @@ internal sealed class WindowEngine : IDisposable
         "WidgetBoard", "TextInputHost", "LockApp", "ScreenClippingHost"
     };
 
+    // Les données utilisateur doivent rester hors du dossier racine Velopack (%LocalAppData%\\Centrum),
+    // qui est supprimé lors d'une désinstallation. %AppData%\\Centrum survit à ce cycle de vie.
     private static readonly string AppDataDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Centrum");
+    private static readonly string LegacyAppDataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Centrum");
     private static readonly string SettingsPath = Path.Combine(AppDataDir, "settings.json");
     private static readonly string LegacyAppearancePath = Path.Combine(AppDataDir, "appearance.txt");
+    private static readonly string LegacySettingsPath = Path.Combine(LegacyAppDataDir, "settings.json");
+    private static readonly string LegacyAppearanceSourcePath = Path.Combine(LegacyAppDataDir, "appearance.txt");
 
     private readonly nint _owner;
     private readonly uint _ownerProcessId;
@@ -1200,6 +1206,8 @@ internal sealed class WindowEngine : IDisposable
     {
         try
         {
+            MigrateLegacySettings();
+
             if (File.Exists(LegacyAppearancePath))
             {
                 if (int.TryParse(File.ReadAllText(LegacyAppearancePath).Trim(), out int legacyTheme) && legacyTheme is >= 0 and <= 2)
@@ -1271,6 +1279,23 @@ internal sealed class WindowEngine : IDisposable
         {
             _status("Les paramètres enregistrés n’ont pas pu être chargés. Les réglages par défaut sont actifs.");
         }
+    }
+
+    private static void MigrateLegacySettings()
+    {
+        // Copie les anciens fichiers sans supprimer la source : une migration interrompue
+        // ou un retour arrière ne doit jamais faire perdre les préférences existantes.
+        bool hasLegacySettings = File.Exists(LegacySettingsPath);
+        bool hasLegacyAppearance = File.Exists(LegacyAppearanceSourcePath);
+        if (!hasLegacySettings && !hasLegacyAppearance) return;
+
+        Directory.CreateDirectory(AppDataDir);
+
+        if (hasLegacySettings && !File.Exists(SettingsPath))
+            File.Copy(LegacySettingsPath, SettingsPath, overwrite: false);
+
+        if (hasLegacyAppearance && !File.Exists(LegacyAppearancePath))
+            File.Copy(LegacyAppearanceSourcePath, LegacyAppearancePath, overwrite: false);
     }
 
     private bool SaveSettingsLocked()

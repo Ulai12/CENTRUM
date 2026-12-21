@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Désinstallation CENTRUM</title>
+  <rect x="42" y="42" width="172" height="172" rx="36" fill="#64748B" opacity=".12"/>
+  <path d="M128 66v94m-34-34 34 34 34-34" fill="none" stroke="#64748B" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M72 190h112" fill="none" stroke="#64748B" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="190" cy="66" r="28" fill="#EF4444"/>
+  <path d="m180 56 20 20m0-20-20 20" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+</svg>

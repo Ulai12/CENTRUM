@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="240" viewBox="0 0 920 240" role="img" aria-labelledby="title desc">
+  <title id="title">CENTRUM</title>
+  <desc id="desc">Signature de marque CENTRUM avec symbole géométrique bleu.</desc>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79B8FF"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24 24)">
+    <rect width="192" height="192" rx="48" fill="#111827"/>
+    <path d="M96 34 158 70v72l-62 36-62-36V70z" fill="none" stroke="url(#brand)" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M96 70v100M62 88l68 40M130 88l-68 40" fill="none" stroke="#EAF3FF" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="96" cy="106" r="12" fill="#79B8FF"/>
+  </g>
+  <text x="252" y="151" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="10">CENTRUM</text>
+</svg>
