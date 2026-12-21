@@ -9,8 +9,7 @@
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-          <AcrylicBrush x:Key="TitleBarMaterialBrush" BackgroundSource="Backdrop" TintColor="#FFF6F8FB" TintOpacity="0.82" FallbackColor="#FFF6F8FB" />
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#FFF6F8FB" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D9F6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF0F6CBD" />
@@ -32,7 +31,6 @@
           <SolidColorBrush x:Key="DividerBrush" Color="#FFDDE3EA" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-          <AcrylicBrush x:Key="TitleBarMaterialBrush" BackgroundSource="Backdrop" TintColor="#FFF6F8FB" TintOpacity="0.82" FallbackColor="#FFF6F8FB" />
           <SolidColorBrush x:Key="PageBackgroundBrush" Color="#FFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
@@ -55,8 +53,7 @@
           <SolidColorBrush x:Key="DividerBrush" Color="#FFDDE3EA" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <AcrylicBrush x:Key="TitleBarMaterialBrush" BackgroundSource="Backdrop" TintColor="#FF171D27" TintOpacity="0.82" FallbackColor="#FF171D27" />
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#FF12161D" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D912161D" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FFF3F5F8" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFADB7C4" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF75B7F8" />
