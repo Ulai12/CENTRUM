@@ -225,12 +225,16 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            SystemBackdrop = index switch
-            {
-                1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
-                2 => new DesktopAcrylicBackdrop(),
-                _ => new MicaBackdrop { Kind = MicaKind.Base }
-            };
+            // Dynamic Glass uses the native Windows Desktop Acrylic system backdrop.
+            // Otherwise, restore the material explicitly selected by the user.
+            SystemBackdrop = _engine.DynamicGlassEnabled
+                ? new DesktopAcrylicBackdrop()
+                : index switch
+                {
+                    1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+                    2 => new DesktopAcrylicBackdrop(),
+                    _ => new MicaBackdrop { Kind = MicaKind.Base }
+                };
             return true;
         }
         catch (Exception exception)
@@ -242,21 +246,11 @@ public sealed partial class MainWindow : Window
 
     private void ApplyDynamicGlass(bool enabled)
     {
-        if (!enabled)
-        {
-            PageHost.Background = null;
-            return;
-        }
-
-        bool dark = Root.ActualTheme == ElementTheme.Dark;
-        PageHost.Background = new AcrylicBrush
-        {
-            BackgroundSource = AcrylicBackgroundSource.HostBackdrop,
-            TintColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252),
-            TintOpacity = 0.38,
-            TintLuminosityOpacity = 0.52,
-            FallbackColor = dark ? Color.FromArgb(255, 20, 18, 30) : Color.FromArgb(255, 245, 247, 252)
-        };
+        // WinUI 3 AcrylicBrush does not expose a HostBackdrop source.
+        // Use the supported DesktopAcrylicBackdrop API on the Window itself.
+        // This keeps the effect native and avoids painting an opaque panel over it.
+        PageHost.Background = null;
+        ApplyBackdrop(_engine.BackdropIndex);
     }
 
     private void DynamicGlassToggle_Toggled(object sender, RoutedEventArgs e)
