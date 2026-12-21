@@ -30,7 +30,7 @@ CENTRUM est une application Windows native qui centre, redimensionne et position
 ## 3. État vérifié du dépôt au 21/12/2026
 
 - Branche par défaut : `main`.
-- Dernier commit observé : `a0f1975392aa337fa3e0eb80131cf8d0a1a6fdcf` — « Animate CENTRUM window placement and resizing ».
+- Dernier commit observé avant le lot de résilience : `623207d4b22032dd6d733bbd7025221babd6ca97` — « docs: record serialized window operation queue ». Le HEAD courant doit toujours être revérifié avant une intervention.
 - Version projet dans `Centrum.csproj` : `1.0.10`.
 - Badge de version visible dans l'interface : `0.010`.
 - Le README indique la convention de versions publiques `0.001`, `0.002`, etc., mappées vers des versions de package SemVer croissantes (`1.0.1`, `1.0.2`, etc.).
@@ -49,7 +49,7 @@ Erreur principale :
 
 Correction déjà présente sur le HEAD actuel :
 - Le commit `a0f1975392aa337fa3e0eb80131cf8d0a1a6fdcf` ajoute `WindowMotionEnabled` dans `WindowEngine`, sa lecture/écriture dans les préférences, et le comportement de déplacement animé.
-- Le workflow GitHub Actions suivant, run **#38** (ID `50698345508`), est terminé avec la conclusion **success**.
+- Le workflow GitHub Actions run **#43** (ID `50699191582`), associé au commit `623207d4b22032dd6d733bbd7025221babd6ca97`, est terminé avec la conclusion **success**.
 - Les étapes « Compiler et publier pour validation », « Vérifier la ressource PRI de CENTRUM » et « Conserver le build de validation » sont toutes marquées **success**.
 - La ressource `Centrum.pri` a donc passé la vérification CI de ce run.
 
@@ -160,3 +160,15 @@ Pour chaque intervention importante, ajouter :
 
 ---
 Fin de la mémoire de référence CENTRUM.
+
+
+## 13. Validation du lot de sérialisation et durcissement des erreurs — 21/12/2026
+
+- HEAD contrôlé avant cette intervention : `623207d4b22032dd6d733bbd7025221babd6ca97` sur `main`.
+- Build GitHub Actions du HEAD précédent : run **#43**, ID `50699191582`, état `completed`, conclusion `success` : https://github.com/Ulai12/CENTRUM/actions/runs/50699191582.
+- Vérification du code : le déplacement animé est exécuté hors thread UI ; les opérations sont sérialisées par `SemaphoreSlim`. Le moteur vérifie encore la validité du HWND pendant l'animation et avant le placement final.
+- Amélioration appliquée ensuite dans `MainWindow.xaml.cs` : ajout de gestion explicite des exceptions dans `QueueWindowOperation` et `CenterAllWindowsAsync`. Les erreurs sont envoyées à `Debug.WriteLine`, l'utilisateur reçoit un statut compréhensible et le sémaphore est libéré dans `finally`.
+- Commit : `381d659630f1148f53a1f6578d9ef237e6101acd` — « fix: handle window positioning operation failures ».
+- Statut CI du nouveau commit : à vérifier ; ne pas confondre avec le run #43 qui valide le commit précédent.
+- Tests non réalisés dans cet environnement : lancement réel sur Windows, fermeture de la fenêtre cible pendant l'animation, multi-écrans/DPI mixtes, déconnexion d'écran, mesures CPU/mémoire et test complet de l'installateur.
+- Prochaine étape : vérifier le build de ce commit, puis préparer une checklist de validation manuelle sur le ThinkPad ; ne pas publier une release sans contrôle des artefacts et de l'installation.
