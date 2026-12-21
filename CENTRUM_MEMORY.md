@@ -212,3 +212,11 @@ Fin de la mémoire de référence CENTRUM.
 - Cette protection complète le garde-fou de file d'attente du commit `b736b5d23e9bb640a619880aaab0ad1afc19882b`.
 - Limite : une instruction Win32 déjà engagée au moment exact de la fermeture ne peut pas être annulée rétroactivement. Les tests de fermeture réelle sur Windows restent à effectuer.
 - Build GitHub Actions du commit : à contrôler avant de considérer ce correctif comme validé.
+
+## 17. Correction de compilation — 21/12/2026
+
+- Le Build #52 (run `50700930495`) a échoué pendant la compilation C# avec deux erreurs `CS0120` dans `WindowEngine.cs`.
+- Cause : `MoveToMonitorCenter` était encore déclarée `static`, alors que le correctif d'arrêt lui faisait consulter `_disposed` et appeler la méthode d'instance `SetWindowPosAnimated`.
+- Correction poussée : commit `e7756a4d9be5989fb8bf9baeff1dcfe09fc45b83` — `fix: align monitor positioning with engine shutdown state`. `MoveToMonitorCenter` est maintenant une méthode d'instance, cohérente avec l'état de vie de `WindowEngine`.
+- L'erreur XAML `WMC9999` a été signalée après les erreurs C# et peut être une conséquence de la compilation interrompue ; elle doit être réévaluée après le prochain build.
+- Validation CI du commit correctif : en attente.
