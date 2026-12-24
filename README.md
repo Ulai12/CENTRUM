@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>Take control of your desktop layout.</strong><br>
-  A native Windows utility for precise window positioning, sizing, and repeatable workspace layouts.
+  <strong>A more intentional Windows workspace.</strong><br>
+  A native desktop utility for positioning, sizing, and organizing application windows.
 </p>
 
 <p align="center">
@@ -14,80 +14,82 @@
   <img alt=".NET" src="https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet">
   <img alt="UI" src="https://img.shields.io/badge/UI-WinUI%203-0078D4">
   <img alt="Architecture" src="https://img.shields.io/badge/Architecture-x64-6B7280">
-  <img alt="License" src="https://img.shields.io/badge/License-Not%20specified-lightgrey">
 </p>
 
-**CENTRUM** is a Windows desktop application designed to make window management more deliberate and consistent. Center a compatible window, apply a preferred size, define application-specific behavior, and keep your workspace organized across displays.
+CENTRUM helps keep a Windows desktop consistent. Center compatible windows, apply custom dimensions, define per-application rules, and manage windows across displays from one focused interface.
 
-> The project is under active development. Features and installer behavior may evolve between releases.
+> **Development status:** CENTRUM is actively developed. Check the release notes and known limitations before installing a new version.
 
----
+## Features
 
-## ✨ What CENTRUM does
+- **Window positioning** — center the active or selected window on the intended display.
+- **Custom dimensions** — apply width and height values and use built-in sizing presets.
+- **Application rules** — configure automatic behavior for individual applications.
+- **Automatic mode** — enable or pause supported positioning rules at any time.
+- **Multi-monitor support** — choose the target display and move compatible windows between monitors.
+- **Per-window actions** — manage detected windows individually, including minimize and restore actions where supported.
+- **Motion preferences** — control CENTRUM's interface animations and window movement behavior.
+- **Keyboard shortcuts** — invoke supported actions with configurable global shortcuts.
+- **Appearance** — choose Dark, Light, or system theme and select Mica, Mica Alt, or Acrylic.
+- **Notification-area integration** — keep CENTRUM available from the Windows system tray.
+- **Update center** — check the official GitHub Releases feed for published updates.
+- **Settings backup** — export application preferences to a ZIP archive.
 
-- **Precise positioning** — center compatible application windows on the selected display.
-- **Custom sizing** — use tailored dimensions and reusable size profiles instead of relying only on default window sizes.
-- **Application rules** — configure behavior for individual applications.
-- **Automatic mode** — optionally apply positioning behavior automatically; it is initially paused so you stay in control.
-- **Multi-monitor support** — choose how CENTRUM targets displays and manage windows across connected screens.
-- **Motion options** — enable or disable window movement animations according to your preference.
-- **Global shortcuts** — trigger supported actions with configurable keyboard shortcuts.
-- **System-aware appearance** — choose Mica, Mica Alt, or Acrylic for the CENTRUM window.
-- **Tray integration** — keep CENTRUM available from the Windows notification area when its main window is closed.
-- **Update checks** — check public GitHub Releases for newer versions.
+Window operations depend on the target application's permissions and implementation. Protected, elevated, modal, system, or otherwise incompatible windows may not support every action. Window movement animations use Windows-native behavior where the operating system owns the transition; CENTRUM does not promise a custom macOS-style Genie animation.
 
-Availability of individual behaviors depends on the target application's window and the Windows environment. Some protected, system, modal, or otherwise incompatible windows cannot be controlled.
+## Compatibility
 
-## 🪟 Designed for Windows
-
-CENTRUM is built with **C#**, **.NET 11**, and **WinUI 3**. It uses native Windows APIs where needed to inspect and manage desktop windows.
-
-The design direction is intentionally native: a clear Windows-style navigation model, restrained visual effects, keyboard accessibility, and motion that can respect reduced-animation preferences.
-
-## 📦 Download and install
-
-Get the latest stable release from the **[GitHub Releases page](https://github.com/Ulai12/CENTRUM/releases)**.
-
-Depending on the release, downloads may include:
-
-| Package | Intended use |
+| Requirement | Support |
 | --- | --- |
-| **Setup executable** | Quick per-user installation. |
-| **Windows Installer (.msi)** | Installer flow with available installation-scope options. |
-| **Portable archive** | Run the packaged application without using the standard installer. |
+| Operating system | Windows 10 version 2004 (build 19041) or later, and Windows 11 |
+| Architecture | x64 |
+| Framework | .NET 11 |
+| UI framework | WinUI 3 / Windows App SDK |
+| Display setup | Single and multiple monitors; behavior can vary with DPI scaling |
 
-Always download packages from the official CENTRUM GitHub Releases page. Close CENTRUM before replacing or uninstalling an installation.
+The published application is packaged as a self-contained Windows x64 application. The .NET 11 SDK and a compatible Windows App SDK / Windows SDK toolchain are needed only when building from source.
+
+## Download and installation
+
+Download published builds from the **[official GitHub Releases page](https://github.com/Ulai12/CENTRUM/releases)**.
+
+Release assets may include:
+
+| Package | Purpose |
+| --- | --- |
+| **Setup executable** | Streamlined installation using the Velopack setup flow. |
+| **Windows Installer (.msi)** | Windows Installer experience with the installation scope options provided by the package. |
+
+Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
 
 ### Updating
 
-CENTRUM checks the public release feed for updates. When an update is available, the update center displays the installed and target versions and the download progress. Applying an update requires confirmation and a restart.
+Installed builds can check the public GitHub Releases feed. When a supported update is found, the update center presents the available version and asks for confirmation before applying it and restarting the application.
 
-The in-app update experience is intended for supported installed packages. Development and portable runs may not support in-app installation.
+Development builds and manually unpacked files are not guaranteed to support in-app updates. Do not rename release packages or reuse an existing version tag.
 
-## ⚙️ Preferences and backups
+## Preferences, migration, and backups
 
-User preferences and application data are stored separately from the installed application files in the Windows user profile:
+CENTRUM stores user preferences separately from the application installation under:
 
 `%APPDATA%\\Centrum`
 
-This separation is intended to preserve settings when the application is updated or uninstalled. When an older installation has preferences in the legacy `%LOCALAPPDATA%\\Centrum` location, CENTRUM attempts a non-destructive first-run migration.
+When preferences exist in the legacy `%LOCALAPPDATA%\\Centrum` location, the application can migrate them on first launch if the new destination does not already exist. The migration is non-destructive: the original files are not deleted.
 
-Use the **Backup** action in the application to export the settings directory to a ZIP archive in your Documents folder. Keep the archive somewhere safe if you plan to move your configuration to another Windows installation.
+Use **Settings → Updates & About → Backup** to export the preferences directory to a ZIP archive in the Documents folder. Keep a copy before reinstalling Windows or moving to another device.
 
-Uninstalling the application does not automatically remove the separately stored preferences. You can remove the `%APPDATA%\\Centrum` folder manually after CENTRUM has been closed if you no longer need that data.
+A standard application uninstall does not automatically delete the separate preferences folder. If you no longer need those settings, close CENTRUM and remove `%APPDATA%\\Centrum` manually.
 
-## 🧑‍💻 Build from source
+## Build from source
 
-### Requirements
+### Prerequisites
 
-- Windows 10 (version 2004 / build 19041) or Windows 11.
+- Windows 10 (build 19041) or Windows 11.
 - .NET 11 SDK.
-- Visual Studio 2022 or newer with the Windows App SDK / WinUI workload.
-- Windows SDK compatible with the target framework.
+- Visual Studio 2022 or newer with the WinUI / Windows App SDK workload.
+- A compatible Windows SDK.
 
-### Build
-
-Clone the repository and build the x64 configuration:
+### Clone and build
 
 ```powershell
 git clone https://github.com/Ulai12/CENTRUM.git
@@ -96,75 +98,68 @@ dotnet restore Centrum.csproj
 dotnet build Centrum.csproj -c Debug -p:Platform=x64
 ```
 
-Publish a self-contained x64 build:
+### Publish a self-contained build
 
 ```powershell
 dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true
 ```
 
-The project targets **.NET 11**. It is not intended to be downgraded to .NET 8.
+The project targets **.NET 11** and x64. .NET 8 is not a supported project target.
 
-## 🚀 Release process
+## Versioning and release process
 
-The repository includes a GitHub Actions workflow at `.github/workflows/release.yml`.
+Public version numbers use the `0.NNN` format and map to package versions `1.0.N`:
 
-To publish a numbered public release, run the workflow manually and provide a version in the format `0.001`, `0.002`, …, `0.014`. The workflow maps that public version to the package version `1.0.N` and creates the corresponding tag `v1.0.N`.
-
-For example:
-
-| Public release | Package version | Git tag |
+| Public version | Package version | Tag |
 | --- | --- | --- |
-| `0.011` | `1.0.11` | `v1.0.11` |
 | `0.012` | `1.0.12` | `v1.0.12` |
 | `0.013` | `1.0.13` | `v1.0.13` |
-| `0.014` | `1.0.14` | `v1.0.14` |
+| **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
 
-The workflow builds the Windows application, packages the available installer formats, and publishes the generated assets to GitHub Releases. Do not reuse an existing release tag for a new version.
+The GitHub Actions release workflow builds the Windows x64 application, creates the configured Velopack installer packages, and attaches the generated assets to a GitHub Release. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
 
-## 🧭 Project structure
+A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
 
-| Path | Purpose |
+## Project structure
+
+| Path | Responsibility |
 | --- | --- |
-| `App.xaml`, `App.xaml.cs` | Application startup and resources. |
-| `MainWindow.xaml`, `MainWindow.xaml.cs` | Main WinUI 3 experience. |
-| `WindowEngine.cs` | Window management, positioning, and preferences. |
-| `MotionSystem.cs` | Window motion behavior. |
+| `App.xaml`, `App.xaml.cs` | Application startup and shared resources. |
+| `MainWindow.xaml`, `MainWindow.xaml.cs` | Main WinUI 3 interface and navigation. |
+| `WindowEngine.cs` | Window discovery, positioning, and preferences. |
+| `MotionSystem.cs` | Interface motion behavior. |
 | `UpdateCenterDialog.xaml` | Update-center interface. |
-| `Assets/` | Application identity, installer visuals, and brand resources. |
-| `docs/` | Technical documentation. |
-| `CENTRUM_MEMORY.md` | Project continuity notes for maintainers and future development. |
+| `Assets/` | Application icon, installer artwork, and brand resources. |
+| `CENTRUM_MEMORY.md` | Technical decisions, project constraints, and handover notes. |
 | `.github/workflows/` | Build validation and release automation. |
 
-## 🛣️ Development principles
-
-CENTRUM prioritizes:
+## Development principles
 
 1. **Reliability** — predictable window behavior and safe preference handling.
-2. **Native integration** — Windows conventions and APIs over unnecessary abstractions.
-3. **User control** — optional automation, clear states, and explicit confirmation for disruptive actions.
-4. **Performance** — lightweight behavior and careful resource usage.
-5. **Accessibility** — keyboard support, readable hierarchy, and respect for system motion settings.
-6. **Maintainability** — focused changes, documented decisions, and build validation.
+2. **Native integration** — Windows APIs and familiar Windows interaction patterns.
+3. **User control** — optional automation and explicit confirmation for disruptive actions.
+4. **Accessibility** — readable layouts, keyboard support, high-contrast compatibility, and reduced-motion respect.
+5. **Performance** — avoid blocking the UI thread and unnecessary background work.
+6. **Maintainability** — focused changes, documented decisions, and repeatable validation.
 
-## 🤝 Contributing
+## Reporting an issue
 
-Bug reports and focused improvement proposals are welcome through [GitHub Issues](https://github.com/Ulai12/CENTRUM/issues).
+Open a [GitHub Issue](https://github.com/Ulai12/CENTRUM/issues) and include:
 
-When reporting a problem, include:
-- Windows version and system architecture.
-- CENTRUM version.
-- Steps to reproduce the behavior.
-- Expected result and actual result.
-- Relevant screenshots or logs, with personal information removed.
+- CENTRUM version and Windows build.
+- Display resolution and scaling percentage, when relevant.
+- A short sequence of steps to reproduce the issue.
+- Expected behavior and actual behavior.
+- A screenshot or relevant log excerpt, with personal information removed.
 
-Please avoid including access tokens, private files, or other sensitive information in public issues.
+Never publish passwords, access tokens, private files, or other sensitive information in an issue.
 
-## 📄 License
+## License
 
-No license has currently been specified in this repository. Unless a license is added, the source code is published for viewing but is not automatically granted the standard permissions associated with open-source licenses.
+No open-source license has been specified in this repository. Until a license is added, viewing the source does not grant the usual rights to reuse, modify, or redistribute it.
 
 ---
 
 <p align="center">
-  <strong>CENTRUM</strong> · A more intentional Windows workspace.
+  <strong>CENTRUM</strong> · Take control of your desktop layout.
 </p>
