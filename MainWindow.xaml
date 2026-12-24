@@ -694,12 +694,7 @@
 
                   <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
 
-                  <Grid x:Name="AboutLayout" ColumnSpacing="18">
-                    <Grid.RowDefinitions>
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                  <Grid ColumnSpacing="18">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
@@ -891,7 +886,12 @@
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="12">
                   <TextBlock Text="MISES À JOUR &amp; À PROPOS" Style="{StaticResource SectionLabelStyle}" />
-                  <Grid ColumnSpacing="18">
+                  <Grid x:Name="AboutLayout" ColumnSpacing="18">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
