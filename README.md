@@ -108,7 +108,7 @@ The project targets **.NET 11**. It is not intended to be downgraded to .NET 8.
 
 The repository includes a GitHub Actions workflow at `.github/workflows/release.yml`.
 
-To publish a numbered public release, run the workflow manually and provide a version in the format `0.001`, `0.002`, …, `0.012`. The workflow maps that public version to the package version `1.0.N` and creates the corresponding tag `v1.0.N`.
+To publish a numbered public release, run the workflow manually and provide a version in the format `0.001`, `0.002`, …, `0.014`. The workflow maps that public version to the package version `1.0.N` and creates the corresponding tag `v1.0.N`.
 
 For example:
 
@@ -116,6 +116,8 @@ For example:
 | --- | --- | --- |
 | `0.011` | `1.0.11` | `v1.0.11` |
 | `0.012` | `1.0.12` | `v1.0.12` |
+| `0.013` | `1.0.13` | `v1.0.13` |
+| `0.014` | `1.0.14` | `v1.0.14` |
 
 The workflow builds the Windows application, packages the available installer formats, and publishes the generated assets to GitHub Releases. Do not reuse an existing release tag for a new version.
 
