@@ -57,6 +57,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Root.Loaded += (_, _) => AttachButtonMotion(Root);
+        AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
@@ -336,6 +337,28 @@ public sealed partial class MainWindow : Window
             return brush;
         }
         return (Brush)Application.Current.Resources[key];
+    }
+
+    private void InitializeNavigationShell()
+    {
+        // Attendre le chargement du modèle visuel WinUI avant de fixer l’état initial du volet.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (Root.ActualWidth <= 0) return;
+
+            bool compactNavigation = Root.ActualWidth < 900;
+            _compactNavigation = compactNavigation;
+            AppNavigation.PaneDisplayMode = compactNavigation
+                ? NavigationViewPaneDisplayMode.LeftCompact
+                : NavigationViewPaneDisplayMode.Left;
+            AppNavigation.IsPaneOpen = !compactNavigation;
+            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
+
+            // Forcer une première mesure après l’initialisation, sans attendre une interaction utilisateur.
+            AppNavigation.InvalidateMeasure();
+            AppNavigation.InvalidateArrange();
+            AppNavigation.UpdateLayout();
+        });
     }
 
     private void UpdateResponsiveLayout(double windowWidth)
