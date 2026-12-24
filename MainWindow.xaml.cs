@@ -394,9 +394,15 @@ public sealed partial class MainWindow : Window
         CenterAllHeading.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowHeaderActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowHeaderActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in SelectedWindowHeaderActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         ConfigureGridChild(SelectedWindowHeaderActions, compactLayout);
         CustomSizeActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         CustomSizeActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CustomSizeActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         ConfigureGridChild(CustomHeightColumn, compactLayout);
         ConfigureSettingControl(ThemeSelector, stackSettingsControls);
         ConfigureSettingControl(BackdropSelector, stackSettingsControls);
@@ -413,6 +419,9 @@ public sealed partial class MainWindow : Window
 
         AboutActionsLayout.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         AboutActionsLayout.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in AboutActionsLayout.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(AboutActionsLayout, stackSettingsControls ? 1 : 0);
         Grid.SetColumn(AboutActionsLayout, stackSettingsControls ? 0 : 1);
         Grid.SetColumnSpan(AboutActionsLayout, stackSettingsControls ? 2 : 1);
@@ -427,8 +436,15 @@ public sealed partial class MainWindow : Window
 
         CenterQuickActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         CenterQuickActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CenterQuickActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+
         CenterAllActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         CenterAllActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CenterAllActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(CenterAllActions, centerAllActionsStacked ? 1 : 0);
         Grid.SetColumn(CenterAllActions, centerAllActionsStacked ? 1 : 2);
         Grid.SetColumnSpan(CenterAllActions, centerAllActionsStacked ? 2 : 1);
@@ -449,12 +465,15 @@ public sealed partial class MainWindow : Window
             : GridLength.Auto;
         AutoPolicyLayout.ColumnSpacing = compactLayout ? 0 : 18;
         AutoPolicySelector.MinWidth = compactLayout ? 0 : 280;
+        AutoPolicySelector.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(AutoPolicySelector, compactLayout ? 1 : 0);
         Grid.SetColumn(AutoPolicySelector, compactLayout ? 0 : 1);
         Grid.SetColumnSpan(AutoPolicySelector, compactLayout ? 2 : 1);
 
         ManualRuleLayout.ColumnSpacing = compactLayout ? 8 : 10;
-        ManualRuleBehavior.MinWidth = compactLayout ? 155 : 175;
+        ManualRuleBehavior.MinWidth = compactLayout ? 0 : 175;
+        ManualRuleBehavior.HorizontalAlignment = HorizontalAlignment.Stretch;
+        AddManualRuleBtn.MinWidth = compactLayout ? 0 : 96;
         Grid.SetRow(ManualProcessBox, 0);
         Grid.SetColumn(ManualProcessBox, 0);
         Grid.SetColumnSpan(ManualProcessBox, compactLayout ? 3 : 1);
@@ -539,7 +558,12 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(control, stacked ? 1 : 0);
         Grid.SetColumn(control, stacked ? 0 : 1);
         Grid.SetColumnSpan(control, stacked ? 2 : 1);
-        control.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        if (control is ComboBox comboBox)
+            comboBox.MinWidth = stacked ? 0 : comboBox.Name == "MonitorModeSelector" ? 220 : 170;
+
+        control.HorizontalAlignment = stacked
+            ? control is ComboBox ? HorizontalAlignment.Stretch : HorizontalAlignment.Left
+            : HorizontalAlignment.Right;
     }
 
     private static void ConfigureHotkeyRow(Grid row, StackPanel description, bool stacked)
