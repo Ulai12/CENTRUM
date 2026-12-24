@@ -59,6 +59,7 @@ Release assets may include:
 | --- | --- |
 | **Setup executable** | Streamlined installation using the Velopack setup flow. |
 | **Windows Installer (.msi)** | Windows Installer experience with the installation scope options provided by the package. |
+| **Portable archive (.zip)** | Run the packaged application without the standard installation flow; in-app updating is not guaranteed. |
 
 Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
 
