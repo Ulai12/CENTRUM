@@ -504,6 +504,9 @@ public sealed partial class MainWindow : Window
             {
                 // Rendre à Windows le contrôle des couleurs système en mode de contraste élevé.
                 titleBar.ResetToDefault();
+                titleBar.ExtendsContentIntoTitleBar = true;
+                titleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+                titleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
                 return;
             }
 
