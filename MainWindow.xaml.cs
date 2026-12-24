@@ -538,7 +538,22 @@ public sealed partial class MainWindow : Window
 
     private void TitleBar_PaneToggleRequested(TitleBar sender, object args)
     {
-        AppNavigation.IsPaneOpen = !AppNavigation.IsPaneOpen;
+        // Sur une fenêtre étroite, le volet compact s'ouvre en superposition.
+        if (Root.ActualWidth < 900)
+        {
+            AppNavigation.IsPaneOpen = !AppNavigation.IsPaneOpen;
+            return;
+        }
+
+        // Sur une fenêtre large, alterner entre le volet complet et le rail d'icônes.
+        bool collapseToIconRail =
+            AppNavigation.PaneDisplayMode != NavigationViewPaneDisplayMode.LeftCompact
+            || AppNavigation.IsPaneOpen;
+
+        AppNavigation.PaneDisplayMode = collapseToIconRail
+            ? NavigationViewPaneDisplayMode.LeftCompact
+            : NavigationViewPaneDisplayMode.Left;
+        AppNavigation.IsPaneOpen = !collapseToIconRail;
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
