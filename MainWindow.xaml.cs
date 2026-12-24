@@ -352,8 +352,6 @@ public sealed partial class MainWindow : Window
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
             AppNavigation.IsPaneOpen = !compactNavigation;
-            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
-
             // Forcer une première mesure après l’initialisation, sans attendre une interaction utilisateur.
             AppNavigation.InvalidateMeasure();
             AppNavigation.InvalidateArrange();
@@ -371,8 +369,6 @@ public sealed partial class MainWindow : Window
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
             AppNavigation.IsPaneOpen = !compactNavigation;
-            // La barre de titre commence exactement après le volet, même en mode compact.
-            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
         }
 
         bool compactLayout = windowWidth < 680;
@@ -506,6 +502,7 @@ public sealed partial class MainWindow : Window
                 : Windows.UI.Color.FromArgb(255, 210, 218, 230);
 
             titleBar.ExtendsContentIntoTitleBar = true;
+            titleBar.PreferredTheme = dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
             titleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             titleBar.BackgroundColor = transparent;
             titleBar.InactiveBackgroundColor = transparent;
@@ -537,6 +534,11 @@ public sealed partial class MainWindow : Window
 
             AttachButtonMotion(child);
         }
+    }
+
+    private void TitleBar_PaneToggleRequested(TitleBar sender, object args)
+    {
+        AppNavigation.IsPaneOpen = !AppNavigation.IsPaneOpen;
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
