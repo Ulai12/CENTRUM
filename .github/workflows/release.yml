@@ -70,5 +70,5 @@ jobs:
         with:
           name: Centrum ${{ env.DISPLAY_VERSION }}
           tag_name: v${{ env.PACKAGE_VERSION }}
-          target_commitish: main
+          target_commitish: FRONTEND-iA
           files: Releases/*

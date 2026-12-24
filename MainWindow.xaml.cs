@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Windows.UI;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.System;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -34,6 +35,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
+    private readonly ThemeSettings _themeSettings;
     private volatile bool _isClosing;
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
@@ -57,10 +59,13 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Root.Loaded += (_, _) => AttachButtonMotion(Root);
+        AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
         _hwnd = WindowNative.GetWindowHandle(this);
+        _themeSettings = ThemeSettings.CreateForWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
+        _themeSettings.Changed += ThemeSettings_Changed;
         _engine = new WindowEngine(_hwnd, SetStatus);
 
         InitializeWindowSize();
@@ -145,6 +150,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _isClosing = true;
+            _themeSettings.Changed -= ThemeSettings_Changed;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
             _trayHideTimer.Stop();
@@ -229,6 +235,11 @@ public sealed partial class MainWindow : Window
         StartMinimizedToggle.IsOn = _engine.StartMinimizedToTray;
         MinimizeToTrayToggle.IsOn = _engine.MinimizeToTrayOnClose;
         StartWithWindowsToggle.IsOn = IsStartupEnabled();
+    }
+
+    private void ThemeSettings_Changed(ThemeSettings sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(OnActualThemeChanged);
     }
 
     private void OnActualThemeChanged()
@@ -327,7 +338,9 @@ public sealed partial class MainWindow : Window
 
     private Brush ResolveThemeBrush(string key)
     {
-        string themeKey = Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
+        string themeKey = _themeSettings.HighContrast
+            ? "HighContrast"
+            : Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
         if (Application.Current.Resources.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) &&
             dictObj is ResourceDictionary dict &&
             dict.TryGetValue(key, out object? brushObj) &&
@@ -336,6 +349,26 @@ public sealed partial class MainWindow : Window
             return brush;
         }
         return (Brush)Application.Current.Resources[key];
+    }
+
+    private void InitializeNavigationShell()
+    {
+        // Attendre le chargement du modèle visuel WinUI avant de fixer l’état initial du volet.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (Root.ActualWidth <= 0) return;
+
+            bool compactNavigation = Root.ActualWidth < 900;
+            _compactNavigation = compactNavigation;
+            AppNavigation.PaneDisplayMode = compactNavigation
+                ? NavigationViewPaneDisplayMode.LeftCompact
+                : NavigationViewPaneDisplayMode.Left;
+            AppNavigation.IsPaneOpen = !compactNavigation;
+            // Forcer une première mesure après l’initialisation, sans attendre une interaction utilisateur.
+            AppNavigation.InvalidateMeasure();
+            AppNavigation.InvalidateArrange();
+            AppNavigation.UpdateLayout();
+        });
     }
 
     private void UpdateResponsiveLayout(double windowWidth)
@@ -348,14 +381,51 @@ public sealed partial class MainWindow : Window
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
             AppNavigation.IsPaneOpen = !compactNavigation;
-            // La barre de titre commence exactement après le volet, même en mode compact.
-            AppTitleBar.Margin = new Thickness(compactNavigation ? 48 : 240, 0, 0, 0);
         }
 
-        bool compactLayout = windowWidth < 680;
-        bool compactActions = windowWidth < 460;
-        bool centerAllActionsStacked = windowWidth < 800;
-        bool twoQuickCols = windowWidth >= 900;
+        // Adapter la structure à la largeur réellement disponible après la navigation.
+        bool compactLayout = windowWidth < 760;
+        bool compactActions = windowWidth < 520;
+        bool centerAllActionsStacked = windowWidth < 860;
+        bool twoQuickCols = windowWidth >= 920;
+        bool stackSettingsControls = windowWidth < 760;
+
+        ConfigureGridChild(HeroAutoBadge, compactLayout);
+        CenterAllHeading.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        SelectedWindowHeaderActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        SelectedWindowHeaderActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in SelectedWindowHeaderActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        ConfigureGridChild(SelectedWindowHeaderActions, compactLayout);
+        CustomSizeActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        CustomSizeActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CustomSizeActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        ConfigureGridChild(CustomHeightColumn, compactLayout);
+        ConfigureSettingControl(ThemeSelector, stackSettingsControls);
+        ConfigureSettingControl(BackdropSelector, stackSettingsControls);
+        ConfigureSettingControl(MotionEnabledToggle, stackSettingsControls);
+        ConfigureSettingControl(WindowMotionToggle, stackSettingsControls);
+        ConfigureSettingControl(MonitorModeSelector, stackSettingsControls);
+        ConfigureSettingControl(SkipFullscreenToggle, stackSettingsControls);
+        ConfigureSettingControl(RestoreMaximizedToggle, stackSettingsControls);
+        ConfigureSettingControl(StartWithWindowsToggle, stackSettingsControls);
+        ConfigureSettingControl(StartMinimizedToggle, stackSettingsControls);
+        ConfigureSettingControl(CenterMainOnLaunchToggle, stackSettingsControls);
+        ConfigureSettingControl(AutoOnLaunchToggle, stackSettingsControls);
+        ConfigureSettingControl(MinimizeToTrayToggle, stackSettingsControls);
+
+        AboutActionsLayout.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        AboutActionsLayout.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in AboutActionsLayout.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        Grid.SetRow(AboutActionsLayout, stackSettingsControls ? 1 : 0);
+        Grid.SetColumn(AboutActionsLayout, stackSettingsControls ? 0 : 1);
+        Grid.SetColumnSpan(AboutActionsLayout, stackSettingsControls ? 2 : 1);
+        Grid.SetRow(AboutStorageNote, stackSettingsControls ? 2 : 1);
         QuickActionsGrid.ColumnDefinitions[1].Width = twoQuickCols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         QuickActionsGrid.ColumnSpacing = twoQuickCols ? 14 : 0;
         Grid.SetColumn(AutoCard, twoQuickCols ? 1 : 0);
@@ -366,8 +436,15 @@ public sealed partial class MainWindow : Window
 
         CenterQuickActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         CenterQuickActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CenterQuickActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+
         CenterAllActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
         CenterAllActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        foreach (var child in CenterAllActions.Children)
+            if (child is FrameworkElement element)
+                element.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(CenterAllActions, centerAllActionsStacked ? 1 : 0);
         Grid.SetColumn(CenterAllActions, centerAllActionsStacked ? 1 : 2);
         Grid.SetColumnSpan(CenterAllActions, centerAllActionsStacked ? 2 : 1);
@@ -388,20 +465,24 @@ public sealed partial class MainWindow : Window
             : GridLength.Auto;
         AutoPolicyLayout.ColumnSpacing = compactLayout ? 0 : 18;
         AutoPolicySelector.MinWidth = compactLayout ? 0 : 280;
+        AutoPolicySelector.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         Grid.SetRow(AutoPolicySelector, compactLayout ? 1 : 0);
         Grid.SetColumn(AutoPolicySelector, compactLayout ? 0 : 1);
         Grid.SetColumnSpan(AutoPolicySelector, compactLayout ? 2 : 1);
 
         ManualRuleLayout.ColumnSpacing = compactLayout ? 8 : 10;
-        ManualRuleBehavior.MinWidth = compactLayout ? 155 : 175;
+        ManualRuleBehavior.MinWidth = compactLayout ? 0 : 175;
+        ManualRuleBehavior.HorizontalAlignment = HorizontalAlignment.Stretch;
+        AddManualRuleBtn.MinWidth = compactLayout ? 0 : 96;
         Grid.SetRow(ManualProcessBox, 0);
         Grid.SetColumn(ManualProcessBox, 0);
         Grid.SetColumnSpan(ManualProcessBox, compactLayout ? 3 : 1);
         Grid.SetRow(ManualRuleBehavior, compactLayout ? 1 : 0);
         Grid.SetColumn(ManualRuleBehavior, compactLayout ? 0 : 1);
         Grid.SetRow(AddManualRuleBtn, compactLayout ? 1 : 0);
-        Grid.SetColumn(AddManualRuleBtn, 2);
-        Grid.SetColumnSpan(AddManualRuleBtn, 1);
+        Grid.SetColumn(AddManualRuleBtn, compactLayout ? 1 : 2);
+        Grid.SetColumnSpan(AddManualRuleBtn, compactLayout ? 2 : 1);
+        AddManualRuleBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
         SelectedWindowActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
 
@@ -445,20 +526,80 @@ public sealed partial class MainWindow : Window
         CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
     }
 
+    private static void ConfigureGridChild(FrameworkElement child, bool stacked)
+    {
+        if (VisualTreeHelper.GetParent(child) is not Grid parent)
+            return;
+
+        while (parent.RowDefinitions.Count < 2)
+            parent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        if (parent.ColumnDefinitions.Count < 2)
+            return;
+
+        parent.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        parent.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : GridLength.Auto;
+        Grid.SetRow(child, stacked ? 1 : 0);
+        Grid.SetColumn(child, stacked ? 0 : 1);
+        Grid.SetColumnSpan(child, stacked ? 2 : 1);
+        child.HorizontalAlignment = stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+    }
+
+    private static void ConfigureSettingControl(FrameworkElement control, bool stacked)
+    {
+        if (VisualTreeHelper.GetParent(control) is not Grid row || row.ColumnDefinitions.Count < 2)
+            return;
+
+        while (row.RowDefinitions.Count < 2)
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        row.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        row.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : GridLength.Auto;
+        Grid.SetRow(control, stacked ? 1 : 0);
+        Grid.SetColumn(control, stacked ? 0 : 1);
+        Grid.SetColumnSpan(control, stacked ? 2 : 1);
+        if (control is ComboBox comboBox)
+            comboBox.MinWidth = stacked ? 0 : comboBox.Name == "MonitorModeSelector" ? 220 : 170;
+
+        control.HorizontalAlignment = stacked
+            ? control is ComboBox ? HorizontalAlignment.Stretch : HorizontalAlignment.Left
+            : HorizontalAlignment.Right;
+    }
+
     private static void ConfigureHotkeyRow(Grid row, StackPanel description, bool stacked)
     {
-        row.ColumnDefinitions[0].Width = stacked
-            ? new GridLength(0)
-            : new GridLength(1, GridUnitType.Star);
+        while (row.RowDefinitions.Count < 4)
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        row.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        for (int column = 1; column < row.ColumnDefinitions.Count; column++)
+            row.ColumnDefinitions[column].Width = stacked ? new GridLength(0) : GridLength.Auto;
+
         row.ColumnSpacing = stacked ? 8 : 12;
         Grid.SetColumn(description, 0);
-        Grid.SetColumnSpan(description, stacked ? 4 : 1);
+        Grid.SetColumnSpan(description, stacked ? row.ColumnDefinitions.Count : 1);
         Grid.SetRow(description, 0);
 
         foreach (var child in row.Children)
         {
-            if (child is FrameworkElement element && !ReferenceEquals(element, description))
-                Grid.SetRow(element, stacked ? 1 : 0);
+            if (child is not FrameworkElement element || ReferenceEquals(element, description))
+                continue;
+
+            int originalColumn = row.Children.IndexOf(child);
+            if (stacked)
+            {
+                Grid.SetColumn(element, 0);
+                Grid.SetRow(element, Math.Clamp(originalColumn, 1, 3));
+                Grid.SetColumnSpan(element, 1);
+                element.HorizontalAlignment = HorizontalAlignment.Stretch;
+            }
+            else
+            {
+                Grid.SetColumn(element, originalColumn);
+                Grid.SetRow(element, 0);
+                Grid.SetColumnSpan(element, 1);
+                element.HorizontalAlignment = HorizontalAlignment.Left;
+            }
         }
     }
 
@@ -469,6 +610,16 @@ public sealed partial class MainWindow : Window
         try
         {
             var titleBar = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd)).TitleBar;
+            if (_themeSettings.HighContrast)
+            {
+                // Rendre à Windows le contrôle des couleurs système en mode de contraste élevé.
+                titleBar.ResetToDefault();
+                titleBar.ExtendsContentIntoTitleBar = true;
+                titleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+                titleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
+                return;
+            }
+
             bool dark = Root.ActualTheme == ElementTheme.Dark;
             var foreground = dark ? Colors.White : Colors.DarkSlateGray;
             var inactiveForeground = dark
@@ -483,6 +634,7 @@ public sealed partial class MainWindow : Window
                 : Windows.UI.Color.FromArgb(255, 210, 218, 230);
 
             titleBar.ExtendsContentIntoTitleBar = true;
+            titleBar.PreferredTheme = dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
             titleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
             titleBar.BackgroundColor = transparent;
             titleBar.InactiveBackgroundColor = transparent;
@@ -514,6 +666,26 @@ public sealed partial class MainWindow : Window
 
             AttachButtonMotion(child);
         }
+    }
+
+    private void TitleBar_PaneToggleRequested(TitleBar sender, object args)
+    {
+        // Sur une fenêtre étroite, le volet compact s'ouvre en superposition.
+        if (Root.ActualWidth < 900)
+        {
+            AppNavigation.IsPaneOpen = !AppNavigation.IsPaneOpen;
+            return;
+        }
+
+        // Sur une fenêtre large, alterner entre le volet complet et le rail d'icônes.
+        bool collapseToIconRail =
+            AppNavigation.PaneDisplayMode != NavigationViewPaneDisplayMode.LeftCompact
+            || AppNavigation.IsPaneOpen;
+
+        AppNavigation.PaneDisplayMode = collapseToIconRail
+            ? NavigationViewPaneDisplayMode.LeftCompact
+            : NavigationViewPaneDisplayMode.Left;
+        AppNavigation.IsPaneOpen = !collapseToIconRail;
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -841,7 +1013,7 @@ public sealed partial class MainWindow : Window
     private void QuickCenterRowButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: long handleValue })
-            _engine.CenterWindow((nint)handleValue);
+            QueueWindowOperation(() => _engine.CenterWindow((nint)handleValue));
     }
 
     private void QuickMinimizeRowButton_Click(object sender, RoutedEventArgs e)
@@ -864,7 +1036,8 @@ public sealed partial class MainWindow : Window
 
     private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedWindow is not null) _engine.CenterWindow(_selectedWindow.Handle);
+        if (_selectedWindow is not null)
+            QueueWindowOperation(() => _engine.CenterWindow(_selectedWindow.Handle));
     }
 
     private void SaveCustomSizeButton_Click(object sender, RoutedEventArgs e)
@@ -884,7 +1057,8 @@ public sealed partial class MainWindow : Window
     private void ApplyCustomSizeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedWindow is null || !TryReadCustomSize(out int width, out int height)) return;
-        _engine.CenterWindowCustom(_selectedWindow.Handle, width, height);
+        nint handle = _selectedWindow.Handle;
+        QueueWindowOperation(() => _engine.CenterWindowCustom(handle, width, height));
     }
 
     private void RemoveCustomSizeButton_Click(object sender, RoutedEventArgs e)
@@ -1047,7 +1221,7 @@ public sealed partial class MainWindow : Window
                 item.Click += (s, _) =>
                 {
                     if (s is MenuFlyoutItem { Tag: long h })
-                        _engine.CenterWindow((nint)h);
+                        QueueWindowOperation(() => _engine.CenterWindow((nint)h));
                 };
                 flyout.Items.Add(item);
             }

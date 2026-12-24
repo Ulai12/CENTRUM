@@ -295,3 +295,27 @@ Fin de la mémoire de référence CENTRUM.
 - Build CI déclenché sur le commit `c42e7bf924c44f31b7300b3671517546a763b7ab` : run PR `50802141773`, en cours au moment de la note. Confirmer compilation et ressource PRI avant de considérer le correctif compilé.
 - Tests Windows requis : réduire/restaurer deux fenêtres du même processus, deux fenêtres d'applications différentes, fenêtre maximisée, fenêtre déjà réduite, fenêtres sur plusieurs moniteurs, barre des tâches avec regroupement activé/désactivé. Vérifier que le clic sur la ligne A ne réduit jamais la fenêtre B.
 - Ne pas fusionner PR #5 ni publier 0.013 sans validation CI et tests réels sur Windows.
+
+
+## 21. Préparation de CENTRUM 0.014 — 24/12/2026
+
+- Branche de travail : `FRONTEND-iA`. Ne pas fusionner la PR #6 ni modifier `main`.
+- Version publique préparée : `0.014`; version package/projet : `1.0.14`; manifeste : `1.0.14.0`. Framework conservé : .NET 11, WinUI 3, x64.
+- Demande : corriger les textes qui se chevauchent ou deviennent illisibles dans les différentes pages.
+- Correctifs de mise en page préparés : seuils responsives plus prudents ; déplacement vertical des contrôles de paramètres lorsque la largeur disponible est réduite ; adaptation des commandes du panneau de fenêtre sélectionnée et des dimensions personnalisées ; actions de raccourcis empilées sur les vues étroites au lieu de rester sur une ligne trop serrée ; actions « À propos » reflow ; troncature contrôlée des métadonnées longues dans les listes ; 32 libellés et titres statiques longs reçoivent maintenant un retour à la ligne explicite.
+- Les changements restent une adaptation de la disposition existante, sans refonte visuelle ni réintroduction de Dynamic Glass.
+- Build de référence antérieur : run #101, ID `51618711272`, commit `e8e3ca336921948561d34c27acbedfeee0be829d`, terminé avec succès. Le build du lot 0.014 doit être vérifié après les commits.
+- Tests visuels réels non disponibles dans l'environnement de modification : vérifier sur Windows les pages Vue d'ensemble, Règles, Raccourcis, Paramètres et Crédits à largeurs 320/480/680/900/1280 px, avec mise à l'échelle 100/125/150 %, thèmes clair/sombre et contraste élevé. Ne pas déclarer l'absence de chevauchement confirmée avant ces essais.
+- La release publique 0.014 n'est pas publiée par cette préparation ; attendre la CI et les tests Windows réels, puis déclencher explicitement le workflow de release avec `0.014` si l'utilisateur le demande.
+
+
+## 22. Préparation publication 0.014 et contrôle des icônes — 24/12/2026
+
+- L'utilisateur a explicitement demandé de préparer puis publier la version publique 0.014. Cela autorise la publication une fois les vérifications et corrections terminées ; cela n'autorise pas la fusion de la PR #6 ni la modification de `main`.
+- Source de continuité : toujours lire et maintenir `CENTRUM_MEMORY.md` sur `FRONTEND-iA` avant les tâches importantes. Ce fichier reste la référence des décisions et des points non validés ; le README est la documentation publique, pas son remplacement.
+- Le README a été révisé pour mieux expliquer les fonctions, la compatibilité, les packages réellement produits (Setup.exe, MSI et archive ZIP portable), les mises à jour, la sauvegarde/migration des préférences, le build .NET 11 x64, le versioning et les limites techniques. L'archive ZIP portable est également générée par le workflow de release actuel ; vérifier les assets du run si le packaging évolue.
+- Le build de validation #107, run ID `51622363866`, correspond au HEAD `10959d66ebc0f8003fdc2b98fd15355b8a7fbfc5` sur `FRONTEND-iA` et a réussi : compilation/publication de validation, vérification PRI et upload d'artefact. Cela ne valide pas l'affichage réel des pages sur Windows.
+- Contrôle des icônes demandé par l'utilisateur : sources repérées dans `MainWindow.xaml` (FontIcon glyphes MDL2/Segoe) et `MainWindow.xaml.cs` (icône de fenêtre depuis `Assets/Centrum.ico`, icône de notification extraite de l'exécutable). Les assets de marque sont dans `Assets/Brand`. Les glyphes visibles doivent être revus sémantiquement et visuellement ; ne pas remplacer à l'aveugle les glyphes ni déclarer la correction faite sans capture/runtime Windows. Demander une capture des icônes qui semblent fausses si le problème exact n'est pas identifiable.
+- Workflow de release : `.github/workflows/release.yml` accepte un lancement manuel avec `display_version=0.014`, génère le package `1.0.14`, tag `v1.0.14`, Setup.exe, MSI et archive ZIP portable. Le workflow cible `FRONTEND-iA`. L'intégration GitHub disponible ici expose la lecture du workflow et des runs, mais pas d'action d'écriture permettant de déclencher `workflow_dispatch` ni de créer une release. Ne jamais prétendre que la release a été publiée sans confirmation GitHub.
+- Tests Windows encore requis : vérifier les icônes de navigation, les boutons d'action, la barre de titre, la fenêtre et la zone de notification ; tester les pages et le responsive aux largeurs/DPI notés en section 21, thèmes clair/sombre/contraste élevé, puis installation et mise à jour. Si une icône incorrecte est confirmée, corriger sur `FRONTEND-iA`, reconstruire, et seulement ensuite publier.
+- État : 0.014 préparée, build CI réussi, README révisé ; release publique non confirmée ; validation visuelle et clarification des icônes toujours ouvertes.
