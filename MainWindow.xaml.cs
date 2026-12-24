@@ -383,10 +383,40 @@ public sealed partial class MainWindow : Window
             AppNavigation.IsPaneOpen = !compactNavigation;
         }
 
-        bool compactLayout = windowWidth < 680;
-        bool compactActions = windowWidth < 460;
-        bool centerAllActionsStacked = windowWidth < 800;
-        bool twoQuickCols = windowWidth >= 900;
+        // Adapter la structure à la largeur réellement disponible après la navigation.
+        bool compactLayout = windowWidth < 760;
+        bool compactActions = windowWidth < 520;
+        bool centerAllActionsStacked = windowWidth < 860;
+        bool twoQuickCols = windowWidth >= 920;
+        bool stackSettingsControls = windowWidth < 760;
+
+        ConfigureGridChild(HeroAutoBadge, compactLayout);
+        CenterAllHeading.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        SelectedWindowHeaderActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        SelectedWindowHeaderActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        ConfigureGridChild(SelectedWindowHeaderActions, compactLayout);
+        CustomSizeActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        CustomSizeActions.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        ConfigureGridChild(CustomHeightColumn, compactLayout);
+        ConfigureSettingControl(ThemeSelector, stackSettingsControls);
+        ConfigureSettingControl(BackdropSelector, stackSettingsControls);
+        ConfigureSettingControl(MotionEnabledToggle, stackSettingsControls);
+        ConfigureSettingControl(WindowMotionToggle, stackSettingsControls);
+        ConfigureSettingControl(MonitorModeSelector, stackSettingsControls);
+        ConfigureSettingControl(SkipFullscreenToggle, stackSettingsControls);
+        ConfigureSettingControl(RestoreMaximizedToggle, stackSettingsControls);
+        ConfigureSettingControl(StartWithWindowsToggle, stackSettingsControls);
+        ConfigureSettingControl(StartMinimizedToggle, stackSettingsControls);
+        ConfigureSettingControl(CenterMainOnLaunchToggle, stackSettingsControls);
+        ConfigureSettingControl(AutoOnLaunchToggle, stackSettingsControls);
+        ConfigureSettingControl(MinimizeToTrayToggle, stackSettingsControls);
+
+        AboutActionsLayout.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        AboutActionsLayout.HorizontalAlignment = compactActions ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        Grid.SetRow(AboutActionsLayout, stackSettingsControls ? 1 : 0);
+        Grid.SetColumn(AboutActionsLayout, stackSettingsControls ? 0 : 1);
+        Grid.SetColumnSpan(AboutActionsLayout, stackSettingsControls ? 2 : 1);
+        Grid.SetRow(AboutStorageNote, stackSettingsControls ? 2 : 1);
         QuickActionsGrid.ColumnDefinitions[1].Width = twoQuickCols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         QuickActionsGrid.ColumnSpacing = twoQuickCols ? 14 : 0;
         Grid.SetColumn(AutoCard, twoQuickCols ? 1 : 0);
@@ -431,8 +461,9 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(ManualRuleBehavior, compactLayout ? 1 : 0);
         Grid.SetColumn(ManualRuleBehavior, compactLayout ? 0 : 1);
         Grid.SetRow(AddManualRuleBtn, compactLayout ? 1 : 0);
-        Grid.SetColumn(AddManualRuleBtn, 2);
-        Grid.SetColumnSpan(AddManualRuleBtn, 1);
+        Grid.SetColumn(AddManualRuleBtn, compactLayout ? 1 : 2);
+        Grid.SetColumnSpan(AddManualRuleBtn, compactLayout ? 2 : 1);
+        AddManualRuleBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
         SelectedWindowActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
 
@@ -476,20 +507,77 @@ public sealed partial class MainWindow : Window
         CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
     }
 
+    private static void ConfigureGridChild(FrameworkElement child, bool stacked)
+    {
+        if (VisualTreeHelper.GetParent(child) is not Grid parent)
+            return;
+
+        while (parent.RowDefinitions.Count < 2)
+            parent.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        if (parent.ColumnDefinitions.Count < 2)
+            return;
+
+        parent.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        parent.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : GridLength.Auto;
+        Grid.SetRow(child, stacked ? 1 : 0);
+        Grid.SetColumn(child, stacked ? 0 : 1);
+        Grid.SetColumnSpan(child, stacked ? 2 : 1);
+        child.HorizontalAlignment = stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+    }
+
+    private static void ConfigureSettingControl(FrameworkElement control, bool stacked)
+    {
+        if (VisualTreeHelper.GetParent(control) is not Grid row || row.ColumnDefinitions.Count < 2)
+            return;
+
+        while (row.RowDefinitions.Count < 2)
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        row.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+        row.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : GridLength.Auto;
+        Grid.SetRow(control, stacked ? 1 : 0);
+        Grid.SetColumn(control, stacked ? 0 : 1);
+        Grid.SetColumnSpan(control, stacked ? 2 : 1);
+        control.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+    }
+
     private static void ConfigureHotkeyRow(Grid row, StackPanel description, bool stacked)
     {
+        while (row.RowDefinitions.Count < 4)
+            row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         row.ColumnDefinitions[0].Width = stacked
             ? new GridLength(0)
             : new GridLength(1, GridUnitType.Star);
+        for (int column = 1; column < row.ColumnDefinitions.Count; column++)
+            row.ColumnDefinitions[column].Width = stacked ? new GridLength(0) : GridLength.Auto;
+
         row.ColumnSpacing = stacked ? 8 : 12;
         Grid.SetColumn(description, 0);
-        Grid.SetColumnSpan(description, stacked ? 4 : 1);
+        Grid.SetColumnSpan(description, stacked ? row.ColumnDefinitions.Count : 1);
         Grid.SetRow(description, 0);
 
         foreach (var child in row.Children)
         {
-            if (child is FrameworkElement element && !ReferenceEquals(element, description))
-                Grid.SetRow(element, stacked ? 1 : 0);
+            if (child is not FrameworkElement element || ReferenceEquals(element, description))
+                continue;
+
+            int originalColumn = row.Children.IndexOf(child);
+            if (stacked)
+            {
+                Grid.SetColumn(element, 0);
+                Grid.SetRow(element, Math.Clamp(originalColumn, 1, 3));
+                Grid.SetColumnSpan(element, 1);
+                element.HorizontalAlignment = HorizontalAlignment.Stretch;
+            }
+            else
+            {
+                Grid.SetColumn(element, originalColumn);
+                Grid.SetRow(element, 0);
+                Grid.SetColumnSpan(element, 1);
+                element.HorizontalAlignment = HorizontalAlignment.Left;
+            }
         }
     }
 
