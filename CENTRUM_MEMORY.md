@@ -295,3 +295,15 @@ Fin de la mémoire de référence CENTRUM.
 - Build CI déclenché sur le commit `c42e7bf924c44f31b7300b3671517546a763b7ab` : run PR `50802141773`, en cours au moment de la note. Confirmer compilation et ressource PRI avant de considérer le correctif compilé.
 - Tests Windows requis : réduire/restaurer deux fenêtres du même processus, deux fenêtres d'applications différentes, fenêtre maximisée, fenêtre déjà réduite, fenêtres sur plusieurs moniteurs, barre des tâches avec regroupement activé/désactivé. Vérifier que le clic sur la ligne A ne réduit jamais la fenêtre B.
 - Ne pas fusionner PR #5 ni publier 0.013 sans validation CI et tests réels sur Windows.
+
+
+## 21. Préparation de CENTRUM 0.014 — 24/12/2026
+
+- Branche de travail : `FRONTEND-iA`. Ne pas fusionner la PR #6 ni modifier `main`.
+- Version publique préparée : `0.014`; version package/projet : `1.0.14`; manifeste : `1.0.14.0`. Framework conservé : .NET 11, WinUI 3, x64.
+- Demande : corriger les textes qui se chevauchent ou deviennent illisibles dans les différentes pages.
+- Correctifs de mise en page préparés : seuils responsives plus prudents ; déplacement vertical des contrôles de paramètres lorsque la largeur disponible est réduite ; adaptation des commandes du panneau de fenêtre sélectionnée et des dimensions personnalisées ; actions de raccourcis empilées sur les vues étroites au lieu de rester sur une ligne trop serrée ; actions « À propos » reflow ; troncature contrôlée des métadonnées longues dans les listes.
+- Les changements restent une adaptation de la disposition existante, sans refonte visuelle ni réintroduction de Dynamic Glass.
+- Build de référence antérieur : run #101, ID `51618711272`, commit `e8e3ca336921948561d34c27acbedfeee0be829d`, terminé avec succès. Le build du lot 0.014 doit être vérifié après les commits.
+- Tests visuels réels non disponibles dans l'environnement de modification : vérifier sur Windows les pages Vue d'ensemble, Règles, Raccourcis, Paramètres et Crédits à largeurs 320/480/680/900/1280 px, avec mise à l'échelle 100/125/150 %, thèmes clair/sombre et contraste élevé. Ne pas déclarer l'absence de chevauchement confirmée avant ces essais.
+- La release publique 0.014 n'est pas publiée par cette préparation ; attendre la CI et les tests Windows réels, puis déclencher explicitement le workflow de release avec `0.014` si l'utilisateur le demande.
