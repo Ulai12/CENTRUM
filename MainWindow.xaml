@@ -102,7 +102,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <StackPanel Spacing="3">
-                    <TextBlock Text="CENTRUM · ESPACE DE TRAVAIL" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="CENTRUM · ESPACE DE TRAVAIL" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                     <TextBlock Text="Tableau de bord" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                     <TextBlock Text="Centre tes fenêtres manuellement ou automatiquement sur l’écran de ton choix." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   </StackPanel>
@@ -142,7 +142,7 @@
                           <FontIcon Glyph="&#xE740;" FontSize="17" Foreground="{ThemeResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                          <TextBlock Text="Centrer la fenêtre active" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                          <TextBlock Text="Centrer la fenêtre active" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                           <TextBlock x:Name="TargetWindowText" Text="Aucune fenêtre cible détectée pour le moment." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" MaxLines="1" />
                         </StackPanel>
                         <Border Grid.Column="2" VerticalAlignment="Top" Background="{ThemeResource KeycapSurfaceBrush}" BorderBrush="{ThemeResource KeycapBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4">
@@ -188,7 +188,7 @@
                           <FontIcon Glyph="&#xE945;" FontSize="17" Foreground="{ThemeResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                          <TextBlock Text="Centrage automatique" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                          <TextBlock Text="Centrage automatique" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                           <TextBlock x:Name="AutoDescription" Text="En pause. Active-le pour centrer chaque nouvelle fenêtre." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border Grid.Column="2" VerticalAlignment="Top" Background="{ThemeResource KeycapSurfaceBrush}" BorderBrush="{ThemeResource KeycapBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4">
@@ -201,7 +201,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border VerticalAlignment="Center" HorizontalAlignment="Left" Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="6" Padding="9,4">
-                          <TextBlock x:Name="OverviewPolicyLabel" Text="Mode : Toutes sauf exclusions" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                          <TextBlock x:Name="OverviewPolicyLabel" Text="Mode : Toutes sauf exclusions" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                         </Border>
                         <ToggleSwitch x:Name="AutoToggle" Grid.Column="1" IsOn="False" OnContent="Activé" OffContent="En pause" MinWidth="0" VerticalAlignment="Center" Toggled="AutoToggle_Toggled" />
                       </Grid>
@@ -225,7 +225,7 @@
                       </Border>
                       <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                         <StackPanel x:Name="CenterAllHeading" Orientation="Horizontal" Spacing="10">
-                          <TextBlock Text="Centrer les fenêtres ouvertes" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                          <TextBlock Text="Centrer les fenêtres ouvertes" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                           <Border Background="{ThemeResource KeycapSurfaceBrush}" BorderBrush="{ThemeResource KeycapBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
                             <TextBlock x:Name="OverviewCenterAllShortcutBadge" Text="Ctrl + Maj + F11" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
                           </Border>
@@ -258,8 +258,8 @@
                         <RowDefinition Height="Auto" />
                       </Grid.RowDefinitions>
                       <StackPanel Spacing="4">
-                        <TextBlock Text="RÈGLES PAR APPLICATION" Style="{StaticResource SectionLabelStyle}" />
-                        <TextBlock x:Name="RulesSummaryTitle" Text="Aucune règle personnalisée" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                        <TextBlock Text="RÈGLES PAR APPLICATION" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="RulesSummaryTitle" Text="Aucune règle personnalisée" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                         <TextBlock Text="Choisis les applications à centrer automatiquement ou à ignorer." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                       </StackPanel>
                       <Button Grid.Row="1" Content="Gérer les règles" HorizontalAlignment="Left" Click="OpenRules_Click" />
@@ -274,12 +274,12 @@
                       </Grid.RowDefinitions>
                       <StackPanel Spacing="4">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                          <TextBlock Text="RACCOURCIS &amp; PLACEMENT" Style="{StaticResource SectionLabelStyle}" VerticalAlignment="Center" />
+                          <TextBlock Text="RACCOURCIS &amp; PLACEMENT" Style="{StaticResource SectionLabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
                           <Border x:Name="HotkeyConflictBadge" Visibility="Collapsed" Background="{ThemeResource WarningPillBrush}" CornerRadius="99" Padding="8,2">
                             <TextBlock Text="Conflit détecté" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource WarningTextBrush}" />
                           </Border>
                         </StackPanel>
-                        <TextBlock x:Name="MonitorSummaryTitle" Text="Cible : écran actuel de la fenêtre" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                        <TextBlock x:Name="MonitorSummaryTitle" Text="Cible : écran actuel de la fenêtre" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                         <TextBlock x:Name="SessionStatsText" Text="4/4 raccourcis globaux actifs · 0 fenêtre centrée cette session." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
@@ -316,8 +316,8 @@
           <ScrollViewer x:Name="RulesPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="RulesContent" Width="{Binding ViewportWidth, ElementName=RulesPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,24" MaxWidth="1160">
               <StackPanel Spacing="4">
-                <TextBlock Text="CONTRÔLE DES APPLICATIONS" Style="{StaticResource SectionLabelStyle}" />
-                <TextBlock Text="Règles par application" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                <TextBlock Text="CONTRÔLE DES APPLICATIONS" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Règles par application" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                 <TextBlock Text="Décide quelles applications sont centrées automatiquement ou ignorées." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
               </StackPanel>
 
@@ -333,7 +333,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Mode du centrage automatique" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                    <TextBlock Text="Mode du centrage automatique" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="AutoPolicyHint" Text="Toutes les nouvelles fenêtres sont centrées, sauf les applications exclues." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   </StackPanel>
                   <ComboBox x:Name="AutoPolicySelector" Grid.Column="1" MinWidth="280" VerticalAlignment="Center" SelectionChanged="AutoPolicySelector_SelectionChanged">
@@ -423,7 +423,7 @@
                       </StackPanel>
                       <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
                       <StackPanel Spacing="8">
-                        <TextBlock Text="DIMENSIONS PERSONNALISÉES" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                        <TextBlock Text="DIMENSIONS PERSONNALISÉES" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                         <TextBlock Text="Définis une taille en pixels pour cette application. Le profil sera conservé et réutilisé sur ses prochaines fenêtres." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                         <Grid ColumnSpacing="10">
                           <Grid.ColumnDefinitions>
@@ -460,7 +460,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                      <TextBlock Text="Règles enregistrées" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Règles enregistrées" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="99" Padding="9,2" VerticalAlignment="Center">
                         <TextBlock x:Name="RulesCountBadge" Text="0" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
                       </Border>
@@ -682,7 +682,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Thème de l’application" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Thème de l’application" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Sombre, clair ou synchronisé avec Windows." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ComboBox x:Name="ThemeSelector" Grid.Column="1" MinWidth="170" SelectedIndex="0" SelectionChanged="ThemeSelector_SelectionChanged">
@@ -700,7 +700,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Matériau de la fenêtre" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Matériau de la fenêtre" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Choisis Mica, Mica Alt ou Acrylique pour l’arrière-plan de CENTRUM." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ComboBox x:Name="BackdropSelector" Grid.Column="1" MinWidth="170" SelectedIndex="0" SelectionChanged="BackdropSelector_SelectionChanged">
@@ -718,7 +718,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Animations de l’interface" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Animations de l’interface" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Transitions fluides entre les pages. Désactive-les pour réduire les mouvements." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="MotionEnabledToggle" Grid.Column="1" OnContent="Activées" OffContent="Désactivées" Toggled="MotionEnabledToggle_Toggled" />
@@ -743,7 +743,7 @@
               <!-- Comportement du centrage -->
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="14">
-                  <TextBlock Text="COMPORTEMENT DU CENTRAGE" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="COMPORTEMENT DU CENTRAGE" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                   <Grid ColumnSpacing="18">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
@@ -768,7 +768,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Ignorer les fenêtres en plein écran" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Ignorer les fenêtres en plein écran" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Protège les vidéos et jeux en plein écran contre tout déplacement." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="SkipFullscreenToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="SkipFullscreenToggle_Toggled" />
@@ -782,7 +782,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Restaurer les fenêtres maximisées" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Restaurer les fenêtres maximisées" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Lors d’un centrage manuel, restaure la fenêtre avant de la centrer." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="RestoreMaximizedToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="RestoreMaximizedToggle_Toggled" />
@@ -800,7 +800,7 @@
                       <ColumnDefinition Width="220" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Délai du centrage automatique" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Délai du centrage automatique" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock x:Name="AutoDelayDescription" Text="220 ms · Laisse aux nouvelles fenêtres le temps de se stabiliser." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <Slider x:Name="AutoDelaySlider" Grid.Column="1" Minimum="50" Maximum="1000" StepFrequency="10" SnapsTo="StepValues" VerticalAlignment="Center" ValueChanged="AutoDelaySlider_ValueChanged" />
@@ -811,14 +811,14 @@
               <!-- Système & Démarrage -->
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="14">
-                  <TextBlock Text="SYSTÈME &amp; DÉMARRAGE" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="SYSTÈME &amp; DÉMARRAGE" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                   <Grid ColumnSpacing="18">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Lancer Centrum avec Windows" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Lancer Centrum avec Windows" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Démarre automatiquement à l’ouverture de ta session." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="StartWithWindowsToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="StartWithWindowsToggle_Toggled" />
@@ -832,7 +832,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Démarrer réduit dans la barre des tâches" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Démarrer réduit dans la barre des tâches" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Ouvre Centrum directement dans la zone de notification." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="StartMinimizedToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="StartMinimizedToggle_Toggled" />
@@ -846,7 +846,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Centrer Centrum au lancement" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Centrer Centrum au lancement" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Place la fenêtre Centrum au centre de l’écran lors de son ouverture." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="CenterMainOnLaunchToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="CenterMainOnLaunchToggle_Toggled" />
@@ -860,7 +860,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Activer le centrage automatique au lancement" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Activer le centrage automatique au lancement" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Démarre immédiatement le suivi automatique à l’ouverture." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="AutoOnLaunchToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="AutoOnLaunchToggle_Toggled" />
@@ -874,7 +874,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                      <TextBlock Text="Réduire dans la zone de notification à la fermeture" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Réduire dans la zone de notification à la fermeture" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Garde Centrum actif en arrière-plan quand tu fermes la fenêtre." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="MinimizeToTrayToggle" Grid.Column="1" OnContent="Activé" OffContent="Désactivé" Toggled="MinimizeToTrayToggle_Toggled" />
@@ -885,7 +885,7 @@
               <!-- Mises à jour & À propos -->
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="12">
-                  <TextBlock Text="MISES À JOUR &amp; À PROPOS" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="MISES À JOUR &amp; À PROPOS" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                   <Grid x:Name="AboutLayout" ColumnSpacing="18">
                     <Grid.RowDefinitions>
                       <RowDefinition Height="Auto" />
@@ -897,7 +897,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3">
-                      <TextBlock x:Name="AboutVersionText" Text="CENTRUM · Version 0.014 · .NET 11" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock x:Name="AboutVersionText" Text="CENTRUM · Version 0.014 · .NET 11" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock x:Name="UpdateStatusText" Text="Centrage intelligent des fenêtres pour Windows 11." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel x:Name="AboutActionsLayout" Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
@@ -921,8 +921,8 @@
           <ScrollViewer x:Name="CreditsPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="CreditsContent" Width="{Binding ViewportWidth, ElementName=CreditsPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,24" MaxWidth="1160">
               <StackPanel Spacing="4">
-                <TextBlock Text="CENTRUM · INFORMATIONS" Style="{StaticResource SectionLabelStyle}" />
-                <TextBlock Text="Crédits et licences" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                <TextBlock Text="CENTRUM · INFORMATIONS" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Crédits et licences" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                 <TextBlock Text="Technologies, dépendances et licences utilisées par CENTRUM." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
               </StackPanel>
 
@@ -935,7 +935,7 @@
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="10">
-                  <TextBlock Text="DÉPENDANCES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="DÉPENDANCES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                   <TextBlock Text="Velopack est utilisé pour les mises à jour (licence MIT). Les composants Microsoft .NET et Windows App SDK sont distribués sous leurs licences open source respectives." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   <StackPanel x:Name="CreditsLinks" Orientation="Horizontal" Spacing="12">
                     <HyperlinkButton Content="Licence Windows App SDK" NavigateUri="https://github.com/microsoft/WindowsAppSDK/blob/main/LICENSE" Padding="0" />
