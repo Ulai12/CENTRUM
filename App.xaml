@@ -12,7 +12,6 @@
           <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
@@ -37,6 +36,7 @@
         <ResourceDictionary x:Key="Light">
           <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFF3F6FA" />
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
@@ -82,6 +82,31 @@
           <SolidColorBrush x:Key="DangerTextBrush" Color="#FFFF9292" />
           <SolidColorBrush x:Key="NeutralPillBrush" Color="#FF28313D" />
           <SolidColorBrush x:Key="DividerBrush" Color="#405B6B7D" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="PageTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="SecondaryTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="AccentTextBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+          <SolidColorBrush x:Key="BrandAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+          <SolidColorBrush x:Key="BrandSoftBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="KeycapBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="SuccessDotBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="SuccessPillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="SuccessTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="WarningPillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="WarningTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="DangerPillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="DangerTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="NeutralPillBrush" Color="{ThemeResource SystemColorWindowColor}" />
+          <SolidColorBrush x:Key="DividerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
