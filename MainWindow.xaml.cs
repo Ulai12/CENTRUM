@@ -3,9 +3,9 @@ using System.IO.Compression;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
-using Windows.UI.ViewManagement;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.System;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
-    private readonly AccessibilitySettings _accessibilitySettings = new();
+    private readonly ThemeSettings _themeSettings;
     private volatile bool _isClosing;
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
@@ -64,6 +64,8 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
 
         _hwnd = WindowNative.GetWindowHandle(this);
+        _themeSettings = ThemeSettings.CreateForWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
+        _themeSettings.Changed += ThemeSettings_Changed;
         _engine = new WindowEngine(_hwnd, SetStatus);
 
         InitializeWindowSize();
@@ -79,7 +81,6 @@ public sealed partial class MainWindow : Window
 
         Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
         Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
-        _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
         PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
         UpdateResponsiveLayout(PageHost.ActualWidth);
 
@@ -149,7 +150,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _isClosing = true;
-            _accessibilitySettings.HighContrastChanged -= AccessibilitySettings_HighContrastChanged;
+            _themeSettings.Changed -= ThemeSettings_Changed;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
             _trayHideTimer.Stop();
@@ -236,7 +237,7 @@ public sealed partial class MainWindow : Window
         StartWithWindowsToggle.IsOn = IsStartupEnabled();
     }
 
-    private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
+    private void ThemeSettings_Changed(ThemeSettings sender, object args)
     {
         DispatcherQueue.TryEnqueue(OnActualThemeChanged);
     }
@@ -337,7 +338,7 @@ public sealed partial class MainWindow : Window
 
     private Brush ResolveThemeBrush(string key)
     {
-        string themeKey = _accessibilitySettings.HighContrast
+        string themeKey = _themeSettings.HighContrast
             ? "HighContrast"
             : Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
         if (Application.Current.Resources.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) &&
@@ -499,7 +500,7 @@ public sealed partial class MainWindow : Window
         try
         {
             var titleBar = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd)).TitleBar;
-            if (_accessibilitySettings.HighContrast)
+            if (_themeSettings.HighContrast)
             {
                 // Rendre à Windows le contrôle des couleurs système en mode de contraste élevé.
                 titleBar.ResetToDefault();
