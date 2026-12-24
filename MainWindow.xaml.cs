@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -34,6 +35,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
+    private readonly AccessibilitySettings _accessibilitySettings = new();
     private volatile bool _isClosing;
 
     private List<DetectedWindowRow> _allDetectedWindows = new();
@@ -77,6 +79,7 @@ public sealed partial class MainWindow : Window
 
         Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
         Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
+        _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
         PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
         UpdateResponsiveLayout(PageHost.ActualWidth);
 
@@ -146,6 +149,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _isClosing = true;
+            _accessibilitySettings.HighContrastChanged -= AccessibilitySettings_HighContrastChanged;
             _windowRefreshTimer.Stop();
             _overviewRefreshTimer.Stop();
             _trayHideTimer.Stop();
@@ -230,6 +234,11 @@ public sealed partial class MainWindow : Window
         StartMinimizedToggle.IsOn = _engine.StartMinimizedToTray;
         MinimizeToTrayToggle.IsOn = _engine.MinimizeToTrayOnClose;
         StartWithWindowsToggle.IsOn = IsStartupEnabled();
+    }
+
+    private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
+    {
+        DispatcherQueue.TryEnqueue(OnActualThemeChanged);
     }
 
     private void OnActualThemeChanged()
@@ -328,7 +337,9 @@ public sealed partial class MainWindow : Window
 
     private Brush ResolveThemeBrush(string key)
     {
-        string themeKey = Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
+        string themeKey = _accessibilitySettings.HighContrast
+            ? "HighContrast"
+            : Root.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
         if (Application.Current.Resources.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) &&
             dictObj is ResourceDictionary dict &&
             dict.TryGetValue(key, out object? brushObj) &&
@@ -488,6 +499,13 @@ public sealed partial class MainWindow : Window
         try
         {
             var titleBar = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd)).TitleBar;
+            if (_accessibilitySettings.HighContrast)
+            {
+                // Rendre à Windows le contrôle des couleurs système en mode de contraste élevé.
+                titleBar.ResetToDefault();
+                return;
+            }
+
             bool dark = Root.ActualTheme == ElementTheme.Dark;
             var foreground = dark ? Colors.White : Colors.DarkSlateGray;
             var inactiveForeground = dark
@@ -881,7 +899,7 @@ public sealed partial class MainWindow : Window
     private void QuickCenterRowButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: long handleValue })
-            _engine.CenterWindow((nint)handleValue);
+            QueueWindowOperation(() => _engine.CenterWindow((nint)handleValue));
     }
 
     private void QuickMinimizeRowButton_Click(object sender, RoutedEventArgs e)
@@ -904,7 +922,8 @@ public sealed partial class MainWindow : Window
 
     private void CenterSelectedWindowButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedWindow is not null) _engine.CenterWindow(_selectedWindow.Handle);
+        if (_selectedWindow is not null)
+            QueueWindowOperation(() => _engine.CenterWindow(_selectedWindow.Handle));
     }
 
     private void SaveCustomSizeButton_Click(object sender, RoutedEventArgs e)
@@ -924,7 +943,8 @@ public sealed partial class MainWindow : Window
     private void ApplyCustomSizeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedWindow is null || !TryReadCustomSize(out int width, out int height)) return;
-        _engine.CenterWindowCustom(_selectedWindow.Handle, width, height);
+        nint handle = _selectedWindow.Handle;
+        QueueWindowOperation(() => _engine.CenterWindowCustom(handle, width, height));
     }
 
     private void RemoveCustomSizeButton_Click(object sender, RoutedEventArgs e)
@@ -1087,7 +1107,7 @@ public sealed partial class MainWindow : Window
                 item.Click += (s, _) =>
                 {
                     if (s is MenuFlyoutItem { Tag: long h })
-                        _engine.CenterWindow((nint)h);
+                        QueueWindowOperation(() => _engine.CenterWindow((nint)h));
                 };
                 flyout.Items.Add(item);
             }
