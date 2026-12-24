@@ -547,9 +547,7 @@ public sealed partial class MainWindow : Window
         while (row.RowDefinitions.Count < 4)
             row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        row.ColumnDefinitions[0].Width = stacked
-            ? new GridLength(0)
-            : new GridLength(1, GridUnitType.Star);
+        row.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
         for (int column = 1; column < row.ColumnDefinitions.Count; column++)
             row.ColumnDefinitions[column].Width = stacked ? new GridLength(0) : GridLength.Auto;
 
