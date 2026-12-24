@@ -11,6 +11,8 @@
         <ResourceDictionary x:Key="Default">
           <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFF3F6FA" />
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
           <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
@@ -59,6 +61,7 @@
         <ResourceDictionary x:Key="Dark">
           <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FF171C24" />
           <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FF171C24" />
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FF171C24" />
           <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D912161D" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FFF3F5F8" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFADB7C4" />
