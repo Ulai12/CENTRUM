@@ -9,6 +9,9 @@ namespace Centrum.ModService;
 internal static class Program
 {
     private const string ServiceName = "CentrumModService";
+    private const string PipeName = "CENTRUM.ModService.v1";
+    private const int MaxMessageCharacters = 4096;
+    private const int MaxConcurrentClients = 8;
     private const uint ServiceWin32OwnProcess = 0x00000010;
     private const uint ServiceStartPending = 0x00000002;
     private const uint ServiceRunning = 0x00000004;
@@ -19,7 +22,8 @@ internal static class Program
     private const uint ControlStop = 0x00000001;
     private const uint ControlShutdown = 0x00000005;
     private const int ErrorFailedServiceControllerConnect = 1063;
-    private static readonly ConcurrentDictionary<int, DateTimeOffset> Agents = new();
+    private static readonly ConcurrentDictionary<int, AgentPresence> Agents = new();
+    private static readonly SemaphoreSlim ClientSlots = new(MaxConcurrentClients, MaxConcurrentClients);
     private static readonly ServiceMainDelegate ServiceMainCallback = ServiceMain;
     private static readonly HandlerDelegate HandlerCallback = HandleControl;
     private static readonly ManualResetEventSlim StopSignal = new(false);
@@ -93,9 +97,9 @@ internal static class Program
         while (!cancellationToken.IsCancellationRequested)
         {
             var pipe = new NamedPipeServerStream(
-                "CENTRUM.ModService.v1",
+                PipeName,
                 PipeDirection.InOut,
-                NamedPipeServerStream.MaxAllowedServerInstances,
+                MaxConcurrentClients,
                 PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous,
                 4096,
@@ -105,7 +109,19 @@ internal static class Program
             {
                 ApplyPipeAccessPolicy(pipe);
                 await pipe.WaitForConnectionAsync(cancellationToken);
+
+                if (!ClientSlots.Wait(0))
+                {
+                    pipe.Dispose();
+                    continue;
+                }
+
                 _ = HandleClientAsync(pipe, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                pipe.Dispose();
+                break;
             }
             catch
             {
@@ -118,34 +134,73 @@ internal static class Program
 
     private static async Task HandleClientAsync(NamedPipeServerStream pipe, CancellationToken cancellationToken)
     {
-        using (pipe)
-        using (var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true))
-        using (var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true })
+        try
         {
-            try
+            using (pipe)
+            using (var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true))
+            using (var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true })
             {
-                while (pipe.IsConnected && !cancellationToken.IsCancellationRequested)
+                try
                 {
-                    string? line = await reader.ReadLineAsync(cancellationToken);
-                    if (line is null) break;
-                    var request = JsonSerializer.Deserialize<ServiceRequest>(line);
-                    if (request is null) continue;
+                    if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out uint clientProcessId)
+                        || clientProcessId == 0
+                        || !ProcessIdToSessionId(clientProcessId, out uint clientSessionId))
+                        return;
 
-                    if (request.Type == "agent.heartbeat" && request.ProcessId > 0)
-                        Agents[request.ProcessId] = DateTimeOffset.UtcNow;
-                    else if (request.Type == "agent.bye")
-                        Agents.TryRemove(request.ProcessId, out _);
+                    var boundedReader = new BoundedLineReader(reader, MaxMessageCharacters);
 
-                    PruneInactiveAgents();
-                    var response = new ServiceResponse(
-                        "ok", "running", Environment.ProcessId, Agents.Count,
-                        request.Type == "status" ? "Service opérationnel." : "Message reçu.");
-                    await writer.WriteLineAsync(JsonSerializer.Serialize(response));
+                    while (pipe.IsConnected && !cancellationToken.IsCancellationRequested)
+                    {
+                        string? line = await boundedReader.ReadLineAsync(cancellationToken);
+                        if (line is null) break;
+
+                        ServiceRequest? request;
+                        try
+                        {
+                            request = JsonSerializer.Deserialize<ServiceRequest>(line);
+                        }
+                        catch (JsonException)
+                        {
+                            break;
+                        }
+
+                        if (request is null
+                            || request.ProcessId != clientProcessId
+                            || request.SessionId != clientSessionId)
+                            break;
+
+                        if (request.Type == "agent.heartbeat")
+                        {
+                            Agents[checked((int)clientProcessId)] = new AgentPresence(clientSessionId, DateTimeOffset.UtcNow);
+                        }
+                        else if (request.Type == "agent.bye")
+                        {
+                            Agents.TryRemove(checked((int)clientProcessId), out _);
+                        }
+                        else if (request.Type != "status")
+                        {
+                            await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                new ServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
+                                    "Type de message non autorisé.")));
+                            break;
+                        }
+
+                        PruneInactiveAgents();
+                        var response = new ServiceResponse(
+                            "ok", "running", Environment.ProcessId, Agents.Count,
+                            request.Type == "status" ? "Service opérationnel." : "Message reçu.");
+                        await writer.WriteLineAsync(JsonSerializer.Serialize(response));
+                    }
                 }
+                catch (IOException) { }
+                catch (JsonException) { }
+                catch (InvalidDataException) { }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
             }
-            catch (IOException) { }
-            catch (JsonException) { }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        }
+        finally
+        {
+            ClientSlots.Release();
         }
     }
 
@@ -153,7 +208,7 @@ internal static class Program
     {
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-35);
         foreach (var entry in Agents)
-            if (entry.Value < cutoff)
+            if (entry.Value.LastHeartbeat < cutoff)
                 Agents.TryRemove(entry.Key, out _);
     }
 
@@ -177,8 +232,51 @@ internal static class Program
         finally { LocalFree(descriptor); }
     }
 
+    private sealed record AgentPresence(uint SessionId, DateTimeOffset LastHeartbeat);
     private sealed record ServiceRequest(string Type, int ProcessId, int SessionId, string? Payload);
     private sealed record ServiceResponse(string Status, string ServiceState, int ServiceProcessId, int ConnectedAgents, string? Message);
+
+    private sealed class BoundedLineReader
+    {
+        private readonly StreamReader _reader;
+        private readonly int _maximumCharacters;
+        private readonly char[] _buffer = new char[512];
+        private int _position;
+        private int _length;
+
+        public BoundedLineReader(StreamReader reader, int maximumCharacters)
+        {
+            _reader = reader;
+            _maximumCharacters = maximumCharacters;
+        }
+
+        public async Task<string?> ReadLineAsync(CancellationToken cancellationToken)
+        {
+            var line = new StringBuilder();
+            while (true)
+            {
+                if (_position >= _length)
+                {
+                    _length = await _reader.ReadAsync(_buffer.AsMemory(), cancellationToken);
+                    _position = 0;
+                    if (_length == 0)
+                    {
+                        if (line.Length == 0) return null;
+                        throw new InvalidDataException("Message IPC terminé sans délimiteur.");
+                    }
+                }
+
+                char value = _buffer[_position++];
+                if (value == '\n')
+                    return line.ToString().TrimEnd('\r');
+
+                if (line.Length >= _maximumCharacters)
+                    throw new InvalidDataException("Message IPC trop volumineux.");
+
+                line.Append(value);
+            }
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct ServiceTableEntry
@@ -216,6 +314,12 @@ internal static class Program
 
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern uint SetSecurityInfo(nint handle, uint objectType, uint securityInformation, nint owner, nint group, nint dacl, nint sacl);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetNamedPipeClientProcessId(nint pipe, out uint clientProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
 
     [DllImport("kernel32.dll")]
     private static extern nint LocalFree(nint memory);
