@@ -29,14 +29,12 @@ $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
 $marker = Join-Path $destination '.centrum-owner'
 $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
-$marker = Join-Path $destination '.centrum-owner'
-$markerValid = (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq '{{ServiceOwnerToken}}')
-$ownedService = $false
 
 if ($service) {
     $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
     $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
     if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) { exit 41 }
+    if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 46 }
     if ($service.State -eq 'Running') {
         & '{{escapedSc}}' stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
@@ -116,7 +114,6 @@ exit 0
         string serviceDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             ServiceDirectoryName);
-        string marker = Path.Combine(serviceDirectory, ".centrum-owner");
 
         try
         {
@@ -133,6 +130,10 @@ $destination = '{{escapedServiceDirectory}}'
 $expectedBinary = [IO.Path]::GetFullPath('{{expectedBinary}}')
 $expectedAgent = [IO.Path]::GetFullPath('{{expectedAgent}}')
 $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+$marker = Join-Path $destination '.centrum-owner'
+$markerValid = (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq '{{ServiceOwnerToken}}')
+$ownedService = $false
+if ((Test-Path -LiteralPath $marker) -and -not $markerValid) { exit 55 }
 
 if ($service) {
     $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
