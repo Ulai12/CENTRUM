@@ -34,6 +34,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
     private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
+    private readonly Dictionary<string, ModDetailsWindow> _modDetailsWindows = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
     private readonly ThemeSettings _themeSettings;
     private volatile bool _isClosing;
@@ -696,6 +697,7 @@ public sealed partial class MainWindow : Window
         ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
         CreditsPage.Visibility = page == "credits" ? Visibility.Visible : Visibility.Collapsed;
+        ModsPage.Visibility = page == "mods" ? Visibility.Visible : Visibility.Collapsed;
 
         MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
 
@@ -719,6 +721,34 @@ public sealed partial class MainWindow : Window
         {
             _overviewRefreshTimer.Stop();
         }
+    }
+
+    private void OpenDragDropNormalizerDetails_Click(object sender, RoutedEventArgs e)
+    {
+        OpenModDetails(ModCatalog.DragDropNormalizer);
+    }
+
+    private void OpenModDetails(ModManifest manifest)
+    {
+        if (_modDetailsWindows.TryGetValue(manifest.Id, out var existing))
+        {
+            existing.Activate();
+            return;
+        }
+
+        var window = new ModDetailsWindow(manifest);
+        _modDetailsWindows[manifest.Id] = window;
+        window.Closed += (_, _) => _modDetailsWindows.Remove(manifest.Id);
+        window.Activate();
+    }
+
+    private async void CheckModService_Click(object sender, RoutedEventArgs e)
+    {
+        ModServiceStatusText.Text = "Service : vérification en cours…";
+        bool available = await ModServiceClient.IsAvailableAsync();
+        ModServiceStatusText.Text = available
+            ? "Service : connecté — canal local disponible"
+            : "Service : non détecté — installation du service à effectuer";
     }
 
     private async Task RefreshOverviewMetricsAsync()
