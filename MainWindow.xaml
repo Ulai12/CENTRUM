@@ -19,7 +19,7 @@
         </Border>
         <TextBlock Text="CENTRUM" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" VerticalAlignment="Center" />
         <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
-          <TextBlock x:Name="AppVersionBadge" Text="0.015" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+          <TextBlock x:Name="AppVersionBadge" Text="0.016" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
         </Border>
       </StackPanel>
     </Grid>
