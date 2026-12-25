@@ -488,3 +488,13 @@ Fin de la mémoire de référence CENTRUM.
 - Ce diagnostic montre que la validation précédente était incomplète : les chaînes PowerShell embarquées doivent être systématiquement contrôlées pour chaque apostrophe littérale. La prochaine CI servira à confirmer qu'aucune autre erreur de parsing ne subsiste.
 - Aucun test runtime du SCM, de l'installation, du rollback ou de la désinstallation n'est encore attesté.
 - PR #7 reste ouverte, en brouillon et non fusionnée ; aucune release n'est créée.
+
+### Troisième correction du parseur PowerShell — 25/12/2026
+
+- Run #160 (`51759858181`), sur le commit documentaire `2c1fb6e52a75fc5ed3b4f188b9eb2e20d6d826f5` : échec de l'étape « Vérifier la syntaxe des scripts PowerShell du service ». Les publications .NET 11 de l'application WinUI 3, du service et de l'agent ont toutes réussi.
+- Le log confirme une apostrophe ASCII non doublée dans le premier script PowerShell embarqué : `n'a pas atteint l'état Running`, qui fermait prématurément la chaîne PowerShell et provoquait `Unexpected token 'a'` à la ligne 108.
+- Correction ciblée dans `Mods/ModServiceInstaller.cs` : `n''a pas atteint l''état Running`. La syntaxe PowerShell de doublement des apostrophes est utilisée ; aucune logique de démarrage, d'installation ou de rollback n'a été modifiée.
+- Commit de code : `b7e4274c08f6976654d0786e1190344b331b822d`.
+- Le contrôle de parsing reste actif et doit être exécuté sur le nouveau HEAD. Ne pas annoncer de build réussi avant le résultat CI correspondant.
+- Cette correction confirme uniquement la réparation d'une erreur de syntaxe statique. Les tests Windows runtime du service, du rollback, de la désinstallation, des états Running/Stopped/Paused et du multi-session restent requis.
+- Branche `feature/centrum-mods-foundation`. PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
