@@ -113,9 +113,9 @@ Public version numbers use the `0.NNN` format and map to package versions `1.0.N
 
 | Public version | Package version | Tag |
 | --- | --- | --- |
-| `0.012` | `1.0.12` | `v1.0.12` |
-| `0.013` | `1.0.13` | `v1.0.13` |
-| **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
+| `0.014` | `1.0.14` | `v1.0.14` |
+| `0.015` | `1.0.15` | `v1.0.15` |
+| **`0.016`** | **`1.0.16`** | **`v1.0.16`** |
 
 The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.016`, or by pushing a correctly formatted package tag.
 
