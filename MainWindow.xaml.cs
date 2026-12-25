@@ -742,6 +742,21 @@ public sealed partial class MainWindow : Window
         window.Activate();
     }
 
+    private async void InstallModService_Click(object sender, RoutedEventArgs e)
+    {
+        ModServiceStatusText.Text = "Service : demande d’installation…";
+        var result = await ModServiceInstaller.InstallAndStartAsync();
+        ModServiceStatusText.Text = result.Message;
+    }
+
+    private async void StartModAgent_Click(object sender, RoutedEventArgs e)
+    {
+        bool started = await ModAgentLauncher.StartAsync();
+        ModServiceStatusText.Text = started
+            ? "Agent utilisateur : démarré ou déjà actif"
+            : "Agent utilisateur : exécutable introuvable ou démarrage impossible";
+    }
+
     private async void CheckModService_Click(object sender, RoutedEventArgs e)
     {
         ModServiceStatusText.Text = "Service : vérification en cours…";
