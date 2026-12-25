@@ -291,6 +291,7 @@ internal static class LocalizationService
             ["Mica n’est pas pris en charge sur cette session Windows."] = ("Mica n’est pas pris en charge sur cette session Windows.", "Mica is not supported in this Windows session."),
             ["Saisis un nom de processus (ex : notepad ou chrome)."] = ("Saisis un nom de processus (ex : notepad ou chrome).", "Enter a process name (e.g. notepad or chrome)."),
             ["Ctrl + Maj"] = ("Ctrl + Maj", "Ctrl + Shift"),
+            ["Maj"] = ("Maj", "Shift"),
             ["Personnalise l'overlay de glisser-déposer de Windows 11."] = ("Personnalise l'overlay de glisser-déposer de Windows 11.", "Customize the Windows 11 drag-and-drop overlay."),
             ["Petit utilitaire Windows qui remplace la bitmap utilisée par le thème DragDrop. Le programme applique la modification à la ressource graphique chargée en mémoire, puis se termine. L'effet reste en place jusqu'au redémarrage de Windows."] = ("Petit utilitaire Windows qui remplace la bitmap utilisée par le thème DragDrop. Le programme applique la modification à la ressource graphique chargée en mémoire, puis se termine. L'effet reste en place jusqu'au redémarrage de Windows.", "A small Windows utility that replaces the bitmap used by the DragDrop theme. It updates the graphic resource loaded in memory, then exits. The effect remains until Windows restarts."),
             ["StartupTask — exécution ponctuelle"] = ("StartupTask — exécution ponctuelle", "StartupTask — one-time execution"),
@@ -528,6 +529,8 @@ internal static class LocalizationService
         dialog.CloseButtonText = Get(dialog.CloseButtonText ?? string.Empty);
         if (dialog.Content is string content)
             dialog.Content = Get(content);
+        else if (dialog.Content is FrameworkElement contentElement)
+            Apply(contentElement);
         Apply(dialog);
     }
 
