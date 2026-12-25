@@ -537,4 +537,5 @@ Fin de la mémoire de référence CENTRUM.
 - Documentation ajoutée : `docs/SERVICE_INSTALLATION_DIAGNOSTICS.md`; README mis à jour avec le chemin du journal et le guide de diagnostic.
 - Limite : aucune exécution du Service Control Manager sur Windows réel n'a été faite depuis cet environnement. Le journal améliore l'observabilité et le SID ACL réduit un risque de localisation, mais cela ne prouve pas encore que le code 90 est corrigé.
 - Prochaine validation : contrôler la CI sur le HEAD complet de cette branche ; demander ensuite le journal exact d'une tentative qui échoue si le code 90 persiste ; corriger la cause précise identifiée. Tester première installation, mise à jour, service Running/Stopped, refus UAC, échec de démarrage, rollback, désinstallation Velopack et absence de service orphelin.
-- Release note préparée : **CENTRUM 0.016 — Service Reliability**. Ne pas annoncer la version comme prête à publier avant CI et tests runtime Windows.
+- PR de préparation : #12 (brouillon), https://github.com/Ulai12/CENTRUM/pull/12 ; branche `feature/centrum-v016-service-reliability`, base `main`. Aucun merge ni tag n'a été créé.
+- Notes de version préparées dans `docs/releases/0.016.md`. Ne pas annoncer la version comme prête à publier avant CI et tests runtime Windows.
