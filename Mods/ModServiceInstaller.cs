@@ -130,7 +130,7 @@ try {
         $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if ($service -and $service.State -eq 'Running') { $started = $true; break }
     }
-    if (-not $started) { throw 'Le nouveau service n'a pas atteint l'état Running.' }
+    if (-not $started) { throw 'Le nouveau service n''a pas atteint l''état Running.' }
 
     if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
         try { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop }
