@@ -19,7 +19,7 @@
         </Border>
         <TextBlock Text="CENTRUM" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" VerticalAlignment="Center" />
         <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
-          <TextBlock x:Name="AppVersionBadge" Text="0.014" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+          <TextBlock x:Name="AppVersionBadge" Text="0.015" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
         </Border>
       </StackPanel>
     </Grid>
@@ -64,8 +64,15 @@
             </StackPanel>
           </NavigationViewItem.Content>
         </NavigationViewItem>
-        <NavigationViewItem Content="Paramètres" Tag="settings">
-          <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
+        <NavigationViewItem x:Name="SettingsNavItem" Content="Paramètres" Tag="settings" ToolTipService.ToolTip="Paramètres · fenêtres centrées pendant cette session">
+          <NavigationViewItem.Icon>
+            <Grid Width="30" Height="30">
+              <FontIcon Glyph="&#xE713;" FontSize="18" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Border x:Name="CenteredCountBadge" MinWidth="17" Height="17" Padding="3,0" CornerRadius="9" Background="#16A34A" BorderBrush="{ThemeResource CardSurfaceBrush}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <TextBlock x:Name="CenteredCountBadgeText" Text="0" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+          </NavigationViewItem.Icon>
         </NavigationViewItem>
       </NavigationView.FooterMenuItems>
 
@@ -1020,9 +1027,36 @@
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="10">
+                  <TextBlock Text="CRÉATION &amp; DÉVELOPPEMENT" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                  <TextBlock Text="JULAI GAVENOU" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                  <TextBlock Text="Créateur et développeur principal de CENTRUM. Conception du produit, développement logiciel et maintenance du projet." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <HyperlinkButton Content="Profil développeur · GitHub" NavigateUri="https://github.com/Ulai12" Padding="0" />
+                  <TextBlock Text="© 2026 JULAI GAVENOU. Tous droits réservés, sous réserve des licences des composants tiers." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="CONDITIONS D’UTILISATION" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                  <TextBlock Text="CENTRUM est fourni comme outil de productivité Windows. Vous êtes responsable des fenêtres, applications et paramètres que vous choisissez de modifier. Vérifiez les résultats avant d’utiliser CENTRUM dans un environnement professionnel ou critique. Toute redistribution ou modification doit respecter les licences applicables et les droits des composants tiers." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Le logiciel est fourni « en l’état », dans les limites autorisées par la loi. Aucune garantie de disponibilité, d’absence d’erreur ou d’adéquation à un usage particulier n’est promise. L’utilisation du logiciel vaut acceptation de ces conditions." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="MENTIONS LÉGALES" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                  <TextBlock Text="Éditeur et responsable du projet : JULAI GAVENOU. Projet : CENTRUM. Dépôt et canal public de développement : GitHub · Ulai12/CENTRUM. CENTRUM est un logiciel indépendant et n’est ni édité, ni sponsorisé, ni certifié par Microsoft." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Windows, WinUI et .NET sont des marques ou technologies de leurs propriétaires respectifs. Les composants tiers restent soumis à leurs propres licences. Les informations d’identification commerciale ou d’immatriculation ne sont pas publiées dans cette version." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <HyperlinkButton Content="Dépôt officiel de CENTRUM" NavigateUri="https://github.com/Ulai12/CENTRUM" Padding="0" />
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
                   <TextBlock Text="DÉPENDANCES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
                   <TextBlock Text="Velopack est utilisé pour les mises à jour (licence MIT). Les composants Microsoft .NET et Windows App SDK sont distribués sous leurs licences open source respectives." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  <StackPanel x:Name="CreditsLinks" Orientation="Horizontal" Spacing="12">
+                  <StackPanel x:Name="CreditsLinks" Orientation="Vertical" Spacing="8">
                     <HyperlinkButton Content="Licence Windows App SDK" NavigateUri="https://github.com/microsoft/WindowsAppSDK/blob/main/LICENSE" Padding="0" />
                     <HyperlinkButton Content="Licence .NET" NavigateUri="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT" Padding="0" />
                     <HyperlinkButton Content="Licence Velopack" NavigateUri="https://github.com/velopack/velopack/blob/develop/LICENSE" Padding="0" />
