@@ -522,3 +522,16 @@ Fin de la mémoire de référence CENTRUM.
 - Crédits : ajout de JULAI GAVENOU comme créateur/développeur principal, lien GitHub, conditions d'utilisation, mentions légales et rappel des licences tierces. Aucune adresse, immatriculation ou donnée commerciale non fournie n'a été inventée.
 - Aucun numéro de version projet incrémenté : le projet reste en version package `1.0.15` / affichage `0.015`. Aucune release n'a été créée.
 - Contrôle au moment de cette note : les fichiers distants ont été relus et les SHA vérifiés. Aucun run CI associé au dernier commit n'était encore visible ; aucun build ne doit être déclaré réussi avant le résultat GitHub Actions. Tests runtime Windows encore requis pour Window Motion, raccourcis et navigation responsive.
+
+
+### Localisation bilingue français / anglais — 25/12/2026
+
+- Branche finale : `feature/centrum-bilingual-localization-ready`, PR draft #10 vers `feature/centrum-mods-foundation`. Les PR #8 et #9 ont été fermées car leurs branches de base étaient devenues obsolètes.
+- Ajout de `LocalizationService.cs` : dictionnaire FR/EN, langue française par défaut, mémorisation du choix dans `HKCU\\Software\\CENTRUM\\Preferences` (compatible avec l’installation desktop non empaquetée), traduction bidirectionnelle des contrôles WinUI (TextBlock, ContentControl, TextBox, ToggleSwitch, infobulles et noms d’accessibilité).
+- Ajout du sélecteur Français / English dans Paramètres. Le changement est appliqué sans redémarrage ; les fenêtres de détails Mods déjà ouvertes se rafraîchissent également.
+- Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, compteurs de fenêtres centrées, états dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et dialogues.
+- Les évolutions de la branche de base sont conservées : affichage 0.015, compteur vert dans Paramètres, crédits et mentions légales, navigation compacte, cadence Window Motion et recherche élargie de raccourcis.
+- README enrichi avec les instructions de changement de langue.
+- Un run CI antérieur a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et les scripts PowerShell. Le run sur le HEAD final après synchronisation des derniers changements reste à confirmer.
+- Validation runtime encore requise sous Windows : bascule FR → EN → FR, persistance après redémarrage, navigation compacte, compteur, raccourcis, fenêtres dynamiques, Mods et dialogues de mise à jour ; vérifier les débordements en anglais aux différentes largeurs et échelles DPI.
+- Ne pas annoncer la localisation complète avant le résultat CI final et les essais runtime. Aucun merge ni release n’est effectué par cette tâche.
