@@ -43,7 +43,7 @@ Un lien vers une release n'est pas une preuve que son binaire est sûr. CENTRUM 
 
 ## Étapes suivantes
 
-1. Ajouter la désinstallation du service, la récupération après mise à jour et la validation de l'intégrité du dossier de service copié dans ProgramData.
+1. Tester sur Windows réel la désinstallation Setup, la transaction de mise à jour et le rollback ; ajouter une action MSI dédiée avant toute réactivation du format MSI.
 2. Signer et versionner les manifestes, calculer les empreintes SHA-256 des packages et vérifier les signatures quand elles existent.
 3. Construire le catalogue distant avec cache local, politique anti-downgrade et affichage des dates de vérification.
 4. Implémenter le gestionnaire de cycle de vie par type de mod, avec isolation de processus et journalisation.
@@ -85,9 +85,10 @@ La CI doit être exécutée sur le HEAD final après ces changements. Les tests 
 ## Cycle de vie de l'installation et de la désinstallation
 
 - L'installation vérifie qu'un service portant le nom réservé `CentrumModService` pointe déjà vers le binaire CENTRUM attendu et utilise le compte LocalService avant de le reconfigurer. Un service homonyme pointant ailleurs est refusé.
-- Après copie dans `%ProgramData%\\CENTRUM\\Mods\\Service`, chaque fichier publié est comparé à sa source par empreinte SHA-256. Un marqueur de propriété `.centrum-owner` est ensuite écrit dans le dossier du service.
-- Le service est arrêté avant remplacement des fichiers lors d'une mise à jour, puis redémarré après vérification des empreintes.
+- Les mises à jour du service sont transactionnelles : les fichiers sont d'abord copiés dans un dossier de staging frère du dossier actif, puis chaque fichier est comparé à sa source par SHA-256 et les ACL LocalService sont préparées. Le service actif n'est arrêté qu'après validation complète du staging.
+- Le dossier actif est renommé en sauvegarde, puis le staging prend sa place sur le même volume. Le service est reconfiguré/démarré et son état `Running` est vérifié avant suppression de la sauvegarde.
+- Si le basculement, la configuration ou le démarrage échoue, le script retire la nouvelle version, restaure le dossier de sauvegarde et tente de redémarrer le service précédent. Si la restauration échoue, le dossier de sauvegarde est conservé et son chemin est indiqué dans la sortie du script.
 - Le désinstalleur Velopack Setup appelle `OnBeforeUninstallFastCallback`. Le nettoyage demande l'élévation nécessaire, vérifie le chemin du binaire, le nom d'affichage et le compte du service, arrête le service, attend sa disparition du SCM, arrête uniquement les agents dont le chemin correspond à l'installation courante, puis supprime le dossier du service et les dossiers parents devenus vides.
 - Les erreurs, refus UAC et délais dépassés sont consignés dans `%TEMP%\\CENTRUM-Mods-Uninstall.log`. Un refus d'élévation ou un échec d'arrêt peut laisser le service installé ; le hook Velopack ne peut pas annuler l'opération de désinstallation.
-- **Limite MSI importante :** la désinstallation d'un package MSI est exécutée par `msiexec` et ne déclenche pas le hook Velopack de l'application. Le workflow de release produit encore un MSI ; le nettoyage automatique du service par cette voie n'est donc pas couvert. Ajouter une action personnalisée MSI ou retirer temporairement ce format avant de déclarer la désinstallation complète.
+- **Politique MSI :** la documentation Velopack confirme que la désinstallation MSI est gérée par `msiexec` et ne déclenche pas le hook applicatif `OnBeforeUninstallFastCallback`. Aucune extension/action personnalisée MSI n'est exposée par les options documentées de `vpk pack`. Le workflow de release n'utilise donc plus `--msi` : seuls Setup Velopack et l'archive portable sont produits. Réactiver MSI uniquement après ajout d'une action Windows Installer testée qui appelle le même nettoyage privilégié, aussi bien en désinstallation normale qu'en upgrade/rollback.
 - Les tests de désinstallation Setup et MSI, avec service actif/inactif, refus UAC, service homonyme non-CENTRUM, mises à jour et plusieurs sessions Windows, restent obligatoires sur une machine Windows réelle.
