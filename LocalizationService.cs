@@ -294,6 +294,38 @@ internal static class LocalizationService
             ["Saisis un nom de processus (ex : notepad ou chrome)."] = ("Saisis un nom de processus (ex : notepad ou chrome).", "Enter a process name (e.g. notepad or chrome)."),
             ["Ctrl + Maj"] = ("Ctrl + Maj", "Ctrl + Shift"),
             ["Maj"] = ("Maj", "Shift"),
+            ["Actif. Les nouvelles fenêtres compatibles sont centrées."] = ("Actif. Les nouvelles fenêtres compatibles sont centrées.", "Active. New compatible windows are centered."),
+            ["Windows n’a pas pu réduire cette fenêtre."] = ("Windows n’a pas pu réduire cette fenêtre.", "Windows could not minimize this window."),
+            ["Tout centrer · profil personnalisé"] = ("Tout centrer · profil personnalisé", "Center all · custom profile"),
+            ["Centrée"] = ("Centrée", "Centered"),
+            ["Centrée · profil personnalisé"] = ("Centrée · profil personnalisé", "Centered · custom profile"),
+            ["Fenêtre centrée."] = ("Fenêtre centrée.", "Window centered."),
+            ["Fenêtre maximisée — active la restauration dans Paramètres pour la centrer."] = ("Fenêtre maximisée — active la restauration dans Paramètres pour la centrer.", "Window is maximized — enable restore in Settings to center it."),
+            ["Fenêtre en plein écran ignorée."] = ("Fenêtre en plein écran ignorée.", "Full-screen window ignored."),
+            ["Cette fenêtre n’est plus disponible pour le centrage."] = ("Cette fenêtre n’est plus disponible pour le centrage.", "This window is no longer available for centering."),
+            ["Impossible d’appliquer ces dimensions à cette fenêtre."] = ("Impossible d’appliquer ces dimensions à cette fenêtre.", "Unable to apply these dimensions to this window."),
+            ["Aucune fenêtre compatible à centrer."] = ("Aucune fenêtre compatible à centrer.", "No compatible windows to center."),
+            ["Centrée (écran principal)"] = ("Centrée (écran principal)", "Centered (primary display)"),
+            ["Fenêtre active centrée."] = ("Fenêtre active centrée.", "Active window centered."),
+            ["La fenêtre active est maximisée (restauration désactivée dans Paramètres)."] = ("La fenêtre active est maximisée (restauration désactivée dans Paramètres).", "The active window is maximized (restore is disabled in Settings)."),
+            ["La fenêtre active est en plein écran et n’a pas été déplacée."] = ("La fenêtre active est en plein écran et n’a pas été déplacée.", "The active window is full-screen and was not moved."),
+            ["Aucune fenêtre compatible à déplacer."] = ("Aucune fenêtre compatible à déplacer.", "No compatible windows to move."),
+            ["Aucun écran détecté."] = ("Aucun écran détecté.", "No displays detected."),
+            ["Écran suivant"] = ("Écran suivant", "Next display"),
+            ["Fenêtre déplacée et centrée sur l’écran suivant."] = ("Fenêtre déplacée et centrée sur l’écran suivant.", "Window moved and centered on the next display."),
+            ["Un seul écran détecté — fenêtre centrée."] = ("Un seul écran détecté — fenêtre centrée.", "Only one display detected — window centered."),
+            ["La fenêtre est en plein écran et n’a pas été déplacée."] = ("La fenêtre est en plein écran et n’a pas été déplacée.", "The window is full-screen and was not moved."),
+            ["Impossible de déplacer cette fenêtre."] = ("Impossible de déplacer cette fenêtre.", "Unable to move this window."),
+            ["Le suivi de la fenêtre active n’a pas pu démarrer."] = ("Le suivi de la fenêtre active n’a pas pu démarrer.", "Active-window tracking could not start."),
+            ["Un événement de fenêtre n’a pas pu être traité."] = ("Un événement de fenêtre n’a pas pu être traité.", "A window event could not be processed."),
+            ["Automatique · profil personnalisé"] = ("Automatique · profil personnalisé", "Automatic · custom profile"),
+            ["Les paramètres enregistrés n’ont pas pu être chargés. Les réglages par défaut sont actifs."] = ("Les paramètres enregistrés n’ont pas pu être chargés. Les réglages par défaut sont actifs.", "Saved settings could not be loaded. Default settings are active."),
+            ["Page précédente"] = ("Page précédente", "Previous page"),
+            ["Pavé numérique ×"] = ("Pavé numérique ×", "Numpad ×"),
+            ["Pavé numérique +"] = ("Pavé numérique +", "Numpad +"),
+            ["Pavé numérique −"] = ("Pavé numérique −", "Numpad −"),
+            ["Pavé numérique ,"] = ("Pavé numérique ,", "Numpad ,"),
+            ["Pavé numérique ÷"] = ("Pavé numérique ÷", "Numpad ÷"),
             ["Personnalise l'overlay de glisser-déposer de Windows 11."] = ("Personnalise l'overlay de glisser-déposer de Windows 11.", "Customize the Windows 11 drag-and-drop overlay."),
             ["Petit utilitaire Windows qui remplace la bitmap utilisée par le thème DragDrop. Le programme applique la modification à la ressource graphique chargée en mémoire, puis se termine. L'effet reste en place jusqu'au redémarrage de Windows."] = ("Petit utilitaire Windows qui remplace la bitmap utilisée par le thème DragDrop. Le programme applique la modification à la ressource graphique chargée en mémoire, puis se termine. L'effet reste en place jusqu'au redémarrage de Windows.", "A small Windows utility that replaces the bitmap used by the DragDrop theme. It updates the graphic resource loaded in memory, then exits. The effect remains until Windows restarts."),
             ["StartupTask — exécution ponctuelle"] = ("StartupTask — exécution ponctuelle", "StartupTask — one-time execution"),
@@ -390,6 +422,14 @@ internal static class LocalizationService
             var clearRules = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Cette action supprimera les (\d+) règles personnalisées enregistrées\.$");
             if (clearRules.Success) return $"This will delete {clearRules.Groups[1].Value} saved custom rules.";
 
+            var numericPad = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Pavé numérique (.+)$");
+            if (numericPad.Success) return $"Numpad {numericPad.Groups[1].Value}";
+            var centeredPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Centrée \\((\\d+) %\\)$");
+            if (centeredPercent.Success) return $"Centered ({centeredPercent.Groups[1].Value}%)";
+            var windowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (\\d+) % et centrée\\.$");
+            if (windowPercent.Success) return $"Window resized to {windowPercent.Groups[1].Value}% and centered.";
+            var activeWindowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre active ajustée à (\\d+) % et centrée\\.$");
+            if (activeWindowPercent.Success) return $"Active window resized to {activeWindowPercent.Groups[1].Value}% and centered.";
             var installVersion = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Installation de la version (.+)…$");
             if (installVersion.Success) return $"Installing version {installVersion.Groups[1].Value}…";
             var currentVersion = System.Text.RegularExpressions.Regex.Match(frenchText, @"^CENTRUM est à jour · Version (.+)\.$");
