@@ -27,58 +27,160 @@ $ErrorActionPreference = 'Stop'
 $source = '{{escapedSource}}'
 $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
-$marker = Join-Path $destination '.centrum-owner'
-$service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+$markerToken = '{{ServiceOwnerToken}}'
+$serviceName = '{{serviceName}}'
+$sc = '{{escapedSc}}'
+$parent = Split-Path -Parent $destination
+$transactionId = [Guid]::NewGuid().ToString('N')
+$staging = Join-Path $parent ('.Service.staging-' + $transactionId)
+$backup = Join-Path $parent ('.Service.backup-' + $transactionId)
+$service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+$serviceWasStopped = $false
+$serviceCreated = $false
+$backupMoved = $false
+$swapStarted = $false
 
-if ($service) {
-    $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
-    $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
-    if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) { exit 41 }
-    if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 46 }
-    if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -ne '{{ServiceOwnerToken}}')) { exit 47 }
-    if ($service.State -ne 'Stopped') {
-        & '{{escapedSc}}' stop '{{serviceName}}'
-        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
-        $stopped = $false
+function Invoke-Sc([string[]]$Arguments) {
+    & $sc @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "sc.exe $($Arguments -join ' ') a échoué avec le code $LASTEXITCODE."
+    }
+}
+
+try {
+    if ($service) {
+        $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
+        $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
+        if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) {
+            throw 'Le nom du service est déjà utilisé par un autre binaire.'
+        }
+        if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') {
+            throw 'Le service existant ne correspond pas à l’identité CENTRUM attendue.'
+        }
+    }
+
+    if ((Test-Path -LiteralPath $destination) -and -not $service) {
+        $existingMarker = Join-Path $destination '.centrum-owner'
+        if (-not (Test-Path -LiteralPath $existingMarker)) {
+            throw 'Le dossier ProgramData existe sans marqueur de propriété ; remplacement refusé.'
+        }
+        if ((Get-Content -LiteralPath $existingMarker -Raw).Trim() -ne $markerToken) {
+            throw 'Le marqueur de propriété du dossier ProgramData est invalide.'
+        }
+    }
+
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    New-Item -ItemType Directory -Path $staging -Force | Out-Null
+    $sourceFiles = @(Get-ChildItem -LiteralPath $source -File -Recurse -Force)
+    if ($sourceFiles.Count -eq 0) { throw 'Le package du service est vide.' }
+
+    foreach ($file in $sourceFiles) {
+        $relative = [IO.Path]::GetRelativePath($source, $file.FullName)
+        $target = Join-Path $staging $relative
+        $targetDirectory = Split-Path -Parent $target
+        New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
+        Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        $sourceHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+        if ($sourceHash -ne $targetHash) { throw "Échec SHA-256 pour $relative." }
+    }
+
+    & icacls.exe $staging /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Attribution des ACL impossible (code $LASTEXITCODE)." }
+    Set-Content -LiteralPath (Join-Path $staging '.centrum-owner') -Value $markerToken -NoNewline
+
+    # Tous les fichiers sont prêts et vérifiés : seulement maintenant arrêter le service.
+    if ($service) {
+        if ($service.State -ne 'Stopped') {
+            Invoke-Sc @('stop', $serviceName)
+            $stopped = $false
+            for ($i = 0; $i -lt 40; $i++) {
+                Start-Sleep -Milliseconds 250
+                $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+                if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+            }
+            if (-not $stopped) { throw 'Le service existant ne s’est pas arrêté dans le délai prévu.' }
+        }
+        $serviceWasStopped = $true
+    }
+
+    $swapStarted = $true
+    if (Test-Path -LiteralPath $destination) {
+        Move-Item -LiteralPath $destination -Destination $backup -ErrorAction Stop
+        $backupMoved = $true
+    }
+    Move-Item -LiteralPath $staging -Destination $destination -ErrorAction Stop
+
+    $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
+    if ($service) {
+        Invoke-Sc @('config', $serviceName, 'binPath=', ('"' + $binary + '"'), 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService')
+    } else {
+        Invoke-Sc @('create', $serviceName, 'binPath=', ('"' + $binary + '"'), 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService', 'DisplayName=', 'CENTRUM Mod Service')
+        $serviceCreated = $true
+    }
+    Invoke-Sc @('description', $serviceName, 'Supervision locale de CENTRUM Mods')
+    Invoke-Sc @('start', $serviceName)
+
+    $started = $false
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+        if ($service -and $service.State -eq 'Running') { $started = $true; break }
+    }
+    if (-not $started) { throw 'Le nouveau service n’a pas atteint l’état Running.' }
+
+    if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
+        try { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning "Ancienne sauvegarde conservée pour nettoyage manuel : $backup" }
+    }
+    exit 0
+}
+catch {
+    $failure = $_.Exception.Message
+    Write-Output "Échec de transaction : $failure"
+
+    if ($serviceCreated) {
+        & $sc stop $serviceName 2>$null
+        & $sc delete $serviceName 2>$null
         for ($i = 0; $i -lt 20; $i++) {
             Start-Sleep -Milliseconds 250
-            $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
-            if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+            $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+            if (-not $service) { break }
         }
-        if (-not $stopped) { exit 42 }
+    } elseif ($service -and $swapStarted) {
+        $current = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+        if ($current -and $current.State -ne 'Stopped') {
+            & $sc stop $serviceName 2>$null
+            for ($i = 0; $i -lt 32; $i++) {
+                Start-Sleep -Milliseconds 250
+                $current = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+                if (-not $current -or $current.State -eq 'Stopped') { break }
+            }
+        }
     }
-} elseif ((Test-Path -LiteralPath $destination) -and -not (Test-Path -LiteralPath $marker)) {
-    exit 43
-}
 
-New-Item -ItemType Directory -Path $destination -Force | Out-Null
-$sourceFiles = @(Get-ChildItem -LiteralPath $source -File -Recurse -Force)
-if ($sourceFiles.Count -eq 0) { exit 44 }
-foreach ($file in $sourceFiles) {
-    $relative = [IO.Path]::GetRelativePath($source, $file.FullName)
-    $target = Join-Path $destination $relative
-    $targetDirectory = Split-Path -Parent $target
-    New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
-    Copy-Item -LiteralPath $file.FullName -Destination $target -Force
-    $sourceHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-    $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
-    if ($sourceHash -ne $targetHash) { exit 45 }
-}
-& icacls.exe $destination /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Set-Content -LiteralPath $marker -Value '{{ServiceOwnerToken}}' -NoNewline
+    if ($swapStarted -and (Test-Path -LiteralPath $destination)) {
+        try { Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop }
+        catch { Write-Output "Impossible de retirer le nouveau dossier : $($_.Exception.Message)" }
+    }
+    if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
+        try {
+            Move-Item -LiteralPath $backup -Destination $destination -ErrorAction Stop
+            $backupMoved = $false
+        }
+        catch {
+            Write-Output "ATTENTION : sauvegarde conservée à $backup ; restauration impossible : $($_.Exception.Message)"
+        }
+    }
 
-if ($service) {
-    & '{{escapedSc}}' config '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
-} else {
-    & '{{escapedSc}}' create '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '"CENTRUM Mod Service"'
+    if ($service -and -not $serviceCreated -and ($serviceWasStopped -or $swapStarted)) {
+        & $sc start $serviceName 2>$null
+    }
+    if (Test-Path -LiteralPath $staging) {
+        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    exit 90
 }
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& '{{escapedSc}}' description '{{serviceName}}' 'Supervision locale de CENTRUM Mods'
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& '{{escapedSc}}' start '{{serviceName}}'
-if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) { exit $LASTEXITCODE }
-exit 0
 """;
 
         try
