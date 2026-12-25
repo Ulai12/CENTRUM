@@ -21,7 +21,15 @@ public sealed class ModDetailsWindow : Window
         Title = $"{manifest.Name} · CENTRUM Mods";
         SystemBackdrop = new MicaBackdrop();
         Content = BuildContent();
+        LocalizationService.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
         SizeAndCenterWindow();
+    }
+
+    private void OnLanguageChanged()
+    {
+        Title = $"{_manifest.Name} · CENTRUM Mods";
+        Content = BuildContent();
     }
 
     private UIElement BuildContent()
@@ -31,31 +39,31 @@ public sealed class ModDetailsWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         var header = new StackPanel { Spacing = 6 };
-        header.Children.Add(new TextBlock { Text = "CENTRUM MODS · FICHE TECHNIQUE", FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 168, 133, 255)) });
+        header.Children.Add(new TextBlock { Text = LocalizationService.Get("CENTRUM MODS · FICHE TECHNIQUE"), FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 168, 133, 255)) });
         header.Children.Add(new TextBlock { Text = _manifest.Name, FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White) });
         header.Children.Add(new TextBlock { Text = _manifest.Summary, FontSize = 14, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 190, 185, 204)) });
         Grid.SetRow(header, 0);
         root.Children.Add(header);
 
         var content = new StackPanel { Spacing = 14 };
-        content.Children.Add(Section("Présentation", _manifest.Description));
-        content.Children.Add(Section("Provenance", null,
+        content.Children.Add(Section(LocalizationService.Get("Présentation"), _manifest.Description));
+        content.Children.Add(Section(LocalizationService.Get("Provenance"), null,
             ("Éditeur / auteur", _manifest.Publisher), ("Version upstream", _manifest.Version),
             ("Dépôt source", _manifest.RepositoryUrl), ("Dernière release connue", _manifest.LastUpstreamRelease),
             ("Release", _manifest.ReleaseUrl)));
-        content.Children.Add(Section("Licence et distribution", null,
+        content.Children.Add(Section(LocalizationService.Get("Licence et distribution"), null,
             ("Licence", _manifest.License), ("Texte de licence", _manifest.LicenseUrl),
             ("Distribution", _manifest.DistributionSummary)));
-        content.Children.Add(Section("Exécution et permissions", null,
+        content.Children.Add(Section(LocalizationService.Get("Exécution et permissions"), null,
             ("Type d’exécution", _manifest.ExecutionModel), ("Comportement", _manifest.RuntimeBehavior),
             ("Permissions", _manifest.PermissionSummary), ("Compatibilité", _manifest.SupportedSystems)));
-        content.Children.Add(Section("Vérification CENTRUM", _manifest.VerificationSummary));
-        content.Children.Add(Section("Capacités", string.Join(Environment.NewLine, _manifest.Capabilities.Select(x => "• " + x))));
-        content.Children.Add(Section("Notes techniques", string.Join(Environment.NewLine, _manifest.TechnicalNotes.Select(x => "• " + x))));
+        content.Children.Add(Section(LocalizationService.Get("Vérification CENTRUM"), _manifest.VerificationSummary));
+        content.Children.Add(Section(LocalizationService.Get("Capacités"), string.Join(Environment.NewLine, _manifest.Capabilities.Select(x => "• " + x))));
+        content.Children.Add(Section(LocalizationService.Get("Notes techniques"), string.Join(Environment.NewLine, _manifest.TechnicalNotes.Select(x => "• " + x))));
 
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Spacing = 10 };
-        footer.Children.Add(new HyperlinkButton { Content = "Ouvrir le dépôt source", NavigateUri = new Uri(_manifest.RepositoryUrl) });
-        footer.Children.Add(new HyperlinkButton { Content = "Voir la release upstream", NavigateUri = new Uri(_manifest.ReleaseUrl) });
+        footer.Children.Add(new HyperlinkButton { Content = LocalizationService.Get("Ouvrir le dépôt source"), NavigateUri = new Uri(_manifest.RepositoryUrl) });
+        footer.Children.Add(new HyperlinkButton { Content = LocalizationService.Get("Voir la release upstream"), NavigateUri = new Uri(_manifest.ReleaseUrl) });
         content.Children.Add(footer);
 
         var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
@@ -77,7 +85,7 @@ public sealed class ModDetailsWindow : Window
             var row = new Grid { ColumnSpacing = 18 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(new TextBlock { Text = item.Label, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 160, 155, 175)) });
+            row.Children.Add(new TextBlock { Text = LocalizationService.Get(item.Label), FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 160, 155, 175)) });
             var value = new TextBlock { Text = item.Value, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Colors.White), IsTextSelectionEnabled = true };
             Grid.SetColumn(value, 1);
             row.Children.Add(value);
