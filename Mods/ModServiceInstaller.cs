@@ -57,7 +57,7 @@ try {
             throw 'Le nom du service est déjà utilisé par un autre binaire.'
         }
         if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') {
-            throw 'Le service existant ne correspond pas à l'identité CENTRUM attendue.'
+            throw 'Le service existant ne correspond pas à l''identité CENTRUM attendue.'
         }
     }
 
