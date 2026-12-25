@@ -62,7 +62,7 @@ if ($service) {
         $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if (-not $service) { $deleted = $true; break }
     }
-    if (-not $deleted) { throw 'Windows conserve encore l'enregistrement du service.' }
+    if (-not $deleted) { throw 'Windows conserve encore l''enregistrement du service.' }
 }
 
 if (Test-Path -LiteralPath $serviceDirectory) {
