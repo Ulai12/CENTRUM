@@ -7,6 +7,9 @@ public sealed record ModServiceInstallResult(bool Success, string Message);
 
 public static class ModServiceInstaller
 {
+    private const string ServiceOwnerToken = "CENTRUM.ModService.v1";
+    private const string ServiceDirectoryName = "CENTRUM\\Mods\\Service";
+
     public static async Task<ModServiceInstallResult> InstallAndStartAsync(CancellationToken cancellationToken = default)
     {
         string sourceDirectory = Path.Combine(AppContext.BaseDirectory, "Mods", "Service");
@@ -23,13 +26,48 @@ public static class ModServiceInstaller
         string script = $$"""
 $ErrorActionPreference = 'Stop'
 $source = '{{escapedSource}}'
-$destination = Join-Path $env:ProgramData 'CENTRUM\Mods\Service'
+$destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
+$binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
+$marker = Join-Path $destination '.centrum-owner'
+$service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+
+if ($service) {
+    $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
+    $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
+    if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) { exit 41 }
+    if ($service.State -eq 'Running') {
+        & '{{escapedSc}}' stop '{{serviceName}}'
+        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
+        $stopped = $false
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Milliseconds 250
+            $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+            if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+        }
+        if (-not $stopped) { exit 42 }
+    }
+} elseif ((Test-Path -LiteralPath $destination) -and -not (Test-Path -LiteralPath $marker)) {
+    exit 43
+}
+
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
-Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force
+$sourceFiles = @(Get-ChildItem -LiteralPath $source -File -Recurse -Force)
+if ($sourceFiles.Count -eq 0) { exit 44 }
+foreach ($file in $sourceFiles) {
+    $relative = [IO.Path]::GetRelativePath($source, $file.FullName)
+    $target = Join-Path $destination $relative
+    $targetDirectory = Split-Path -Parent $target
+    New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
+    Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+    $sourceHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+    $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+    if ($sourceHash -ne $targetHash) { exit 45 }
+}
 & icacls.exe $destination /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
-if ({{exists.ToString().ToLowerInvariant()}}) {
+Set-Content -LiteralPath $marker -Value '{{ServiceOwnerToken}}' -NoNewline
+
+if ($service) {
     & '{{escapedSc}}' config '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
 } else {
     & '{{escapedSc}}' create '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '"CENTRUM Mod Service"'
@@ -46,12 +84,12 @@ exit 0
         {
             int result = await RunElevatedScriptAsync(script, cancellationToken);
             if (result != 0)
-                return new(false, $"Service : Windows a refusé l'installation ou le démarrage (code {result}).");
+                return new(false, $"Service : Windows a refusé l'installation ou la vérification (code {result}).");
 
             for (int attempt = 0; attempt < 12; attempt++)
             {
                 if (await ModServiceClient.IsAvailableAsync(cancellationToken))
-                    return new(true, "Service : installé et opérationnel (compte LocalService).");
+                    return new(true, "Service : installé, vérifié et opérationnel (compte LocalService).");
                 await Task.Delay(500, cancellationToken);
             }
 
@@ -64,6 +102,107 @@ exit 0
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or OperationCanceledException)
         {
             return new(false, $"Service : installation impossible ({ex.Message}).");
+        }
+    }
+
+    /// <summary>
+    /// Nettoie les composants CENTRUM Mods avant la suppression de l'application par Velopack.
+    /// Ne supprime le service que si son chemin, son nom et son compte correspondent à CENTRUM.
+    /// </summary>
+    public static void UninstallBeforeApplicationRemoval()
+    {
+        string serviceDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            ServiceDirectoryName);
+        string marker = Path.Combine(serviceDirectory, ".centrum-owner");
+
+        if (!File.Exists(marker))
+        {
+            WriteUninstallLog("Marqueur de propriété absent : nettoyage du service ignoré par sécurité.");
+            return;
+        }
+
+        try
+        {
+            if (!string.Equals(File.ReadAllText(marker).Trim(), ServiceOwnerToken, StringComparison.Ordinal))
+            {
+                WriteUninstallLog("Marqueur de propriété non reconnu : aucune suppression effectuée.");
+                return;
+            }
+
+            string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
+            string escapedSc = sc.Replace("'", "''");
+            string escapedServiceDirectory = serviceDirectory.Replace("'", "''");
+            string expectedBinary = Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName).Replace("'", "''");
+            string expectedAgent = Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName).Replace("'", "''");
+            string serviceName = ModServiceProtocol.ServiceName;
+
+            string script = $$"""
+$ErrorActionPreference = 'Stop'
+$destination = '{{escapedServiceDirectory}}'
+$expectedBinary = [IO.Path]::GetFullPath('{{expectedBinary}}')
+$expectedAgent = [IO.Path]::GetFullPath('{{expectedAgent}}')
+$service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+
+if ($service) {
+    $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
+    $actualBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
+    if ([IO.Path]::GetFullPath($actualBinary) -ine $expectedBinary) { exit 51 }
+    if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 52 }
+
+    if ($service.State -eq 'Running') {
+        & '{{escapedSc}}' stop '{{serviceName}}'
+        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
+        $stopped = $false
+        for ($i = 0; $i -lt 32; $i++) {
+            Start-Sleep -Milliseconds 250
+            $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+            if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+        }
+        if (-not $stopped) { exit 53 }
+    }
+
+    & '{{escapedSc}}' delete '{{serviceName}}'
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1072) { exit $LASTEXITCODE }
+    $deleted = $false
+    for ($i = 0; $i -lt 24; $i++) {
+        Start-Sleep -Milliseconds 250
+        $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+        if (-not $service) { $deleted = $true; break }
+    }
+    if (-not $deleted) { exit 54 }
+}
+
+Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
+    if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
+        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
+$modsParent = Split-Path -Parent $destination
+if ((Test-Path -LiteralPath $modsParent) -and -not (Get-ChildItem -LiteralPath $modsParent -Force)) {
+    Remove-Item -LiteralPath $modsParent -Force
+}
+$centrumParent = Split-Path -Parent $modsParent
+if ((Test-Path -LiteralPath $centrumParent) -and -not (Get-ChildItem -LiteralPath $centrumParent -Force)) {
+    Remove-Item -LiteralPath $centrumParent -Force
+}
+exit 0
+""";
+
+            int result = RunElevatedScript(script, TimeSpan.FromSeconds(24));
+            WriteUninstallLog(result == 0
+                ? "Nettoyage Velopack terminé : agent arrêté, service supprimé et dossier ProgramData nettoyé."
+                : $"Nettoyage Velopack incomplet (code {result}). Le service ou ses fichiers peuvent nécessiter une intervention administrateur.");
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            WriteUninstallLog("Élévation refusée pendant la désinstallation : le service n'a pas été supprimé.");
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            WriteUninstallLog($"Échec du nettoyage avant désinstallation : {ex}");
         }
     }
 
@@ -99,5 +238,43 @@ exit 0
             ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
         await process.WaitForExitAsync(cancellationToken);
         return process.ExitCode;
+    }
+
+    private static int RunElevatedScript(string script, TimeSpan timeout)
+    {
+        string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        var startInfo = new ProcessStartInfo(powershell)
+        {
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-NonInteractive");
+        startInfo.ArgumentList.Add("-Command");
+        startInfo.ArgumentList.Add(script);
+
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
+        if (!process.WaitForExit((int)timeout.TotalMilliseconds))
+        {
+            try { process.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+            throw new TimeoutException("Le nettoyage du service a dépassé le délai autorisé par Velopack.");
+        }
+        return process.ExitCode;
+    }
+
+    private static void WriteUninstallLog(string message)
+    {
+        try
+        {
+            string path = Path.Combine(Path.GetTempPath(), "CENTRUM-Mods-Uninstall.log");
+            File.AppendAllText(path, $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Le journal de nettoyage ne doit jamais interrompre la désinstallation.
+        }
     }
 }
