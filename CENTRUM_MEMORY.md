@@ -338,3 +338,11 @@ Fin de la mémoire de référence CENTRUM.
 - Limites explicites de cette fondation : l'installation du service avec confirmation UAC et le démarrage de l'agent sont implémentés ; la désinstallation du service, le lancement/arrêt des mods, le téléchargement et la vérification SHA-256/signature des packages, le catalogue distant, les journaux détaillés et la page d'activité restent à faire. L'état de service reste « non détecté » tant que le service n'est pas installé et démarré.
 - Validation requise : compilation .NET 11 de l'application, du service et de l'agent via GitHub Actions ; puis tests Windows réels de l'installation/arrêt du service, ACL IPC depuis une session utilisateur standard, reconnexion de l'agent, multi-session et ouverture/fermeture de la fenêtre de détails.
 - Aucune version publique ni release n'a été préparée ou publiée dans ce lot. Aucun merge vers `main` n'est autorisé par cette tâche.
+
+
+### Correctif CI après première PR — 25/12/2026
+
+- Échec du workflow PR #7 sur le commit `bbf95ca711cb4c4315470b67cabb44c3a2898a89`.
+- Cause confirmée dans les logs : `ModDetailsWindow.cs` ne résolvait pas `ColorHelper`, `Colors` et `Win32Interop` (CS0103). Le XAML compiler signalait ensuite WMC9999.
+- Correctif commité : `b74cba780ef3b77689ac0029a2149fc3ba62a1e9`, ajout de `using Microsoft.UI;` dans `ModDetailsWindow.cs`, conforme aux imports de la fenêtre principale.
+- Le nouveau build doit confirmer la correction ; aucune réussite CI ne doit être annoncée avant la fin du workflow.
