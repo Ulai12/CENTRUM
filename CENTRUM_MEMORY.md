@@ -361,3 +361,14 @@ Fin de la mémoire de référence CENTRUM.
 - Le script d'installation copie le service dans ProgramData et ajoute des droits RX à LocalService, mais l'intégrité du binaire copié n'est pas vérifiée et la désinstallation/récupération après mise à jour ne sont pas implémentées. Vérifier explicitement les ACL effectives du dossier sur Windows avant de considérer le service prêt pour un déploiement général.
 - Prochaine étape technique recommandée : durcir le canal IPC (identité client issue du handle, PID/session validés, limites de taille et de concurrence, délais d'inactivité), corriger l'unicité de l'agent par session, puis ajouter la désinstallation et la vérification d'intégrité du service. Les tests Windows réels restent obligatoires pour valider ces comportements.
 - Aucune fusion vers `main`, aucun package utilisateur et aucune release n'ont été effectués.
+
+
+### Durcissement IPC et gestion multi-session — 25/12/2026
+
+- CI précédente vérifiée : run `51726236520`, commit `e91374677c3d028d6b2d5b414206d60bad95b0e4`, terminé `success`.
+- Correctifs préparés sur `feature/centrum-mods-foundation` : le service récupère désormais le PID réel du client avec `GetNamedPipeClientProcessId`, puis sa session Windows avec `ProcessIdToSessionId`. Les champs PID/session du JSON doivent correspondre à ces valeurs avant d'accepter une requête.
+- Le protocole serveur reste limité aux opérations `status`, `agent.heartbeat` et `agent.bye`. Aucun lancement arbitraire de processus n'est exposé.
+- Ajout d'une lecture IPC bornée à 4096 caractères, d'une limite de 8 clients simultanés et d'un état de heartbeat contenant la session réelle du client.
+- À valider : comportement du canal nommé sous LocalService sur Windows, résolution des API Win32 à la compilation .NET 11, fermeture des clients sur message invalide/trop long et charge simultanée.
+- Gestion agent : le lancement doit maintenant considérer uniquement les instances appartenant à la session Windows courante, afin que des sessions distinctes ne se bloquent pas mutuellement.
+- Ces changements restent soumis à la CI et aux tests Windows réels ; aucune affirmation de sécurité complète ou de validation runtime n'est faite.
