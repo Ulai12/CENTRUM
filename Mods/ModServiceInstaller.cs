@@ -18,7 +18,6 @@ public static class ModServiceInstaller
             return new(false, "Service : exécutable absent du package. Réinstalle une version contenant CENTRUM Mods.");
 
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
-        bool exists = await ServiceExistsAsync(sc, cancellationToken);
         string escapedSource = sourceDirectory.Replace("'", "''");
         string escapedSc = sc.Replace("'", "''");
         string serviceName = ModServiceProtocol.ServiceName;
@@ -30,6 +29,9 @@ $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
 $marker = Join-Path $destination '.centrum-owner'
 $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
+$marker = Join-Path $destination '.centrum-owner'
+$markerValid = (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq '{{ServiceOwnerToken}}')
+$ownedService = $false
 
 if ($service) {
     $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
@@ -116,20 +118,8 @@ exit 0
             ServiceDirectoryName);
         string marker = Path.Combine(serviceDirectory, ".centrum-owner");
 
-        if (!File.Exists(marker))
-        {
-            WriteUninstallLog("Marqueur de propriété absent : nettoyage du service ignoré par sécurité.");
-            return;
-        }
-
         try
         {
-            if (!string.Equals(File.ReadAllText(marker).Trim(), ServiceOwnerToken, StringComparison.Ordinal))
-            {
-                WriteUninstallLog("Marqueur de propriété non reconnu : aucune suppression effectuée.");
-                return;
-            }
-
             string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
             string escapedSc = sc.Replace("'", "''");
             string escapedServiceDirectory = serviceDirectory.Replace("'", "''");
@@ -149,6 +139,7 @@ if ($service) {
     $actualBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
     if ([IO.Path]::GetFullPath($actualBinary) -ine $expectedBinary) { exit 51 }
     if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 52 }
+    $ownedService = $true
 
     if ($service.State -eq 'Running') {
         & '{{escapedSc}}' stop '{{serviceName}}'
@@ -172,6 +163,8 @@ if ($service) {
     }
     if (-not $deleted) { exit 54 }
 }
+
+if (-not $ownedService -and -not $markerValid) { exit 0 }
 
 Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
@@ -200,24 +193,10 @@ exit 0
         {
             WriteUninstallLog("Élévation refusée pendant la désinstallation : le service n'a pas été supprimé.");
         }
-        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
             WriteUninstallLog($"Échec du nettoyage avant désinstallation : {ex}");
         }
-    }
-
-    private static async Task<bool> ServiceExistsAsync(string sc, CancellationToken cancellationToken)
-    {
-        using var process = Process.Start(new ProcessStartInfo(sc, $"query {ModServiceProtocol.ServiceName}")
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        });
-        if (process is null) return false;
-        await process.WaitForExitAsync(cancellationToken);
-        return process.ExitCode == 0;
     }
 
     private static async Task<int> RunElevatedScriptAsync(string script, CancellationToken cancellationToken)
@@ -259,7 +238,7 @@ exit 0
         if (!process.WaitForExit((int)timeout.TotalMilliseconds))
         {
             try { process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
+            catch { }
             throw new TimeoutException("Le nettoyage du service a dépassé le délai autorisé par Velopack.");
         }
         return process.ExitCode;
