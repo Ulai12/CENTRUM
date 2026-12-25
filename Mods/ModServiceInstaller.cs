@@ -115,10 +115,17 @@ exit 0
         string serviceDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             ServiceDirectoryName);
+        string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
+
+        StopCurrentInstallAgent();
+        if (!File.Exists(Path.Combine(serviceDirectory, ".centrum-owner")) && !ServiceExists(sc))
+        {
+            WriteUninstallLog("Aucun service CENTRUM Mods enregistré ; aucun nettoyage système supplémentaire requis.");
+            return;
+        }
 
         try
         {
-            string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
             string escapedSc = sc.Replace("'", "''");
             string escapedServiceDirectory = serviceDirectory.Replace("'", "''");
             string expectedBinary = Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName).Replace("'", "''");
@@ -153,7 +160,7 @@ Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutabl
 }
 
 if ($service) {
-    if ($service.State -eq 'Running') {
+    if ($service.State -ne 'Stopped') {
         & '{{escapedSc}}' stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
         $stopped = $false
@@ -176,7 +183,9 @@ if ($service) {
     if (-not $deleted) { exit 54 }
 }
 
-Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
+if (Test-Path -LiteralPath $destination) {
+    Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
+}
 $modsParent = Split-Path -Parent $destination
 if ((Test-Path -LiteralPath $modsParent) -and -not (Get-ChildItem -LiteralPath $modsParent -Force)) {
     Remove-Item -LiteralPath $modsParent -Force
@@ -200,6 +209,59 @@ exit 0
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
             WriteUninstallLog($"Échec du nettoyage avant désinstallation : {ex}");
+        }
+    }
+
+    private static bool ServiceExists(string sc)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(sc, $"query {ModServiceProtocol.ServiceName}")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            });
+            if (process is null || !process.WaitForExit(3000))
+            {
+                try { process?.Kill(entireProcessTree: true); }
+                catch { }
+                return false;
+            }
+            return process.ExitCode == 0;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private static void StopCurrentInstallAgent()
+    {
+        string expectedPath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName));
+
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.AgentExecutableName)))
+        {
+            try
+            {
+                string? actualPath = process.MainModule?.FileName;
+                if (string.IsNullOrWhiteSpace(actualPath)
+                    || !string.Equals(Path.GetFullPath(actualPath), expectedPath, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(3000);
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+            {
+                // Le processus peut disparaître ou être inaccessible pendant la désinstallation.
+            }
+            finally
+            {
+                process.Dispose();
+            }
         }
     }
 
