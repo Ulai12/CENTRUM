@@ -410,3 +410,10 @@ Fin de la mémoire de référence CENTRUM.
 - Le workflow de validation déclenché sur le commit \`e57fa1f1dc9086c345befb0b31983f65a2c75987\` est le run \`51727778121\` (#137), encore \`in_progress\` au dernier contrôle. Étapes déjà réussies : initialisation, checkout et installation .NET 11 ; publication WinUI 3 en cours. Ne pas présenter le lot comme validé avant la fin de ce run ou d'un run sur le HEAD final.
 - Le mécanisme de rollback complet d'une mise à jour interrompue n'est pas encore implémenté : si la copie ou le contrôle SHA-256 échoue après l'arrêt du service, celui-ci peut rester arrêté. Prévoir un staging/backup atomique et un redémarrage de récupération dans une phase ultérieure.
 - La limite MSI reste inchangée : le hook Velopack ne s'exécute pas pendant la désinstallation via \`msiexec\`. PR #7 reste ouverte et brouillon ; aucune fusion ni release.
+
+### Transparence sur le parcours MSI et mise à jour de la PR — 25/12/2026
+
+- HEAD de la branche après documentation : \`e9701580c937bb5532f329e2dd9cee434263b321\`.
+- Le README signale maintenant explicitement que la désinstallation MSI passe par \`msiexec\` et ne déclenche pas le hook Velopack ; le nettoyage automatique du service n'est donc pas garanti avec ce format tant qu'une action MSI dédiée n'existe pas.
+- Description de la PR #7 actualisée pour refléter le contrôle SHA-256, le nettoyage Velopack, les limites MSI, le refus UAC et l'absence de rollback complet. PR toujours ouverte, brouillon, non fusionnée.
+- Run de validation déclenché sur le commit documentaire \`e9701580c937bb5532f329e2dd9cee434263b321\` : run \`51727891975\` (#139), état initial \`in_progress\`. Le run de code \`51727778121\` (#137) sur \`e57fa1f1dc9086c345befb0b31983f65a2c75987\` était également encore en cours au dernier contrôle. Vérifier le run correspondant au HEAD final avant de déclarer le build validé.
