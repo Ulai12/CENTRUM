@@ -510,13 +510,28 @@ Fin de la mémoire de référence CENTRUM.
 - PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
 
 
+### Stabilisation interface et CI 0.015 — 25/12/2026
+
+- Branche de travail : `feature/centrum-mods-foundation`. Ne pas toucher à `main`.
+- Incident de restauration : `WindowEngine.cs` avait été remplacé par un pointeur texte de 43 caractères (`@/home/workdir/artifacts/WE_main_partial.cs`). Le contenu C# complet a été récupéré depuis le commit `9fc1f29a0b0fb75f88034eb41c70a6ca0f16b841` (blob SHA `72819d3004096af31c66720766f6c24d8be22232`, 67 749 caractères) et rétabli sur la branche. Commit : `a8167984f10750cf68fd90db9c950d39a0943fb1`. Vérification distante effectuée.
+- Avertissement GitHub Actions Node.js 20 : `.github/workflows/build.yml` migré vers `actions/checkout@v6`, `actions/setup-dotnet@v6`, `actions/upload-artifact@v6` (commit `8794d2ee1f5a5b09faa00d07cc0d84be68a35ff6`). `.github/workflows/release.yml` migré vers checkout v6 et setup-dotnet v6 (commit `85c7b84f9e583f7db40fd4202c86f59012724b03`).
+- Interface : badge de version XAML aligné sur `0.015`. Ajout d'un compteur vert sur l'icône Paramètres, lié au nombre de fenêtres centrées pendant la session et plafonné visuellement à `99+`. Commit XAML : `482e661bbd176845be2e27f76317861b0bfc777b`; liaison/actualisation du compteur dans `MainWindow.xaml.cs` : `c1b7e43f77288999ebe6301c322db1bd80ae771d`.
+- Navigation compacte : masquage du bouton d'ouverture du volet lorsque la largeur est inférieure au seuil compact, maintien du mode `LeftCompact` et fermeture du volet pour éviter une navigation superposée/transparente. À valider visuellement aux largeurs proches du seuil et lors des changements de taille.
+- Window Motion : cadence de l'interpolation temporisée par une pause de 8 ms entre les appels `SetWindowPos`, afin d'éviter une boucle qui enchaîne trop vite les positions. Commit moteur : `b690390cf591952baae0bacf88070f83387b80c2`. Cela reste à confirmer par un test manuel sur Windows, option activée et animations système autorisées.
+- Raccourcis : la recherche automatique explore désormais 11 combinaisons de modificateurs et toutes les touches déclarées dans `SupportedShortcutKeys`, en priorisant les touches F1–F12. Le flux de personnalisation manuelle reste à valider sur Windows avec des combinaisons libres et en conflit.
+- Crédits : ajout de JULAI GAVENOU comme créateur/développeur principal, lien GitHub, conditions d'utilisation, mentions légales et rappel des licences tierces. Aucune adresse, immatriculation ou donnée commerciale non fournie n'a été inventée.
+- Aucun numéro de version projet incrémenté : le projet reste en version package `1.0.15` / affichage `0.015`. Aucune release n'a été créée.
+- Contrôle au moment de cette note : les fichiers distants ont été relus et les SHA vérifiés. Aucun run CI associé au dernier commit n'était encore visible ; aucun build ne doit être déclaré réussi avant le résultat GitHub Actions. Tests runtime Windows encore requis pour Window Motion, raccourcis et navigation responsive.
+
+
 ### Localisation bilingue français / anglais — 25/12/2026
 
-- Branche finale : `feature/centrum-bilingual-localization-ready`, créée depuis le HEAD courant de `feature/centrum-mods-foundation` après synchronisation des derniers changements du moteur. PR draft #10 vers `feature/centrum-mods-foundation` ; les PR #8 et #9 ont été fermées car leurs branches de base étaient devenues obsolètes.
-- Ajout de `LocalizationService.cs` : dictionnaire FR/EN, langue française par défaut, mémorisation du choix dans HKCU\\Software\\CENTRUM\\Preferences (compatible avec l’installation desktop non empaquetée), traduction bidirectionnelle des contrôles WinUI (TextBlock, ContentControl, TextBox, ToggleSwitch, infobulles et noms d’accessibilité).
+- Branche finale : `feature/centrum-bilingual-localization-ready`, PR draft #10 vers `feature/centrum-mods-foundation`. Les PR #8 et #9 ont été fermées car leurs branches de base étaient devenues obsolètes.
+- Ajout de `LocalizationService.cs` : dictionnaire FR/EN, langue française par défaut, mémorisation du choix dans `HKCU\\Software\\CENTRUM\\Preferences` (compatible avec l’installation desktop non empaquetée), traduction bidirectionnelle des contrôles WinUI (TextBlock, ContentControl, TextBox, ToggleSwitch, infobulles et noms d’accessibilité).
 - Ajout du sélecteur Français / English dans Paramètres. Le changement est appliqué sans redémarrage ; les fenêtres de détails Mods déjà ouvertes se rafraîchissent également.
-- Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, états et compteurs dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et messages de statut.
+- Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, compteurs de fenêtres centrées, états dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et dialogues.
+- Les évolutions de la branche de base sont conservées : affichage 0.015, compteur vert dans Paramètres, crédits et mentions légales, navigation compacte, cadence Window Motion et recherche élargie de raccourcis.
 - README enrichi avec les instructions de changement de langue.
-- Le workflow Build validation accepte les pushes sur `feature/**`. Un run CI antérieur a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et les scripts PowerShell ; le run sur le HEAD final de la branche reste à confirmer.
-- Validation runtime encore requise sous Windows : bascule FR → EN → FR, persistance après redémarrage, navigation complète, raccourcis, fenêtres dynamiques, Mods et dialogues de mise à jour ; vérifier les débordements en anglais aux différentes largeurs et échelles DPI.
-- Ne pas annoncer la localisation complète avant le résultat CI et les essais runtime. Le moteur `WindowEngine.cs` a été restauré depuis la version complète et le résolveur de raccourcis élargi a été intégré dans sa classe principale, sans fichier partial séparé incomplet. Aucun merge ni release n’est effectué par cette tâche.
+- Un run CI antérieur a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et les scripts PowerShell. Le run sur le HEAD final après synchronisation des derniers changements reste à confirmer.
+- Validation runtime encore requise sous Windows : bascule FR → EN → FR, persistance après redémarrage, navigation compacte, compteur, raccourcis, fenêtres dynamiques, Mods et dialogues de mise à jour ; vérifier les débordements en anglais aux différentes largeurs et échelles DPI.
+- Ne pas annoncer la localisation complète avant le résultat CI final et les essais runtime. Aucun merge ni release n’est effectué par cette tâche.
