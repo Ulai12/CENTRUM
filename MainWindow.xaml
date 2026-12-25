@@ -930,6 +930,8 @@
                     <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="10" Padding="12">
                       <FontIcon Glyph="&#xE713;" FontSize="26" Foreground="{ThemeResource AccentTextBrush}" />
                     </Border>
+                    <Button Content="Installer le service" Click="InstallModService_Click" />
+                    <Button Content="Démarrer l’agent" Click="StartModAgent_Click" />
                     <Button Content="Vérifier le service" Click="CheckModService_Click" />
                   </StackPanel>
                 </Grid>
