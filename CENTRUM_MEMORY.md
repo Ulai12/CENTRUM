@@ -512,11 +512,11 @@ Fin de la mémoire de référence CENTRUM.
 
 ### Localisation bilingue français / anglais — 25/12/2026
 
-- Branche dédiée : `feature/centrum-bilingual-localization-v2`, créée depuis le HEAD courant de `feature/centrum-mods-foundation` (`cf26d04`) afin de conserver les évolutions de la préparation 0.015. Ne pas remplacer cette base par l’ancienne branche de localisation.
+- Branche finale : `feature/centrum-bilingual-localization-ready`, créée depuis le HEAD courant de `feature/centrum-mods-foundation` après synchronisation des derniers changements du moteur. PR draft #10 vers `feature/centrum-mods-foundation` ; les PR #8 et #9 ont été fermées car leurs branches de base étaient devenues obsolètes.
 - Ajout de `LocalizationService.cs` : dictionnaire FR/EN, langue française par défaut, mémorisation du choix dans HKCU\\Software\\CENTRUM\\Preferences (compatible avec l’installation desktop non empaquetée), traduction bidirectionnelle des contrôles WinUI (TextBlock, ContentControl, TextBox, ToggleSwitch, infobulles et noms d’accessibilité).
 - Ajout du sélecteur Français / English dans Paramètres. Le changement est appliqué sans redémarrage ; les fenêtres de détails Mods déjà ouvertes se rafraîchissent également.
 - Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, états et compteurs dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et messages de statut.
 - README enrichi avec les instructions de changement de langue.
-- Le workflow Build validation accepte déjà les pushes sur `feature/**`. Un run CI doit confirmer la compilation .NET 11 / WinUI 3, la présence de `Centrum.pri`, les builds du service et de l’agent Mods ainsi que l’analyse des scripts PowerShell.
+- Le workflow Build validation accepte les pushes sur `feature/**`. Un run CI antérieur a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et les scripts PowerShell ; le run sur le HEAD final de la branche reste à confirmer.
 - Validation runtime encore requise sous Windows : bascule FR → EN → FR, persistance après redémarrage, navigation complète, raccourcis, fenêtres dynamiques, Mods et dialogues de mise à jour ; vérifier les débordements en anglais aux différentes largeurs et échelles DPI.
-- Ne pas annoncer la localisation complète avant le résultat CI et les essais runtime. Aucun merge ni release n’est effectué par cette tâche.
+- Ne pas annoncer la localisation complète avant le résultat CI et les essais runtime. Le moteur `WindowEngine.cs` a été restauré depuis la version complète et le résolveur de raccourcis élargi a été intégré dans sa classe principale, sans fichier partial séparé incomplet. Aucun merge ni release n’est effectué par cette tâche.
