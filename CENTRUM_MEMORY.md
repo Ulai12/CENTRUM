@@ -526,7 +526,7 @@ Fin de la mémoire de référence CENTRUM.
 
 ### Localisation bilingue français / anglais — 25/12/2026
 
-- Branche finale : `feature/centrum-bilingual-localization-ready`, PR draft #10 vers `feature/centrum-mods-foundation`. Les PR #8 et #9 ont été fermées car leurs branches de base étaient devenues obsolètes.
+- Branche finale : `feature/centrum-bilingual-localization-final-v3`, PR draft #11 vers `feature/centrum-mods-foundation`. Les PR #8, #9 et #10 ont été fermées car leurs branches de base étaient devenues obsolètes.
 - Ajout de `LocalizationService.cs` : dictionnaire FR/EN, langue française par défaut, mémorisation du choix dans `HKCU\\Software\\CENTRUM\\Preferences` (compatible avec l’installation desktop non empaquetée), traduction bidirectionnelle des contrôles WinUI (TextBlock, ContentControl, TextBox, ToggleSwitch, infobulles et noms d’accessibilité).
 - Ajout du sélecteur Français / English dans Paramètres. Le changement est appliqué sans redémarrage ; les fenêtres de détails Mods déjà ouvertes se rafraîchissent également.
 - Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, compteurs de fenêtres centrées, états dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et dialogues.
