@@ -1,0 +1,54 @@
+# CENTRUM Mods — Architecture de fondation
+
+## Objectif
+
+CENTRUM Mods est une plateforme d'extensions Windows inspirée des gestionnaires de mods comme Windhawk. Chaque fiche doit présenter l'identité, la provenance, la licence, la compatibilité, les permissions, le mode d'exécution et l'état de vérification d'un module.
+
+## Décisions retenues
+
+- **Service complet** : Centrum.ModService.exe est un service Windows indépendant. Il expose un canal IPC local et suit l'état des agents.
+- **Agent séparé** : Centrum.ModAgent.exe s'exécute dans la session interactive de l'utilisateur. Les interactions avec le bureau ne sont jamais confiées au service en Session 0.
+- **Fenêtres séparées** : chaque mod possède sa propre fenêtre de détails/configuration. Fermer cette fenêtre ne désactive pas le mod.
+- **Isolation d'exécution** : les manifestes déclarent le type de cycle de vie (StartupTask, ResidentProcess, SessionExtension ou WindowExtension). Un mod ponctuel ne doit pas être artificiellement maintenu en vie.
+- **Permissions minimales** : un mod n'obtient pas les droits administrateur par défaut. L'élévation est réservée aux opérations d'installation qui la nécessitent réellement.
+
+## Canal de service
+
+Le service expose le canal nommé CENTRUM.ModService.v1. La politique de sécurité autorise le système et les administrateurs en contrôle total, et les utilisateurs authentifiés à lire/écrire sur le canal. Le protocole accepte des messages structurés de type status, agent.heartbeat et agent.bye ; il n'expose aucune commande arbitraire de lancement de processus.
+
+L'agent envoie un heartbeat périodique. Le service supprime les entrées périmées et expose un état minimal pour la supervision. Les futures commandes de gestion de mods devront utiliser une liste d'opérations autorisées, une validation stricte du manifeste et une identité de module connue.
+
+## Provenance et confiance
+
+Les fiches doivent distinguer :
+1. **Déclaré par l'auteur** : description, version, compatibilité et instructions upstream.
+2. **Vérifié dans le dépôt** : code, tags, release, licence et métadonnées consultées.
+3. **Vérifié par CENTRUM** : tests, empreintes de fichiers, compatibilité et audit de sécurité réellement exécutés.
+4. **Non vérifié** : information absente ou non testée, explicitement signalée.
+
+Un lien vers une release n'est pas une preuve que son binaire est sûr. CENTRUM ne doit pas embarquer un binaire tiers avant d'avoir vérifié la provenance, les conditions de redistribution, la licence et le mécanisme de mise à jour.
+
+## Premier module : DragDropNormalizer
+
+- Dépôt : https://github.com/krlvm/DragDropNormalizer
+- Auteur : krlvm
+- Version upstream connue : 1.0
+- Release connue : 8 juin 2022
+- Licence : GPL-3.0
+- Cycle de vie : tâche ponctuelle de démarrage (StartupTask).
+- Fonctionnement : modifie en mémoire la bitmap de l'overlay du thème DragDrop, puis quitte.
+- Permissions : l'exécutable est annoncé sans élévation ; le script d'installation du démarrage automatique demande des droits administrateur.
+- Limite : compatibilité indiquée par le projet pour Windows 11 ; aucune validation matérielle ou binaire indépendante par CENTRUM n'est revendiquée.
+- Le binaire upstream n'est pas inclus dans cette fondation.
+
+## Étapes suivantes
+
+1. Ajouter l'installation/désinstallation du service avec consentement UAC explicite et récupération propre après mise à jour.
+2. Signer et versionner les manifestes, calculer les empreintes SHA-256 des packages et vérifier les signatures quand elles existent.
+3. Construire le catalogue distant avec cache local, politique anti-downgrade et affichage des dates de vérification.
+4. Implémenter le gestionnaire de cycle de vie par type de mod, avec isolation de processus et journalisation.
+5. Ajouter une page d'activité, les journaux, la gestion des mises à jour et les contrôles de compatibilité Windows.
+
+## Validation
+
+La CI compile séparément l'application WinUI 3, le service Windows et l'agent de session avec .NET 11. Les tests d'installation du service, ACL du canal, démarrage automatique, arrêt, multi-session et interactions de bureau restent à exécuter sur une machine Windows réelle.
