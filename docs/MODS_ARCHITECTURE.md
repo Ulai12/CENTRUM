@@ -65,3 +65,12 @@ La compilation CI ne valide pas la sécurité du canal IPC ni le comportement mu
 - Ajouter la vérification d'intégrité du service après copie/mise à jour, ainsi qu'une procédure explicite de désinstallation et de récupération après mise à jour.
 - Ces éléments sont des constats d'audit statique, pas des vulnérabilités exploitées ni des tests d'exécution. Les valider et les corriger avant de traiter le runtime comme prêt au déploiement.
 
+
+
+## Durcissement IPC — première passe
+
+- Le service obtient le PID du client depuis le handle du canal nommé avec `GetNamedPipeClientProcessId`, puis la session effective avec `ProcessIdToSessionId`. Les champs déclarés par le client sont contrôlés contre ces valeurs système avant traitement.
+- Le protocole est limité à `status`, `agent.heartbeat` et `agent.bye`. Les autres types sont rejetés ; aucune commande générique de lancement de processus n'est acceptée.
+- Les lignes JSON sont limitées à 4096 caractères et le nombre de clients simultanés à huit. Le suivi des agents conserve la session vérifiée.
+- La présence d'un agent doit être évaluée dans la session interactive courante ; un processus du même nom dans une autre session ne doit pas bloquer le démarrage.
+- Cette passe réduit la confiance accordée aux données IPC et borne les ressources du serveur. Elle ne remplace pas les tests d'intégration Windows, l'audit des ACL effectives, ni une future authentification/autorisation par utilisateur pour les commandes sensibles.
