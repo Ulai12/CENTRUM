@@ -390,6 +390,7 @@ public sealed partial class MainWindow : Window
         AppNavigation.PaneDisplayMode = compactNavigation
             ? NavigationViewPaneDisplayMode.LeftCompact
             : NavigationViewPaneDisplayMode.Left;
+        AppNavigation.IsPaneToggleButtonVisible = !compactNavigation;
         AppNavigation.IsPaneOpen = !compactNavigation;
         AppNavigation.UpdateLayout();
         if (PageHost.ActualWidth > 0)
@@ -408,6 +409,7 @@ public sealed partial class MainWindow : Window
             AppNavigation.PaneDisplayMode = compactNavigation
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
+            AppNavigation.IsPaneToggleButtonVisible = !compactNavigation;
             AppNavigation.IsPaneOpen = !compactNavigation;
         }
 
@@ -882,6 +884,10 @@ public sealed partial class MainWindow : Window
         int centered = _engine.SessionCenteredCount;
         string centeredLabel = LocalizationService.Get(centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées");
         PaneStatsLabel.Text = centeredLabel;
+        CenteredCountBadgeText.Text = centered > 99 ? "99+" : centered.ToString();
+        ToolTipService.SetToolTip(CenteredCountBadge, LocalizationService.IsEnglish
+            ? $"{centeredLabel} this session."
+            : $"{centeredLabel} pendant cette session.");
 
         int activeHotkeys = _engine.ActiveHotkeyCount;
         int totalHotkeys = WindowEngine.AllHotkeyIds.Length;
@@ -2036,7 +2042,6 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        LocalizationService.ApplyDialog(dialog);
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
