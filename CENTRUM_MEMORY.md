@@ -430,3 +430,12 @@ Fin de la mémoire de référence CENTRUM.
 - La CI ajoutée parse les scripts PowerShell mais ne les exécute pas contre le Service Control Manager. Les tests Windows réels restent requis : première installation, mise à jour réussie, échec de copie, échec SHA-256, échec de démarrage, restauration du backup, désinstallation Setup, UAC refusé, récupération MSI historique, service homonyme et plusieurs sessions.
 - Limites : aucun MSI n'est désormais produit ; une action MSI dédiée reste un chantier séparé avant toute réactivation. Le rollback transactionnel n'est pas encore validé en runtime sur Windows réel.
 - Branche de travail : `feature/centrum-mods-foundation`. PR #7 reste ouverte, en brouillon, non fusionnée. Aucun merge, package final ou release n'a été effectué.
+### État final de la passe rollback/MSI — 25/12/2026
+
+- HEAD vérifié via la PR #7 après les changements applicatifs et documentaires : `0dc76376489c686cf291c2fbc62661e1f7a1dfed` avant cette dernière mise à jour mémoire.
+- Les validations #137 (`51727778121`) et #139 (`51727891975`) sont terminées avec succès, mais elles portent sur des commits antérieurs. Aucun run n'a été retourné pour le HEAD applicatif `0dc7637...` au dernier contrôle ; ne pas assimiler les anciens succès à une validation de ce lot.
+- Le workflow de build parse les deux scripts PowerShell intégrés à `ModServiceInstaller.cs` et `scripts/Remove-CentrumModService.ps1` avec le parseur PowerShell de Windows. Ce contrôle doit encore passer dans une CI sur le HEAD final.
+- Le workflow de release ne génère plus de MSI. Setup Velopack et l'archive portable restent les formats de distribution. La génération MSI ne doit pas être réactivée sans action Windows Installer dédiée testée sur uninstall, upgrade et rollback.
+- La récupération des installations MSI historiques est documentée dans `docs/MODS_RECOVERY.md` et outillée par `scripts/Remove-CentrumModService.ps1`. Le script refuse les services dont l'identité ne correspond pas précisément à CENTRUM.
+- Contrôle runtime non réalisé : l'environnement courant ne fournit pas de session Windows pour installer/arrêter le service, provoquer des échecs de copie/démarrage et vérifier la restauration du backup. Le build et l'analyse syntaxique ne remplacent pas ces essais.
+- PR #7 reste ouverte, en brouillon, base `main`. Aucun merge, tag ou release n'a été créé.
