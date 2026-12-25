@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "krlvm.drag-drop-normalizer",
+  "name": "DragDropNormalizer",
+  "version": "1.0",
+  "publisher": "krlvm",
+  "repository": "https://github.com/krlvm/DragDropNormalizer",
+  "release": "https://github.com/krlvm/DragDropNormalizer/releases/tag/v1.0",
+  "license": "GPL-3.0",
+  "licenseUrl": "https://github.com/krlvm/DragDropNormalizer/blob/master/LICENSE",
+  "executionModel": "StartupTask",
+  "requiresElevationToRun": false,
+  "requiresElevationForAutostartSetup": true,
+  "binaryBundledByCentrum": false,
+  "lastKnownUpstreamRelease": "2022-06-08",
+  "verification": {
+    "repositoryReviewed": true,
+    "readmeReviewed": true,
+    "sourceReviewed": true,
+    "binaryIndependentlyAudited": false,
+    "compatibilityVerifiedByCentrum": false
+  }
+}
