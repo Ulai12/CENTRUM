@@ -532,6 +532,6 @@ Fin de la mémoire de référence CENTRUM.
 - Couverture initiale : navigation, tableau de bord, règles, raccourcis, paramètres, compteurs de fenêtres centrées, états dynamiques, page Mods, fenêtre de détails d’un mod, centre de mises à jour et dialogues.
 - Les évolutions de la branche de base sont conservées : affichage 0.015, compteur vert dans Paramètres, crédits et mentions légales, navigation compacte, cadence Window Motion et recherche élargie de raccourcis.
 - README enrichi avec les instructions de changement de langue.
-- Un run CI antérieur a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et les scripts PowerShell. Le run sur le HEAD final après synchronisation des derniers changements reste à confirmer.
+- Le run CI `51769228327` sur le commit de code `bacd6bf` a validé la publication .NET 11 / WinUI 3, `Centrum.pri`, le service Mods, l’agent Mods et la syntaxe des scripts PowerShell. L’étape de conservation de l’artefact est encore en cours au moment de cette note.
 - Validation runtime encore requise sous Windows : bascule FR → EN → FR, persistance après redémarrage, navigation compacte, compteur, raccourcis, fenêtres dynamiques, Mods et dialogues de mise à jour ; vérifier les débordements en anglais aux différentes largeurs et échelles DPI.
 - Ne pas annoncer la localisation complète avant le résultat CI final et les essais runtime. Aucun merge ni release n’est effectué par cette tâche.
