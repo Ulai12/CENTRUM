@@ -35,10 +35,12 @@ $transactionId = [Guid]::NewGuid().ToString('N')
 $staging = Join-Path $parent ('.Service.staging-' + $transactionId)
 $backup = Join-Path $parent ('.Service.backup-' + $transactionId)
 $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+$hadService = [bool]$service
 $serviceWasStopped = $false
 $serviceCreated = $false
 $backupMoved = $false
 $swapStarted = $false
+$newVersionInstalled = $false
 
 function Invoke-Sc([string[]]$Arguments) {
     & $sc @Arguments
@@ -110,6 +112,7 @@ try {
         $backupMoved = $true
     }
     Move-Item -LiteralPath $staging -Destination $destination -ErrorAction Stop
+    $newVersionInstalled = $true
 
     $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
     if ($service) {
@@ -147,7 +150,7 @@ catch {
             $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
             if (-not $service) { break }
         }
-    } elseif ($service -and $swapStarted) {
+    } elseif ($hadService -and $swapStarted) {
         $current = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if ($current -and $current.State -ne 'Stopped') {
             & $sc stop $serviceName 2>$null
@@ -159,7 +162,7 @@ catch {
         }
     }
 
-    if ($swapStarted -and (Test-Path -LiteralPath $destination)) {
+    if ($newVersionInstalled -and (Test-Path -LiteralPath $destination)) {
         try { Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop }
         catch { Write-Output "Impossible de retirer le nouveau dossier : $($_.Exception.Message)" }
     }
@@ -173,7 +176,7 @@ catch {
         }
     }
 
-    if ($service -and -not $serviceCreated -and ($serviceWasStopped -or $swapStarted)) {
+    if ($hadService -and -not $serviceCreated -and ($serviceWasStopped -or $swapStarted)) {
         & $sc start $serviceName 2>$null
     }
     if (Test-Path -LiteralPath $staging) {
