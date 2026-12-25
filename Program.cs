@@ -1,3 +1,4 @@
+using Centrum.Mods;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Velopack;
@@ -6,13 +7,15 @@ namespace Centrum;
 
 public static class Program
 {
-    internal const string ActivateEventName = @"Local\Centrum.Activate.Event";
-    private const string SingleInstanceMutexName = @"Local\Centrum.SingleInstance.Mutex";
+    internal const string ActivateEventName = @"Local\\Centrum.Activate.Event";
+    private const string SingleInstanceMutexName = @"Local\\Centrum.SingleInstance.Mutex";
 
     [STAThread]
     public static void Main(string[] args)
     {
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => ModServiceInstaller.UninstallBeforeApplicationRemoval())
+            .Run();
 
         using var instanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool isPrimaryInstance);
         if (!isPrimaryInstance)
