@@ -386,3 +386,18 @@ Fin de la mémoire de référence CENTRUM.
 - Dernier build CI confirmé avant cette passe : run `51726236520`, HEAD `e91374677c3d028d6b2d5b414206d60bad95b0e4`, succès. Les runs déclenchés par les commits de durcissement doivent être vérifiés sur le HEAD final avant de considérer cette passe compilée.
 - Aucun test Windows d'installation, de multi-session, de délai d'inactivité ou de charge IPC n'a été exécuté ici. La compilation CI ne vaut pas validation runtime.
 - PR #7 reste brouillon et non fusionnée ; ne pas fusionner dans `main` ni publier une release sans demande explicite.
+
+### Désinstallation du service et vérification d'intégrité — 25/12/2026
+
+- CI du HEAD de départ \`8d0895d195e7268e6ef45147cb8711acb72d7248\` : run \`51726798163\`, terminé \`success\`. Les étapes de publication WinUI 3 x64, compilation du service, compilation de l'agent et vérification de \`Centrum.pri\` ont réussi.
+- Modifications sur \`feature/centrum-mods-foundation\` :
+  - \`Mods/ModServiceInstaller.cs\` : avant remplacement, vérification que le service \`CentrumModService\` pointe vers le binaire CENTRUM attendu et utilise le nom d'affichage et le compte LocalService attendus ; arrêt du service avant copie ; comparaison SHA-256 de chaque fichier copié avec son fichier source ; marqueur de propriété \`.centrum-owner\`.
+  - \`Mods/ModServiceInstaller.cs\` : ajout de \`UninstallBeforeApplicationRemoval()\`. Le nettoyage Velopack vérifie l'identité du service avant toute suppression, l'arrête, attend son retrait du Service Control Manager, arrête uniquement les agents dont le chemin exécutable correspond à l'installation actuelle, puis retire le dossier de service dans ProgramData et ses parents s'ils sont vides.
+  - \`Program.cs\` : branchement de \`OnBeforeUninstallFastCallback\` avant le démarrage WinUI. Les refus UAC, erreurs et délais dépassés sont journalisés dans \`%TEMP%\\CENTRUM-Mods-Uninstall.log\`.
+  - \`docs/MODS_ARCHITECTURE.md\` : documentation du cycle de vie et des limites.
+- Le service homonyme d'une autre application n'est pas reconfiguré ou supprimé si son chemin, son nom d'affichage ou son compte ne correspondent pas aux critères CENTRUM.
+- **Limite majeure non résolue :** la documentation Velopack indique que la désinstallation d'un MSI passe par \`msiexec\` et ne déclenche pas le hook Velopack. Le workflow produit encore un MSI. La suppression automatique du service depuis le parcours MSI n'est donc pas couverte ; ajouter une action personnalisée MSI ou retirer temporairement le MSI avant de déclarer la désinstallation complète.
+- Un refus UAC ou un service qui ne s'arrête pas peut laisser le service installé ; le hook Velopack ne peut pas annuler l'opération de désinstallation. Vérifier le journal temporaire en cas d'échec.
+- Commits de cette passe : \`ba64c5634d1bc657e025395fe451437fa39bc3e4\`, \`aabdfce7a42ecd55438e32d11aa57db356952f2d\`, \`8298329cd58396201696eadedc98de2b23d7f561\`, \`bf669fed047e664bfadc613a405149c1b50f576c\`, \`8de406adac3766789fa4375089a3b8f1ef600ac6\`, \`da6f65a0cd021a2da62d87e278116452ee76504b\`.
+- À faire avant validation : contrôler le diff complet, corriger les éventuels défauts de script PowerShell, lancer la CI sur le HEAD final, puis tester Setup/MSI sur Windows réel (service actif, arrêté, UAC refusé, service homonyme non-CENTRUM, dossiers déjà absents, agent multi-session). Ne pas déclarer le parcours MSI fonctionnel sans action MSI dédiée.
+- PR #7 reste ouverte et en brouillon. Aucun merge, package utilisateur ou release n'a été effectué.
