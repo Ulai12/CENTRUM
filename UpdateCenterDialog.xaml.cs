@@ -23,6 +23,10 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         string targetVersion)
     {
         InitializeComponent();
+        Title = LocalizationService.Get(Title?.ToString() ?? string.Empty);
+        PrimaryButtonText = LocalizationService.Get(PrimaryButtonText ?? string.Empty);
+        CloseButtonText = LocalizationService.Get(CloseButtonText ?? string.Empty);
+        LocalizationService.Apply(this);
 
         _manager = manager;
         _update = update;
@@ -54,11 +58,11 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         _downloadInProgress = true;
         IsPrimaryButtonEnabled = false;
         CloseButtonText = null;
-        PrimaryButtonText = "Téléchargement…";
+        PrimaryButtonText = LocalizationService.Get("Téléchargement…");
         DownloadProgressBar.Visibility = Visibility.Visible;
         DownloadProgressBar.IsIndeterminate = true;
-        ProgressStatusText.Text = "Téléchargement de la mise à jour";
-        ProgressDetailText.Text = "Récupération et vérification des fichiers de CENTRUM.";
+        ProgressStatusText.Text = LocalizationService.Get("Téléchargement de la mise à jour");
+        ProgressDetailText.Text = LocalizationService.Get("Récupération et vérification des fichiers de CENTRUM.");
 
         try
         {
@@ -71,8 +75,8 @@ public sealed partial class UpdateCenterDialog : ContentDialog
                     DownloadProgressBar.Value = percentage;
                     ProgressPercentText.Text = $"{percentage} %";
                     ProgressDetailText.Text = percentage >= 100
-                        ? "Vérification et préparation des fichiers…"
-                        : "Téléchargement sécurisé des fichiers de mise à jour…";
+                        ? LocalizationService.Get("Vérification et préparation des fichiers…")
+                        : LocalizationService.Get("Téléchargement sécurisé des fichiers de mise à jour…");
                 });
             });
 
@@ -80,17 +84,17 @@ public sealed partial class UpdateCenterDialog : ContentDialog
             DownloadProgressBar.IsIndeterminate = false;
             DownloadProgressBar.Value = 100;
             ProgressPercentText.Text = "100 %";
-            ProgressStatusText.Text = "Téléchargement terminé";
-            ProgressDetailText.Text = "La mise à jour est prête. Confirme pour redémarrer CENTRUM et l’installer.";
-            PrimaryButtonText = "Redémarrer et installer";
-            CloseButtonText = "Plus tard";
+            ProgressStatusText.Text = LocalizationService.Get("Téléchargement terminé");
+            ProgressDetailText.Text = LocalizationService.Get("La mise à jour est prête. Confirme pour redémarrer CENTRUM et l’installer.");
+            PrimaryButtonText = LocalizationService.Get("Redémarrer et installer");
+            CloseButtonText = LocalizationService.Get("Plus tard");
         }
         catch (Exception exception)
         {
-            ProgressStatusText.Text = "Le téléchargement a échoué";
-            ProgressDetailText.Text = $"Vérifie ta connexion puis réessaie. Détail : {exception.Message}";
-            PrimaryButtonText = "Réessayer";
-            CloseButtonText = "Fermer";
+            ProgressStatusText.Text = LocalizationService.Get("Le téléchargement a échoué");
+            ProgressDetailText.Text = string.Format(LocalizationService.Get("Vérifie ta connexion puis réessaie. Détail : {0}"), exception.Message);
+            PrimaryButtonText = LocalizationService.Get("Réessayer");
+            CloseButtonText = LocalizationService.Get("Fermer");
             DownloadProgressBar.IsIndeterminate = false;
         }
         finally
