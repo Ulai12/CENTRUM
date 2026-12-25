@@ -22,7 +22,7 @@ internal static class Program
     private const uint ControlStop = 0x00000001;
     private const uint ControlShutdown = 0x00000005;
     private const int ErrorFailedServiceControllerConnect = 1063;
-    private static readonly ConcurrentDictionary<int, AgentPresence> Agents = new();
+    private static readonly ConcurrentDictionary<uint, AgentPresence> Agents = new();
     private static readonly SemaphoreSlim ClientSlots = new(MaxConcurrentClients, MaxConcurrentClients);
     private static readonly ServiceMainDelegate ServiceMainCallback = ServiceMain;
     private static readonly HandlerDelegate HandlerCallback = HandleControl;
@@ -174,11 +174,11 @@ internal static class Program
 
                         if (request.Type == "agent.heartbeat")
                         {
-                            Agents[checked((int)clientProcessId)] = new AgentPresence(clientSessionId, DateTimeOffset.UtcNow);
+                            Agents[clientProcessId] = new AgentPresence(clientSessionId, DateTimeOffset.UtcNow);
                         }
                         else if (request.Type == "agent.bye")
                         {
-                            Agents.TryRemove(checked((int)clientProcessId), out _);
+                            Agents.TryRemove(clientProcessId, out _);
                         }
                         else if (request.Type != "status")
                         {
