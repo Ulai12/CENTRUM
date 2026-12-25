@@ -32,7 +32,6 @@ public static class ModAgentLauncher
                     existingProcess.Dispose();
                 }
 
-                if (alreadyRunning) break;
             }
 
             if (alreadyRunning) return Task.FromResult(true);
