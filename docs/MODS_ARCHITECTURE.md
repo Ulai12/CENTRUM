@@ -74,3 +74,10 @@ La compilation CI ne valide pas la sécurité du canal IPC ni le comportement mu
 - Les lignes JSON sont limitées à 4096 caractères et le nombre de clients simultanés à huit. Le suivi des agents conserve la session vérifiée.
 - La présence d'un agent doit être évaluée dans la session interactive courante ; un processus du même nom dans une autre session ne doit pas bloquer le démarrage.
 - Cette passe réduit la confiance accordée aux données IPC et borne les ressources du serveur. Elle ne remplace pas les tests d'intégration Windows, l'audit des ACL effectives, ni une future authentification/autorisation par utilisateur pour les commandes sensibles.
+
+
+## État d'implémentation du durcissement IPC
+
+La première passe est implémentée dans `ModService/Program.cs` et `Mods/ModAgentLauncher.cs` : PID/session vérifiés depuis les API Windows, types de messages autorisés explicitement, longueur de message limitée, concurrence plafonnée à huit clients, délai d'inactivité de 15 secondes, et unicité de l'agent limitée à la session Windows courante.
+
+La CI doit être exécutée sur le HEAD final après ces changements. Les tests d'intégration sur Windows (service sous LocalService, connexion depuis une session standard, sessions simultanées, message trop long, connexion inactive et arrêt du service) restent nécessaires avant d'étendre le protocole à des commandes d'exécution de mods.
