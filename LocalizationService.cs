@@ -424,11 +424,11 @@ internal static class LocalizationService
 
             var numericPad = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Pavé numérique (.+)$");
             if (numericPad.Success) return $"Numpad {numericPad.Groups[1].Value}";
-            var centeredPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Centrée \\((\\d+) %\\)$");
+            var centeredPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Centrée \((\d+) %\)$");
             if (centeredPercent.Success) return $"Centered ({centeredPercent.Groups[1].Value}%)";
-            var windowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (\\d+) % et centrée\\.$");
+            var windowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (\d+) % et centrée\\.$");
             if (windowPercent.Success) return $"Window resized to {windowPercent.Groups[1].Value}% and centered.";
-            var activeWindowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre active ajustée à (\\d+) % et centrée\\.$");
+            var activeWindowPercent = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre active ajustée à (\d+) % et centrée\\.$");
             if (activeWindowPercent.Success) return $"Active window resized to {activeWindowPercent.Groups[1].Value}% and centered.";
             var installVersion = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Installation de la version (.+)…$");
             if (installVersion.Success) return $"Installing version {installVersion.Groups[1].Value}…";
