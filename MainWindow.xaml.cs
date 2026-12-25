@@ -60,8 +60,15 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        LocalizationService.Initialize();
         InitializeComponent();
-        Root.Loaded += (_, _) => AttachButtonMotion(Root);
+        LanguageSelector.SelectedIndex = LocalizationService.IsEnglish ? 1 : 0;
+        LocalizationService.Apply(Root);
+        Root.Loaded += (_, _) =>
+        {
+            AttachButtonMotion(Root);
+            LocalizationService.Apply(Root);
+        };
         AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -722,6 +729,8 @@ public sealed partial class MainWindow : Window
         {
             _overviewRefreshTimer.Stop();
         }
+
+        LocalizationService.Apply(Root);
     }
 
     private void OpenDragDropNormalizerDetails_Click(object sender, RoutedEventArgs e)
@@ -745,26 +754,29 @@ public sealed partial class MainWindow : Window
 
     private async void InstallModService_Click(object sender, RoutedEventArgs e)
     {
-        ModServiceStatusText.Text = "Service : demande d’installation…";
+        ModServiceStatusText.Text = LocalizationService.Get("Service : demande d’installation…");
         var result = await ModServiceInstaller.InstallAndStartAsync();
-        ModServiceStatusText.Text = result.Message;
+        ModServiceStatusText.Text = LocalizationService.Get(result.Message);
+        LocalizationService.Apply(Root);
     }
 
     private async void StartModAgent_Click(object sender, RoutedEventArgs e)
     {
         bool started = await ModAgentLauncher.StartAsync();
-        ModServiceStatusText.Text = started
+        ModServiceStatusText.Text = LocalizationService.Get(started
             ? "Agent utilisateur : démarré ou déjà actif"
-            : "Agent utilisateur : exécutable introuvable ou démarrage impossible";
+            : "Agent utilisateur : exécutable introuvable ou démarrage impossible");
+        LocalizationService.Apply(Root);
     }
 
     private async void CheckModService_Click(object sender, RoutedEventArgs e)
     {
-        ModServiceStatusText.Text = "Service : vérification en cours…";
+        ModServiceStatusText.Text = LocalizationService.Get("Service : vérification en cours…");
         bool available = await ModServiceClient.IsAvailableAsync();
-        ModServiceStatusText.Text = available
+        ModServiceStatusText.Text = LocalizationService.Get(available
             ? "Service : connecté — canal local disponible"
-            : "Service : non détecté — installation du service à effectuer";
+            : "Service : non détecté — installation du service à effectuer");
+        LocalizationService.Apply(Root);
     }
 
     private async Task RefreshOverviewMetricsAsync()
@@ -788,13 +800,15 @@ public sealed partial class MainWindow : Window
 
             if (target is null)
             {
-                TargetWindowText.Text = "Aucune fenêtre cible détectée pour le moment.";
+                TargetWindowText.Text = LocalizationService.Get("Aucune fenêtre cible détectée pour le moment.");
                 QuickExcludeTargetBtn.IsEnabled = false;
             }
             else
             {
                 string suffix = target.IsFullscreen ? " (Plein écran)" : target.IsMaximized ? " (Maximisée)" : string.Empty;
-                TargetWindowText.Text = $"Cible : {target.ProcessName} · {target.Title}{suffix}";
+                TargetWindowText.Text = LocalizationService.IsEnglish
+                    ? $"Target: {target.ProcessName} · {target.Title}{(target.IsFullscreen ? " (Full screen)" : target.IsMaximized ? " (Maximized)" : string.Empty)}"
+                    : $"Cible : {target.ProcessName} · {target.Title}{suffix}";
                 QuickExcludeTargetBtn.IsEnabled = target.AppRule != false;
                 ToolTipService.SetToolTip(
                     QuickExcludeTargetBtn,
@@ -810,12 +824,19 @@ public sealed partial class MainWindow : Window
                     ? $"Déplacer et centrer la fenêtre active sur l’écran suivant ({monitorCount} écrans détectés)"
                     : "Un seul écran actif détecté");
 
-            OpenWindowsSummaryText.Text = movableCount switch
-            {
-                0 => "Aucune fenêtre compatible prête à être centrée.",
-                1 => "1 fenêtre visible prête à être replacée sans changer le focus.",
-                _ => $"{movableCount} fenêtres visibles prêtes à être replacées sans changer le focus."
-            };
+            OpenWindowsSummaryText.Text = LocalizationService.IsEnglish
+                ? movableCount switch
+                {
+                    0 => "No compatible windows are ready to be centered.",
+                    1 => "1 visible window is ready to be repositioned without changing focus.",
+                    _ => $"{movableCount} visible windows are ready to be repositioned without changing focus."
+                }
+                : movableCount switch
+                {
+                    0 => "Aucune fenêtre compatible prête à être centrée.",
+                    1 => "1 fenêtre visible prête à être replacée sans changer le focus.",
+                    _ => $"{movableCount} fenêtres visibles prêtes à être replacées sans changer le focus."
+                };
 
             UpdateOverviewSummaries();
         }
@@ -835,23 +856,23 @@ public sealed partial class MainWindow : Window
         RulesSummaryTitle.Text = rulesCount switch
         {
             0 => "Aucune règle personnalisée",
-            1 => "1 règle personnalisée active",
-            _ => $"{rulesCount} règles personnalisées actives"
+            1 => LocalizationService.Get("1 règle personnalisée active"),
+            _ => LocalizationService.Get($"{rulesCount} règles personnalisées actives")
         };
 
-        MonitorSummaryTitle.Text = _engine.MonitorMode switch
+        MonitorSummaryTitle.Text = LocalizationService.Get(_engine.MonitorMode switch
         {
             CenterMonitorMode.CursorMonitor => "Cible : écran où se trouve le curseur",
             CenterMonitorMode.PrimaryMonitor => "Cible : écran principal",
             _ => "Cible : écran actuel de la fenêtre"
-        };
+        });
 
-        OverviewPolicyLabel.Text = _engine.AutoPolicy == AutoCenterPolicy.AllExceptExcluded
+        OverviewPolicyLabel.Text = LocalizationService.Get(_engine.AutoPolicy == AutoCenterPolicy.AllExceptExcluded
             ? "Mode : Toutes sauf exclusions"
-            : "Mode : Apps autorisées uniquement";
+            : "Mode : Apps autorisées uniquement");
 
         int centered = _engine.SessionCenteredCount;
-        string centeredLabel = centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées";
+        string centeredLabel = LocalizationService.Get(centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées");
         PaneStatsLabel.Text = centeredLabel;
 
         int activeHotkeys = _engine.ActiveHotkeyCount;
@@ -862,11 +883,17 @@ public sealed partial class MainWindow : Window
             || _engine.IsHotkeyFallbackActive(WindowEngine.NextMonitorHotkeyId);
         HotkeyConflictBadge.Visibility = activeHotkeys < totalHotkeys ? Visibility.Visible : Visibility.Collapsed;
         string hotkeySummary = hookFallback
-            ? $"{totalHotkeys}/{totalHotkeys} raccourcis actifs (relais clavier)"
-            : $"{activeHotkeys}/{totalHotkeys} raccourcis globaux actifs";
-        SessionStatsText.Text = $"{hotkeySummary} · {centeredLabel} cette session.";
+            ? (LocalizationService.IsEnglish
+                ? $"{totalHotkeys}/{totalHotkeys} active shortcuts (keyboard fallback)"
+                : $"{totalHotkeys}/{totalHotkeys} raccourcis actifs (relais clavier)")
+            : LocalizationService.Get($"{activeHotkeys}/{totalHotkeys} raccourcis globaux actifs");
+        SessionStatsText.Text = LocalizationService.IsEnglish
+            ? $"{hotkeySummary} · {centeredLabel} this session."
+            : $"{hotkeySummary} · {centeredLabel} cette session.";
 
-        HistoryButtonText.Text = $"Historique ({_engine.RecentHistory.Count})";
+        HistoryButtonText.Text = LocalizationService.IsEnglish
+            ? $"History ({_engine.RecentHistory.Count})"
+            : $"Historique ({_engine.RecentHistory.Count})";
     }
 
     private void BuildRulesList()
@@ -874,7 +901,7 @@ public sealed partial class MainWindow : Window
         var rules = _engine.AppRules
             .Select(rule => new RuleRow(
                 rule.ProcessName,
-                rule.CenterAutomatically ? "Toujours centrer" : "Ne jamais centrer",
+                LocalizationService.Get(rule.CenterAutomatically ? "Toujours centrer" : "Ne jamais centrer"),
                 ResolveThemeBrush(rule.CenterAutomatically ? "BrandSoftBrush" : "DangerPillBrush"),
                 ResolveThemeBrush(rule.CenterAutomatically ? "AccentTextBrush" : "DangerTextBrush")))
             .ToList();
@@ -899,9 +926,9 @@ public sealed partial class MainWindow : Window
             {
                 string ruleLabel = window.CenterAutomatically switch
                 {
-                    true => "Toujours centrer",
-                    false => "Ne jamais centrer",
-                    _ => "Par défaut"
+                    true => LocalizationService.Get("Toujours centrer"),
+                    false => LocalizationService.Get("Ne jamais centrer"),
+                    _ => LocalizationService.Get("Par défaut")
                 };
                 string badgeBgKey = window.CenterAutomatically switch
                 {
@@ -916,9 +943,9 @@ public sealed partial class MainWindow : Window
                     _ => "SecondaryTextBrush"
                 };
                 string stateSuffix = window.IsFullscreen
-                    ? " · Plein écran"
+                    ? LocalizationService.Get(" · Plein écran")
                     : window.IsMaximized
-                        ? " · Maximisée"
+                        ? LocalizationService.Get(" · Maximisée")
                         : string.Empty;
 
                 return new DetectedWindowRow(
@@ -1000,7 +1027,9 @@ public sealed partial class MainWindow : Window
         if (window is null) return;
 
         SelectedWindowTitle.Text = window.Title;
-        SelectedWindowProcess.Text = $"{window.ProcessName}.exe · La règle s’applique à toutes les fenêtres de ce processus.";
+        SelectedWindowProcess.Text = LocalizationService.IsEnglish
+            ? $"{window.ProcessName}.exe · This rule applies to all windows from this process."
+            : $"{window.ProcessName}.exe · La règle s’applique à toutes les fenêtres de ce processus.";
         if (!_customSizeEditorProcess.Equals(window.ProcessName, StringComparison.OrdinalIgnoreCase))
         {
             _customSizeEditorProcess = window.ProcessName;
@@ -1009,7 +1038,9 @@ public sealed partial class MainWindow : Window
             {
                 CustomWidthBox.Value = savedSize.Width;
                 CustomHeightBox.Value = savedSize.Height;
-                CustomSizeHint.Text = $"Profil enregistré : {savedSize.Width} × {savedSize.Height} px · appliqué aux prochaines fenêtres de {window.ProcessName}.";
+                CustomSizeHint.Text = LocalizationService.IsEnglish
+                    ? $"Saved profile: {savedSize.Width} × {savedSize.Height} px · applied to future {window.ProcessName} windows."
+                    : $"Profil enregistré : {savedSize.Width} × {savedSize.Height} px · appliqué aux prochaines fenêtres de {window.ProcessName}.";
             }
             else
             {
@@ -1775,9 +1806,9 @@ public sealed partial class MainWindow : Window
         AutoToggle.IsOn = enabled;
         AutoToggle.Toggled += AutoToggle_Toggled;
 
-        AutoDescription.Text = enabled
+        AutoDescription.Text = LocalizationService.Get(enabled
             ? "Actif. Les nouvelles fenêtres compatibles sont centrées."
-            : "En pause. Active-le pour centrer chaque nouvelle fenêtre.";
+            : "En pause. Active-le pour centrer chaque nouvelle fenêtre.");
 
         var dotBrush = ResolveThemeBrush(enabled ? "SuccessDotBrush" : "SecondaryTextBrush");
         var pillBrush = ResolveThemeBrush(enabled ? "SuccessPillBrush" : "NeutralPillBrush");
@@ -1786,10 +1817,10 @@ public sealed partial class MainWindow : Window
         HeroAutoDot.Fill = dotBrush;
         HeroAutoBadge.Background = pillBrush;
         HeroAutoBadgeText.Foreground = pillTextBrush;
-        HeroAutoBadgeText.Text = enabled ? "Centrage auto actif" : "En pause";
+        HeroAutoBadgeText.Text = LocalizationService.Get(enabled ? "Centrage auto actif" : "En pause");
 
         PaneAutoDot.Foreground = dotBrush;
-        PaneAutoLabel.Text = enabled ? "Centrage auto : Actif" : "Centrage auto : En pause";
+        PaneAutoLabel.Text = LocalizationService.Get(enabled ? "Centrage auto : Actif" : "Centrage auto : En pause");
 
         UpdateTrayTooltip();
         UpdateOverviewSummaries();
@@ -1800,6 +1831,8 @@ public sealed partial class MainWindow : Window
                 ? "Le centrage automatique est actif."
                 : requested ? "Impossible de démarrer le centrage automatique." : "Le centrage automatique est en pause.");
         }
+
+        LocalizationService.Apply(Root);
     }
 
     private void QueueWindowOperation(Action operation)
@@ -1828,7 +1861,15 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = text);
+    private void SetStatus(string text) => DispatcherQueue.TryEnqueue(() => StatusText.Text = LocalizationService.Get(text));
+
+    private void LanguageSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || LanguageSelector.SelectedIndex < 0) return;
+        LocalizationService.SetLanguage(LanguageSelector.SelectedIndex == 1 ? "en" : "fr");
+        LocalizationService.Apply(Root);
+        SetStatus(LocalizationService.IsEnglish ? "Language changed to English." : "Langue changée en français.");
+    }
 
     private void RefreshShortcutUi()
     {
@@ -1852,11 +1893,11 @@ public sealed partial class MainWindow : Window
     {
         bool ok = _engine.IsHotkeyRegistered(id);
         bool fallback = _engine.IsHotkeyFallbackActive(id);
-        label.Text = ok
+        label.Text = LocalizationService.Get(ok
             ? "Actif globalement"
             : fallback
                 ? "Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)"
-                : "Conflit détecté — déjà réservé par une autre application";
+                : "Conflit détecté — déjà réservé par une autre application");
         label.Foreground = ResolveThemeBrush(ok ? "SuccessTextBrush" : "WarningTextBrush");
         autoFixButton.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
     }
