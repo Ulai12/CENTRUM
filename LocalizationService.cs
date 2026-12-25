@@ -430,9 +430,9 @@ internal static class LocalizationService
             if (customProfile.Success) return $"Custom profile · {customProfile.Groups[1].Value} × {customProfile.Groups[2].Value}";
             var customSize = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (.+) × (.+) px et centrée\.$");
             if (customSize.Success) return $"Window resized to {customSize.Groups[1].Value} × {customSize.Groups[2].Value} px and centered.";
-            var serviceInstallFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Service : installation impossible \\((.+)\\)\\.$");
+            var serviceInstallFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Service : installation impossible \((.+)\)\.$");
             if (serviceInstallFailure.Success) return $"Service: installation failed ({serviceInstallFailure.Groups[1].Value}).";
-            var servicePermissionFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Service : Windows a refusé l'installation ou la vérification \\(code (.+)\\)\\.$");
+            var servicePermissionFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Service : Windows a refusé l'installation ou la vérification \(code (.+)\)\.$");
             if (servicePermissionFailure.Success) return $"Service: Windows denied installation or verification (code {servicePermissionFailure.Groups[1].Value}).";
             var numericPad = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Pavé numérique (.+)$");
             if (numericPad.Success) return $"Numpad {numericPad.Groups[1].Value}";
