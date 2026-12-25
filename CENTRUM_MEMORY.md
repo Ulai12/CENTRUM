@@ -446,3 +446,14 @@ Fin de la mémoire de référence CENTRUM.
 - Aucun run CI n'a encore été retourné pour le HEAD `23d9300...`. Attendre une validation sur le SHA final avant toute annonce de succès.
 - La restauration conserve désormais l'état antérieur du service : un service initialement Running est redémarré après rollback ; un service initialement Stopped reste arrêté ; un service initialement Paused est redémarré puis remis en pause si le rollback réussit.
 - Toujours requis : tests Windows runtime et validation du hook Velopack dans sa limite stricte de 30 secondes. Le script d'installation doit rester suffisamment rapide pour ne pas dépasser les délais opérationnels.
+
+### Correction du contrôle syntaxique PowerShell CI — 25/12/2026
+
+- Run #156 (`51729415340`) sur le HEAD applicatif `463268c074bc80721aa7855bd387ecd4b6c480e1` : échec de l'unique job « Build WinUI 3 (x64) ».
+- Diagnostic confirmé dans les logs : la publication WinUI 3 x64, la compilation de `Centrum.ModService` et celle de `Centrum.ModAgent` ont toutes réussi. L'échec se produit uniquement dans l'étape « Vérifier la syntaxe des scripts PowerShell du service ».
+- Cause racine : le texte du `Write-Host` final contenait des apostrophes typographiques (`’`) dans une chaîne PowerShell délimitée par apostrophes simples. PowerShell reconnaît ces caractères comme des délimiteurs de chaîne, ce qui provoquait « The string is missing the terminator » dans le script temporaire du runner.
+- Correction appliquée dans `.github/workflows/build.yml` : remplacement par une chaîne entre guillemets doubles et texte ASCII explicite. Aucun script d'installation, de rollback ou de récupération n'a été modifié ; aucune modification applicative n'était nécessaire.
+- Commit CI de correction : fb522966e613f4b0627520aef5234786426a6f3f.
+- Le contrôle syntaxique PowerShell et les étapes PRI / artefact doivent être revérifiés dans le nouveau run déclenché par ce commit. Ne pas déclarer le build réussi avant la conclusion effective du run.
+- Branche : `feature/centrum-mods-foundation`. PR #7 reste ouverte et en brouillon, base `main`, non fusionnée. Aucun package utilisateur ni release n'a été créé.
+- Tests Windows runtime toujours requis pour l'installation/mise à jour transactionnelle, les échecs et rollbacks, les états Running/Stopped/Paused, la désinstallation Velopack, UAC, la récupération MSI historique, les services homonymes et le multi-session.
