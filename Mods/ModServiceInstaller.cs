@@ -102,7 +102,7 @@ try {
                 if (-not $service) { throw 'Le service a disparu pendant son arrêt.' }
                 if ($service.State -eq 'Stopped') { $stopped = $true; break }
             }
-            if (-not $stopped) { throw 'Le service existant ne s'est pas arrêté dans le délai prévu.' }
+            if (-not $stopped) { throw 'Le service existant ne s''est pas arrêté dans le délai prévu.' }
         }
     }
 
