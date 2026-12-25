@@ -439,3 +439,10 @@ Fin de la mémoire de référence CENTRUM.
 - La récupération des installations MSI historiques est documentée dans `docs/MODS_RECOVERY.md` et outillée par `scripts/Remove-CentrumModService.ps1`. Le script refuse les services dont l'identité ne correspond pas précisément à CENTRUM.
 - Contrôle runtime non réalisé : l'environnement courant ne fournit pas de session Windows pour installer/arrêter le service, provoquer des échecs de copie/démarrage et vérifier la restauration du backup. Le build et l'analyse syntaxique ne remplacent pas ces essais.
 - PR #7 reste ouverte, en brouillon, base `main`. Aucun merge, tag ou release n'a été créé.
+### Dernier contrôle de la branche — 25/12/2026
+
+- Dernier commit de code avant cette note : `23d930045b73956f57a1c1f161e6cdb375c16ce1` (nettoyage d'un indicateur PowerShell devenu inutile après la correction de restauration de l'état initial du service).
+- Run #153 (`51729289595`) a été déclenché sur le HEAD précédent `86727c9...` et était encore en cours au dernier contrôle ; la compilation de l'application WinUI 3 était en cours. Il ne couvre pas les commits de correction ultérieurs `04b1ba8...` et `23d9300...`.
+- Aucun run CI n'a encore été retourné pour le HEAD `23d9300...`. Attendre une validation sur le SHA final avant toute annonce de succès.
+- La restauration conserve désormais l'état antérieur du service : un service initialement Running est redémarré après rollback ; un service initialement Stopped reste arrêté ; un service initialement Paused est redémarré puis remis en pause si le rollback réussit.
+- Toujours requis : tests Windows runtime et validation du hook Velopack dans sa limite stricte de 30 secondes. Le script d'installation doit rester suffisamment rapide pour ne pas dépasser les délais opérationnels.
