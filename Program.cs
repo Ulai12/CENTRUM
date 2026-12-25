@@ -7,8 +7,8 @@ namespace Centrum;
 
 public static class Program
 {
-    internal const string ActivateEventName = @"Local\\Centrum.Activate.Event";
-    private const string SingleInstanceMutexName = @"Local\\Centrum.SingleInstance.Mutex";
+    internal const string ActivateEventName = @"Local\Centrum.Activate.Event";
+    private const string SingleInstanceMutexName = @"Local\Centrum.SingleInstance.Mutex";
 
     [STAThread]
     public static void Main(string[] args)
