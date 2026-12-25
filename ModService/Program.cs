@@ -140,6 +140,9 @@ internal static class Program
             using (var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true))
             using (var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true })
             {
+                using var idleTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                idleTimeout.CancelAfter(TimeSpan.FromSeconds(15));
+
                 try
                 {
                     if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out uint clientProcessId)
@@ -151,7 +154,7 @@ internal static class Program
 
                     while (pipe.IsConnected && !cancellationToken.IsCancellationRequested)
                     {
-                        string? line = await boundedReader.ReadLineAsync(cancellationToken);
+                        string? line = await boundedReader.ReadLineAsync(idleTimeout.Token);
                         if (line is null) break;
 
                         ServiceRequest? request;
@@ -190,12 +193,13 @@ internal static class Program
                             "ok", "running", Environment.ProcessId, Agents.Count,
                             request.Type == "status" ? "Service opérationnel." : "Message reçu.");
                         await writer.WriteLineAsync(JsonSerializer.Serialize(response));
+                        idleTimeout.CancelAfter(TimeSpan.FromSeconds(15));
                     }
                 }
                 catch (IOException) { }
                 catch (JsonException) { }
                 catch (InvalidDataException) { }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+                catch (OperationCanceledException) { }
             }
         }
         finally
