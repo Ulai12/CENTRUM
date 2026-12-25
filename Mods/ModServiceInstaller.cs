@@ -37,7 +37,6 @@ $backup = Join-Path $parent ('.Service.backup-' + $transactionId)
 $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
 $hadService = [bool]$service
 $initialServiceState = if ($service) { [string]$service.State } else { 'Absent' }
-$serviceWasStopped = $false
 $serviceCreated = $false
 $backupMoved = $false
 $swapStarted = $false
@@ -96,7 +95,6 @@ try {
     if ($service) {
         if ($service.State -ne 'Stopped') {
             Invoke-Sc @('stop', $serviceName)
-            $serviceWasStopped = $true
             $stopped = $false
             for ($i = 0; $i -lt 40; $i++) {
                 Start-Sleep -Milliseconds 250
@@ -106,7 +104,6 @@ try {
             }
             if (-not $stopped) { throw 'Le service existant ne s’est pas arrêté dans le délai prévu.' }
         }
-        $serviceWasStopped = $true
     }
 
     $swapStarted = $true
