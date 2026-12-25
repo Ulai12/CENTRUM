@@ -1558,7 +1558,7 @@ public sealed partial class MainWindow : Window
         _updateInProgress = true;
         CheckUpdatesButton.IsEnabled = false;
         if (manual)
-            UpdateStatusText.Text = "Recherche de mises à jour…";
+            UpdateStatusText.Text = LocalizationService.Get("Recherche de mises à jour…");
 
         try
         {
@@ -1567,14 +1567,14 @@ public sealed partial class MainWindow : Window
 
             if (!updates.IsInstalled)
             {
-                UpdateStatusText.Text = "Cette version portable ou de développement ne prend pas en charge les mises à jour intégrées.";
+                UpdateStatusText.Text = LocalizationService.Get("Cette version portable ou de développement ne prend pas en charge les mises à jour intégrées.");
                 return;
             }
 
             var update = await updates.CheckForUpdatesAsync();
             if (update is null)
             {
-                UpdateStatusText.Text = $"CENTRUM est à jour · Version {GetDisplayVersion()}.";
+                UpdateStatusText.Text = LocalizationService.Get($"CENTRUM est à jour · Version {GetDisplayVersion()}.");
                 return;
             }
 
