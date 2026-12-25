@@ -2,7 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Windows.Storage;
+using Microsoft.Win32;
 
 namespace Centrum;
 
@@ -13,6 +13,7 @@ namespace Centrum;
 internal static class LocalizationService
 {
     private const string SettingKey = "InterfaceLanguage";
+    private const string RegistryPath = @"Software\CENTRUM\Preferences";
     private static readonly Dictionary<string, (string French, string English)> Entries =
         new(StringComparer.Ordinal)
         {
@@ -344,7 +345,8 @@ internal static class LocalizationService
     {
         try
         {
-            _language = ApplicationData.Current.LocalSettings.Values[SettingKey] as string == "en" ? "en" : "fr";
+            using var key = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: false);
+            _language = key?.GetValue(SettingKey) as string == "en" ? "en" : "fr";
         }
         catch
         {
@@ -357,7 +359,8 @@ internal static class LocalizationService
         _language = language == "en" ? "en" : "fr";
         try
         {
-            ApplicationData.Current.LocalSettings.Values[SettingKey] = _language;
+            using var key = Registry.CurrentUser.CreateSubKey(RegistryPath, writable: true);
+            key?.SetValue(SettingKey, _language, RegistryValueKind.String);
         }
         catch
         {
