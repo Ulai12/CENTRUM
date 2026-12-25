@@ -81,3 +81,13 @@ La compilation CI ne valide pas la sécurité du canal IPC ni le comportement mu
 La première passe est implémentée dans `ModService/Program.cs` et `Mods/ModAgentLauncher.cs` : PID/session vérifiés depuis les API Windows, types de messages autorisés explicitement, longueur de message limitée, concurrence plafonnée à huit clients, délai d'inactivité de 15 secondes, et unicité de l'agent limitée à la session Windows courante.
 
 La CI doit être exécutée sur le HEAD final après ces changements. Les tests d'intégration sur Windows (service sous LocalService, connexion depuis une session standard, sessions simultanées, message trop long, connexion inactive et arrêt du service) restent nécessaires avant d'étendre le protocole à des commandes d'exécution de mods.
+
+## Cycle de vie de l'installation et de la désinstallation
+
+- L'installation vérifie qu'un service portant le nom réservé `CentrumModService` pointe déjà vers le binaire CENTRUM attendu et utilise le compte LocalService avant de le reconfigurer. Un service homonyme pointant ailleurs est refusé.
+- Après copie dans `%ProgramData%\\CENTRUM\\Mods\\Service`, chaque fichier publié est comparé à sa source par empreinte SHA-256. Un marqueur de propriété `.centrum-owner` est ensuite écrit dans le dossier du service.
+- Le service est arrêté avant remplacement des fichiers lors d'une mise à jour, puis redémarré après vérification des empreintes.
+- Le désinstalleur Velopack Setup appelle `OnBeforeUninstallFastCallback`. Le nettoyage demande l'élévation nécessaire, vérifie le chemin du binaire, le nom d'affichage et le compte du service, arrête le service, attend sa disparition du SCM, arrête uniquement les agents dont le chemin correspond à l'installation courante, puis supprime le dossier du service et les dossiers parents devenus vides.
+- Les erreurs, refus UAC et délais dépassés sont consignés dans `%TEMP%\\CENTRUM-Mods-Uninstall.log`. Un refus d'élévation ou un échec d'arrêt peut laisser le service installé ; le hook Velopack ne peut pas annuler l'opération de désinstallation.
+- **Limite MSI importante :** la désinstallation d'un package MSI est exécutée par `msiexec` et ne déclenche pas le hook Velopack de l'application. Le workflow de release produit encore un MSI ; le nettoyage automatique du service par cette voie n'est donc pas couvert. Ajouter une action personnalisée MSI ou retirer temporairement ce format avant de déclarer la désinstallation complète.
+- Les tests de désinstallation Setup et MSI, avec service actif/inactif, refus UAC, service homonyme non-CENTRUM, mises à jour et plusieurs sessions Windows, restent obligatoires sur une machine Windows réelle.
