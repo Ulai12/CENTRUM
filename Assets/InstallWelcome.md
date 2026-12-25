@@ -4,13 +4,8 @@
 
 CENTRUM organise les fenêtres ouvertes : centrage manuel, placement automatique, formats personnalisés et gestion multi-écrans.
 
-### Choisir le mode d’installation
+### Installation et autorisations
 
-Avec le package MSI, Windows propose le choix du périmètre :
+Le programme Setup installe CENTRUM dans le profil Windows actuel et ne demande pas de privilèges administrateur pour l’application principale.
 
-- **Pour moi uniquement** : installation dans le profil Windows actuel, sans droits administrateur.
-- **Pour tous les utilisateurs** : installation sur l’ordinateur ; Windows demande une confirmation UAC et des droits administrateur.
-
-Le programme Setup classique de CENTRUM utilise une installation par utilisateur et ne demande pas de privilèges administrateur.
-
-CENTRUM n’installe aucun service système et ne modifie pas les paramètres de sécurité de Windows.
+Si tu actives une fonction de CENTRUM Mods qui nécessite son service Windows, CENTRUM te demandera une autorisation administrateur à ce moment-là. Le service utilise le compte système restreint LocalService et peut être retiré automatiquement lors de la désinstallation standard de CENTRUM.
