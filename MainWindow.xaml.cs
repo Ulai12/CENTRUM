@@ -1880,6 +1880,15 @@ public sealed partial class MainWindow : Window
     {
         if (_isInitializing || LanguageSelector.SelectedIndex < 0) return;
         LocalizationService.SetLanguage(LanguageSelector.SelectedIndex == 1 ? "en" : "fr");
+        RefreshShortcutUi();
+        UpdateAutoUi(_auto, updateStatus: false);
+        if (RulesPage.Visibility == Visibility.Visible)
+        {
+            BuildRulesList();
+            _ = RefreshOpenWindowsAsync();
+        }
+        if (OverviewPage.Visibility == Visibility.Visible)
+            _ = RefreshOverviewMetricsAsync();
         LocalizationService.Apply(Root);
         SetStatus(LocalizationService.IsEnglish ? "Language changed to English." : "Langue changée en français.");
     }
