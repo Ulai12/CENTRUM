@@ -169,7 +169,7 @@ internal static class Program
                 throw new InvalidOperationException("La liste de contrôle d'accès du canal est invalide.");
 
             uint result = SetSecurityInfo(
-                pipe.SafePipeHandle.DangerousGetHandle(), 1, 0x00000004 | 0x80000000,
+                pipe.SafePipeHandle.DangerousGetHandle(), 1, 0x80000004u,
                 0, 0, dacl, 0);
             if (result != 0)
                 throw new InvalidOperationException($"Impossible de sécuriser le canal local (code {result}).");
