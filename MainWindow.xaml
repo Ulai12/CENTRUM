@@ -44,6 +44,9 @@
         <NavigationViewItem Content="Raccourcis clavier" Tag="shortcuts">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem Content="Mods" Tag="mods">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
         <NavigationViewItem Content="Crédits" Tag="credits">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE734;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
@@ -895,6 +898,105 @@
                 </StackPanel>
               </Border>
 
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- CENTRUM MODS -->
+          <ScrollViewer x:Name="ModsPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+            <StackPanel Width="{Binding ViewportWidth, ElementName=ModsPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,28" MaxWidth="1160">
+              <StackPanel Spacing="4">
+                <TextBlock Text="CENTRUM EXTENSIONS" Style="{StaticResource SectionLabelStyle}" />
+                <TextBlock Text="Mods" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="Découvrez, installez et gérez des extensions Windows avec leurs informations de provenance, leurs licences et leurs détails d’exécution." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <Grid ColumnSpacing="18" RowSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="CENTRUM MOD SERVICE" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="Une infrastructure commune pour vos extensions" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="Le service Windows supervisera les modules en arrière-plan. Un agent dédié restera dans votre session pour les fenêtres, les interactions et les extensions de bureau." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="5">
+                      <TextBlock x:Name="ModServiceStatusText" Text="Service : fondation en préparation" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock Text="Agent utilisateur : architecture séparée" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock Text="Isolation : un processus distinct selon le type de mod" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                    <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="10" Padding="12">
+                      <FontIcon Glyph="&#xE713;" FontSize="26" Foreground="{ThemeResource AccentTextBrush}" />
+                    </Border>
+                    <Button Content="Vérifier le service" Click="CheckModService_Click" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Grid ColumnSpacing="10" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="3">
+                  <TextBlock Text="CATALOGUE" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                </StackPanel>
+                <Border Grid.Column="1" Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" VerticalAlignment="Center">
+                  <TextBlock Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                </Border>
+              </Grid>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <Grid ColumnSpacing="16" RowSpacing="12">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="52" Height="52" CornerRadius="12" Background="{ThemeResource BrandSoftBrush}" VerticalAlignment="Top">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="24" Foreground="{ThemeResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="7">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="DragDropNormalizer" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="5" Padding="6,2">
+                        <TextBlock Text="Startup task" FontSize="10" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="Ajuste l’apparence de l’overlay de glisser-déposer de Windows 11 en modifiant une ressource graphique du thème en mémoire." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    <Grid ColumnSpacing="14" RowSpacing="5">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="Version" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock Grid.Column="1" Text="1.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Grid.Column="2" Text="Licence" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock Grid.Column="3" Text="GPL-3.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                    </Grid>
+                    <TextBlock Text="Source : krlvm · Dernière release upstream connue : 08/06/2022 · Binaire non fourni par CENTRUM" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
+                    <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="8,5">
+                      <TextBlock Text="Non installé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                    </Border>
+                    <Button Content="Détails du mod" Click="OpenDragDropNormalizerDetails_Click" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="TRANSPARENCE ET CONFIANCE" Style="{StaticResource SectionLabelStyle}" />
+                  <TextBlock Text="Chaque fiche distingue les informations confirmées par le dépôt source, les éléments déclarés par l’auteur et les vérifications propres à CENTRUM." FontSize="14" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="La présence d’un dépôt ou d’une licence ne signifie pas qu’un binaire tiers a été audité. Les versions, empreintes, permissions, compatibilités et dates de vérification seront affichées séparément lorsqu’elles sont disponibles." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
             </StackPanel>
           </ScrollViewer>
 
