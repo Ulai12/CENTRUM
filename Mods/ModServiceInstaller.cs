@@ -95,11 +95,13 @@ try {
     if ($service) {
         if ($service.State -ne 'Stopped') {
             Invoke-Sc @('stop', $serviceName)
+            $serviceWasStopped = $true
             $stopped = $false
             for ($i = 0; $i -lt 40; $i++) {
                 Start-Sleep -Milliseconds 250
                 $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
-                if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+                if (-not $service) { throw 'Le service a disparu pendant son arrêt.' }
+                if ($service.State -eq 'Stopped') { $stopped = $true; break }
             }
             if (-not $stopped) { throw 'Le service existant ne s’est pas arrêté dans le délai prévu.' }
         }
@@ -115,7 +117,7 @@ try {
     $newVersionInstalled = $true
 
     $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
-    if ($service) {
+    if ($hadService) {
         Invoke-Sc @('config', $serviceName, 'binPath=', ('"' + $binary + '"'), 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService')
     } else {
         Invoke-Sc @('create', $serviceName, 'binPath=', ('"' + $binary + '"'), 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService', 'DisplayName=', 'CENTRUM Mod Service')
