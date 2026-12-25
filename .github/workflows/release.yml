@@ -55,6 +55,12 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.package }}
         run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Publish CENTRUM Mods service
+        shell: pwsh
+        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Service
+      - name: Publish CENTRUM Mods session agent
+        shell: pwsh
+        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Agent
       - name: Build installer and update feed
         shell: pwsh
         env:
