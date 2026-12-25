@@ -117,7 +117,15 @@ exit 0
             ServiceDirectoryName);
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
 
-        StopCurrentInstallAgent();
+        try
+        {
+            StopCurrentInstallAgent();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            WriteUninstallLog($"Arrêt de l'agent non confirmé : {ex.Message}");
+        }
+
         if (!File.Exists(Path.Combine(serviceDirectory, ".centrum-owner")) && !ServiceExists(sc))
         {
             WriteUninstallLog("Aucun service CENTRUM Mods enregistré ; aucun nettoyage système supplémentaire requis.");
@@ -156,6 +164,7 @@ if (-not $ownedService -and -not $markerValid) { exit 0 }
 Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
         Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+        Wait-Process -Id $_.ProcessId -Timeout 3 -ErrorAction SilentlyContinue
     }
 }
 
@@ -254,7 +263,7 @@ exit 0
                 process.Kill(entireProcessTree: true);
                 process.WaitForExit(3000);
             }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException)
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
             {
                 // Le processus peut disparaître ou être inaccessible pendant la désinstallation.
             }
