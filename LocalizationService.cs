@@ -282,6 +282,8 @@ internal static class LocalizationService
             ["Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)"] = ("Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)", "Active via keyboard fallback (shortcut already used by Windows or another app)"),
             ["Le centrage automatique est actif."] = ("Le centrage automatique est actif.", "Automatic centering is active."),
             ["Le centrage automatique est en pause."] = ("Le centrage automatique est en pause.", "Automatic centering is paused."),
+            ["CENTRUM n’a pas été installé avec le programme d’installation pris en charge. Consulte les versions disponibles."] = ("CENTRUM n’a pas été installé avec le programme d’installation pris en charge. Consulte les versions disponibles.", "CENTRUM was not installed using the supported installer. Check the available releases."),
+            ["Le réglage des animations est appliqué, mais n’a pas pu être enregistré."] = ("Le réglage des animations est appliqué, mais n’a pas pu être enregistré.", "The animation setting was applied but could not be saved."),
             ["Annuler"] = ("Annuler", "Cancel"),
             ["Ouvrir le dossier"] = ("Ouvrir le dossier", "Open folder"),
             ["Sauvegarde impossible"] = ("Sauvegarde impossible", "Backup failed"),
@@ -385,6 +387,17 @@ internal static class LocalizationService
 
             var clearRules = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Cette action supprimera les (\d+) règles personnalisées enregistrées\.$");
             if (clearRules.Success) return $"This will delete {clearRules.Groups[1].Value} saved custom rules.";
+
+            var installVersion = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Installation de la version (.+)…$");
+            if (installVersion.Success) return $"Installing version {installVersion.Groups[1].Value}…";
+            var currentVersion = System.Text.RegularExpressions.Regex.Match(frenchText, @"^CENTRUM est à jour · Version (.+)\.$");
+            if (currentVersion.Success) return $"CENTRUM is up to date · Version {currentVersion.Groups[1].Value}.";
+            var savedProfile = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Profil enregistré : (.+) × (.+) px · réutilisé automatiquement pour (.+)\.$");
+            if (savedProfile.Success) return $"Saved profile: {savedProfile.Groups[1].Value} × {savedProfile.Groups[2].Value} px · automatically reused for {savedProfile.Groups[3].Value}.";
+            var iconFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Impossible d’appliquer l’icône de CENTRUM : (.+)$");
+            if (iconFailure.Success) return $"Unable to apply the CENTRUM icon: {iconFailure.Groups[1].Value}";
+            var backdropFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Impossible d’appliquer ce matériau de fenêtre : (.+)$");
+            if (backdropFailure.Success) return $"Unable to apply this window material: {backdropFailure.Groups[1].Value}";
 
             var updatedRule = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Règle mise à jour pour (.+)\.$");
             if (updatedRule.Success) return $"Rule updated for {updatedRule.Groups[1].Value}.";
