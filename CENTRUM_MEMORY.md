@@ -467,3 +467,13 @@ Fin de la mémoire de référence CENTRUM.
 - Commits de correction : a412f2e8b4e5f94cef0534699906a5658648855f et 18500f69e735338999b944eb91af78595edbff3a.
 - Le run CI déclenché par le dernier commit doit valider les scripts embarqués et le script de récupération. Ne pas déclarer le build réussi avant son résultat final.
 - PR #7 reste ouverte, brouillon, non fusionnée ; aucune release ni aucun package utilisateur n'a été créé.
+
+### Correction du parseur PowerShell après build #157 — 25/12/2026
+
+- Run CI contrôlé : `51731660631`, job `Build WinUI 3 (x64)`, échec à l'étape « Vérifier la syntaxe des scripts PowerShell du service » ; les trois publications .NET 11 (application, service, agent) avaient réussi.
+- Cause racine confirmée dans le premier script PowerShell brut de `Mods/ModServiceInstaller.cs` : une chaîne PowerShell délimitée par apostrophes contenait `l'identité`. L'apostrophe interne terminait la chaîne et le parseur signalait ensuite `Unexpected token 'identité'`.
+- Correction ciblée : apostrophe échappée selon la syntaxe PowerShell par doublement (`l''identité`). Le contrôle de syntaxe reste actif ; aucun test n'a été supprimé ou assoupli.
+- Fichier modifié : `Mods/ModServiceInstaller.cs`.
+- Commit de correction : `aaff28e6308add1c34ca70917f32f76d2a1452a0`.
+- Le workflow doit maintenant être contrôlé sur le nouveau HEAD. Cette modification corrige une erreur de parsing statique ; elle ne constitue pas un test runtime de l'installation, du rollback ou de la désinstallation du service.
+- PR #7 reste ouverte et en brouillon, non fusionnée. Aucun package utilisateur ni release n'est autorisé par cette correction.
