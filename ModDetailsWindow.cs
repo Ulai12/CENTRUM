@@ -1,5 +1,6 @@
 using Centrum.Mods;
 using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -24,7 +25,7 @@ public sealed class ModDetailsWindow : Window
 
     private UIElement BuildContent()
     {
-        var root = new Grid { Padding = new Thickness(28), RowSpacing = 18, Background = new SolidColorBrush(ColorHelper.FromArgb(255, 20, 18, 30)) };
+        var root = new Grid { RowSpacing = 18, Background = new SolidColorBrush(ColorHelper.FromArgb(255, 20, 18, 30)) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
@@ -59,7 +60,7 @@ public sealed class ModDetailsWindow : Window
         var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Grid.SetRow(scroll, 1);
         root.Children.Add(scroll);
-        return root;
+        return new Border { Padding = new Thickness(28), Child = root, Background = new SolidColorBrush(ColorHelper.FromArgb(255, 20, 18, 30)) };
     }
 
     private static Border Section(string title, string? body, params (string Label, string Value)[] metadata)
