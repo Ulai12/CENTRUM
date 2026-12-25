@@ -301,6 +301,7 @@ internal static class LocalizationService
             ["Centrée · profil personnalisé"] = ("Centrée · profil personnalisé", "Centered · custom profile"),
             ["Fenêtre centrée."] = ("Fenêtre centrée.", "Window centered."),
             ["Fenêtre maximisée — active la restauration dans Paramètres pour la centrer."] = ("Fenêtre maximisée — active la restauration dans Paramètres pour la centrer.", "Window is maximized — enable restore in Settings to center it."),
+            ["Fenêtre maximisée — active la restauration dans Paramètres pour la redimensionner."] = ("Fenêtre maximisée — active la restauration dans Paramètres pour la redimensionner.", "Window is maximized — enable restore in Settings to resize it."),
             ["Fenêtre en plein écran ignorée."] = ("Fenêtre en plein écran ignorée.", "Full-screen window ignored."),
             ["Cette fenêtre n’est plus disponible pour le centrage."] = ("Cette fenêtre n’est plus disponible pour le centrage.", "This window is no longer available for centering."),
             ["Impossible d’appliquer ces dimensions à cette fenêtre."] = ("Impossible d’appliquer ces dimensions à cette fenêtre.", "Unable to apply these dimensions to this window."),
