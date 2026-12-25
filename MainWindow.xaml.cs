@@ -1301,7 +1301,7 @@ public sealed partial class MainWindow : Window
                 string title = entry.Title.Length > 34 ? entry.Title[..34] + "…" : entry.Title;
                 var item = new MenuFlyoutItem
                 {
-                    Text = $"{entry.Timestamp:HH:mm:ss} · {entry.ProcessName} — {title} ({entry.ActionLabel})",
+                    Text = $"{entry.Timestamp:HH:mm:ss} · {entry.ProcessName} — {title} ({LocalizationService.Get(entry.ActionLabel)})",
                     Tag = (long)entry.Handle
                 };
                 item.Click += (s, _) =>
@@ -1886,14 +1886,14 @@ public sealed partial class MainWindow : Window
 
     private void RefreshShortcutUi()
     {
-        CenterHotkeyButton.Content = _engine.CenterShortcutLabel;
-        AutoHotkeyButton.Content = _engine.AutomaticShortcutLabel;
-        CenterAllHotkeyButton.Content = _engine.CenterAllShortcutLabel;
-        NextMonitorHotkeyButton.Content = _engine.NextMonitorShortcutLabel;
+        CenterHotkeyButton.Content = LocalizationService.Get(_engine.CenterShortcutLabel);
+        AutoHotkeyButton.Content = LocalizationService.Get(_engine.AutomaticShortcutLabel);
+        CenterAllHotkeyButton.Content = LocalizationService.Get(_engine.CenterAllShortcutLabel);
+        NextMonitorHotkeyButton.Content = LocalizationService.Get(_engine.NextMonitorShortcutLabel);
 
-        OverviewCenterShortcutBadge.Text = _engine.CenterShortcutLabel;
-        OverviewAutoShortcutBadge.Text = _engine.AutomaticShortcutLabel;
-        OverviewCenterAllShortcutBadge.Text = _engine.CenterAllShortcutLabel;
+        OverviewCenterShortcutBadge.Text = LocalizationService.Get(_engine.CenterShortcutLabel);
+        OverviewAutoShortcutBadge.Text = LocalizationService.Get(_engine.AutomaticShortcutLabel);
+        OverviewCenterAllShortcutBadge.Text = LocalizationService.Get(_engine.CenterAllShortcutLabel);
 
         UpdateHotkeyRow(CenterHotkeyStatus, CenterAutoFixBtn, WindowEngine.CenterHotkeyId);
         UpdateHotkeyRow(AutoHotkeyStatus, AutoAutoFixBtn, WindowEngine.AutomaticHotkeyId);
