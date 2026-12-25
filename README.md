@@ -59,12 +59,11 @@ Release assets may include:
 | Package | Purpose |
 | --- | --- |
 | **Setup executable** | Streamlined installation using the Velopack setup flow. |
-| **Windows Installer (.msi)** | Windows Installer experience with the installation scope options provided by the package. |
 | **Portable archive (.zip)** | Run the packaged application without the standard installation flow; in-app updating is not guaranteed. |
 
 Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
 
-**CENTRUM Mods service cleanup:** the automatic service-removal routine is connected to the Velopack Setup uninstaller and may request administrator approval. The MSI uninstall path is handled directly by `msiexec` and does not run this Velopack hook. Until an MSI-specific cleanup action is added, uninstalling an MSI installation that has enabled CENTRUM Mods may leave its Windows service registered. This limitation must be resolved before treating MSI uninstall as fully supported.
+**Packaging note:** MSI generation is temporarily disabled. Velopack documents that MSI uninstall runs through `msiexec` rather than the application's uninstall hook; no MSI will be distributed until a dedicated Windows Installer cleanup action can reliably remove the CENTRUM Mods service. Existing installations made with an older MSI package must use the documented manual recovery procedure if their service remains registered.
 
 ### Updating
 
@@ -120,7 +119,7 @@ Public version numbers use the `0.NNN` format and map to package versions `1.0.N
 | `0.013` | `1.0.13` | `v1.0.13` |
 | **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
 
-The GitHub Actions release workflow builds the Windows x64 application, creates the configured Velopack installer packages, and attaches the generated assets to a GitHub Release. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
+The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
 
 A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
 
@@ -144,7 +143,7 @@ A successful validation build confirms compilation and the packaged PRI resource
 
 ## CENTRUM Mods
 
-CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. Service removal, package verification, runtime lifecycle management, and the remote catalogue remain follow-up work. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
 
 ## Development principles
 
