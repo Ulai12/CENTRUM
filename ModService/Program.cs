@@ -159,7 +159,7 @@ internal static class Program
 
     private static void ApplyPipeAccessPolicy(NamedPipeServerStream pipe)
     {
-        const string sddl = "D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;AU)";
+        const string sddl = "D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;LS)(A;;GRGW;;;AU)";
         if (!ConvertStringSecurityDescriptorToSecurityDescriptor(sddl, 1, out nint descriptor, out _))
             throw new InvalidOperationException("Impossible de créer la politique d'accès du canal local.");
 
