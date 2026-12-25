@@ -377,6 +377,41 @@ internal static class LocalizationService
             if (frenchText.Contains("Ctrl + Maj", StringComparison.Ordinal))
                 return frenchText.Replace("Ctrl + Maj", "Ctrl + Shift", StringComparison.Ordinal);
 
+            if (frenchText.StartsWith("Tes préférences ont été archivées.\\n\\n", StringComparison.Ordinal))
+                return "Your preferences have been backed up.\\n\\n" + frenchText["Tes préférences ont été archivées.\\n\\n".Length..];
+            if (frenchText.StartsWith("CENTRUM n’a pas pu créer l’archive.\\n\\nDétail : ", StringComparison.Ordinal))
+                return "CENTRUM could not create the backup.\\n\\nDetails: " + frenchText["CENTRUM n’a pas pu créer l’archive.\\n\\nDétail : ".Length..];
+
+            var clearRules = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Cette action supprimera les (\d+) règles personnalisées enregistrées\.$");
+            if (clearRules.Success) return $"This will delete {clearRules.Groups[1].Value} saved custom rules.";
+
+            var updatedRule = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Règle mise à jour pour (.+)\.$");
+            if (updatedRule.Success) return $"Rule updated for {updatedRule.Groups[1].Value}.";
+            var toggledRule = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Règle basculée pour (.+)\.$");
+            if (toggledRule.Success) return $"Rule toggled for {toggledRule.Groups[1].Value}.";
+            var addedRule = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Règle ajoutée pour (.+)\.$");
+            if (addedRule.Success) return $"Rule added for {addedRule.Groups[1].Value}.";
+            var removedRule = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Règle supprimée : (.+)\.$");
+            if (removedRule.Success) return $"Rule removed: {removedRule.Groups[1].Value}.";
+            var excluded = System.Text.RegularExpressions.Regex.Match(frenchText, @"^(.+) est désormais exclue du centrage automatique\.$");
+            if (excluded.Success) return $"{excluded.Groups[1].Value} is now excluded from automatic centering.";
+            var updateAvailable = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Mise à jour (.+) disponible\.$");
+            if (updateAvailable.Success) return $"Update {updateAvailable.Groups[1].Value} is available.";
+            var updateFailed = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Mise à jour impossible : (.+)$");
+            if (updateFailed.Success) return $"Update failed: {updateFailed.Groups[1].Value}";
+            var preferencesFolder = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Dossier des préférences : (.+)$");
+            if (preferencesFolder.Success) return $"Preferences folder: {preferencesFolder.Groups[1].Value}";
+            var savedDimensions = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Dimensions personnalisées enregistrées pour (.+)\.$");
+            if (savedDimensions.Success) return $"Custom dimensions saved for {savedDimensions.Groups[1].Value}.";
+            var assignedShortcut = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Raccourci disponible assigné : (.+)\.$");
+            if (assignedShortcut.Success) return $"Available shortcut assigned: {assignedShortcut.Groups[1].Value}.";
+            var centeredWindows = System.Text.RegularExpressions.Regex.Match(frenchText, @"^(\d+) fenêtres ont été centrées sans changer le focus\.$");
+            if (centeredWindows.Success) return $"{centeredWindows.Groups[1].Value} windows were centered without changing focus.";
+            var centeredFailure = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Échec du centrage de toutes les fenêtres : (.+)$");
+            if (centeredFailure.Success) return $"Centering all windows failed: {centeredFailure.Groups[1].Value}";
+            if (frenchText == "Un seul écran actif détecté") return "Only one active display detected";
+            if (frenchText == "Le centrage automatique est en pause.") return "Automatic centering is paused.";
+
             var centered = System.Text.RegularExpressions.Regex.Match(frenchText, @"^(\d+) fenêtres centrées$");
             if (centered.Success) return $"{centered.Groups[1].Value} windows centered";
             if (frenchText == "1 fenêtre centrée") return "1 window centered";
@@ -483,6 +518,17 @@ internal static class LocalizationService
         string automationName = AutomationProperties.GetName(element);
         if (!string.IsNullOrEmpty(automationName))
             AutomationProperties.SetName(element, Get(automationName));
+    }
+
+    public static void ApplyDialog(ContentDialog dialog)
+    {
+        dialog.Title = Get(dialog.Title?.ToString() ?? string.Empty);
+        dialog.PrimaryButtonText = Get(dialog.PrimaryButtonText ?? string.Empty);
+        dialog.SecondaryButtonText = Get(dialog.SecondaryButtonText ?? string.Empty);
+        dialog.CloseButtonText = Get(dialog.CloseButtonText ?? string.Empty);
+        if (dialog.Content is string content)
+            dialog.Content = Get(content);
+        Apply(dialog);
     }
 
     private static Dictionary<string, string> BuildReverseEntries()
