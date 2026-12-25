@@ -33,6 +33,7 @@ CENTRUM helps keep a Windows desktop consistent. Center compatible windows, appl
 - **Appearance** — choose Dark, Light, or system theme and select Mica, Mica Alt, or Acrylic.
 - **Notification-area integration** — keep CENTRUM available from the Windows system tray.
 - **Update center** — check the official GitHub Releases feed for published updates.
+- **CENTRUM Mods foundation** — browse extension metadata, inspect source provenance, licenses, execution models, permissions, and verification status in dedicated mod windows.
 - **Settings backup** — export application preferences to a ZIP archive.
 
 Window operations depend on the target application's permissions and implementation. Protected, elevated, modal, system, or otherwise incompatible windows may not support every action. Window movement animations use Windows-native behavior where the operating system owns the transition; CENTRUM does not promise a custom macOS-style Genie animation.
@@ -129,10 +130,19 @@ A successful validation build confirms compilation and the packaged PRI resource
 | `MainWindow.xaml`, `MainWindow.xaml.cs` | Main WinUI 3 interface and navigation. |
 | `WindowEngine.cs` | Window discovery, positioning, and preferences. |
 | `MotionSystem.cs` | Interface motion behavior. |
+| `Mods/` | Extension manifests, catalogue metadata, and service IPC client. |
+| `ModDetailsWindow.cs` | Independent technical and provenance window for a mod. |
+| `ModService/` | Windows service host for extension supervision and local IPC. |
+| `ModAgent/` | Interactive-session agent, built separately from the service. |
+| `docs/MODS_ARCHITECTURE.md` | CENTRUM Mods lifecycle, security, provenance, and roadmap. |
 | `UpdateCenterDialog.xaml` | Update-center interface. |
 | `Assets/` | Application icon, installer artwork, and brand resources. |
 | `CENTRUM_MEMORY.md` | Technical decisions, project constraints, and handover notes. |
 | `.github/workflows/` | Build validation and release automation. |
+
+## CENTRUM Mods
+
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The service installer, package verification, runtime lifecycle management, and remote catalogue are follow-up work. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
 
 ## Development principles
 
