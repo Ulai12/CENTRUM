@@ -142,7 +142,7 @@ A successful validation build confirms compilation and the packaged PRI resource
 
 ## CENTRUM Mods
 
-CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The service installer, package verification, runtime lifecycle management, and remote catalogue are follow-up work. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. Service removal, package verification, runtime lifecycle management, and the remote catalogue remain follow-up work. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
 
 ## Development principles
 
