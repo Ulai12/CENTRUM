@@ -8,7 +8,7 @@
 
 ### Autorisations
 
-CENTRUM fonctionne normalement avec les droits du compte Windows connecté. L’installation pour tous les utilisateurs est une option distincte du MSI et déclenche la demande UAC standard de Windows. N’accorde cette autorisation que si tu as choisi cette portée d’installation.
+CENTRUM fonctionne normalement avec les droits du compte Windows connecté. L’installation de CENTRUM se fait dans le profil Windows actuel. Certaines fonctions facultatives de CENTRUM Mods peuvent demander une autorisation administrateur au moment où tu les actives, afin d’installer leur service Windows dédié. N’accorde cette autorisation que si tu as choisi d’activer cette fonction.
 
 CENTRUM n’a pas besoin d’un accès administrateur permanent pour centrer les fenêtres ordinaires.
 
@@ -22,6 +22,6 @@ Tu peux créer une archive ZIP de tes préférences depuis **Paramètres > Mises
 
 ### Désinstallation
 
-La désinstallation standard est accessible depuis **Paramètres Windows > Applications > Applications installées**. Pour une installation MSI à portée ordinateur, Windows peut demander une confirmation administrateur.
+La désinstallation standard est accessible depuis **Paramètres Windows > Applications > Applications installées**. Le programme de désinstallation Setup de CENTRUM exécute le nettoyage du service CENTRUM Mods avant de retirer l’application et peut demander une confirmation administrateur.
 
 Les préférences restent dans `%AppData%\Centrum` après la désinstallation afin de permettre une réinstallation sans perdre la configuration. Si tu souhaites les supprimer définitivement, ferme CENTRUM après la désinstallation puis supprime ce dossier depuis ton profil Windows. Fais une sauvegarde ZIP avant toute suppression si tu veux pouvoir récupérer tes réglages.
