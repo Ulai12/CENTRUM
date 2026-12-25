@@ -346,3 +346,18 @@ Fin de la mémoire de référence CENTRUM.
 - Cause confirmée dans les logs : `ModDetailsWindow.cs` ne résolvait pas `ColorHelper`, `Colors` et `Win32Interop` (CS0103). Le XAML compiler signalait ensuite WMC9999.
 - Correctif commité : `b74cba780ef3b77689ac0029a2149fc3ba62a1e9`, ajout de `using Microsoft.UI;` dans `ModDetailsWindow.cs`, conforme aux imports de la fenêtre principale.
 - Le nouveau build doit confirmer la correction ; aucune réussite CI ne doit être annoncée avant la fin du workflow.
+
+
+### Validation CI et audit statique de la fondation Mods — 25/12/2026
+
+- Branche vérifiée : `feature/centrum-mods-foundation`.
+- HEAD vérifié : `c7da6a36fb41794616b4c015ef73fe30dade6b4a`.
+- PR #7 : ouverte, brouillon, base `main`, non fusionnée : https://github.com/Ulai12/CENTRUM/pull/7.
+- Le run GitHub Actions `51725621919`, associé exactement au HEAD `c7da6a36fb41794616b4c015ef73fe30dade6b4a`, est terminé avec `completed / success` : https://github.com/Ulai12/CENTRUM/actions/runs/51725621919.
+- Le run précédent `51725596824`, associé au commit de correction `b74cba780ef3b77689ac0029a2149fc3ba62a1e9`, est également terminé avec succès : https://github.com/Ulai12/CENTRUM/actions/runs/51725596824.
+- Étapes confirmées réussies sur le HEAD : compilation/publication WinUI 3 x64, compilation du service Windows Mods, compilation de l'agent de session, vérification de la ressource PRI et conservation de l'artefact de validation.
+- Audit statique complémentaire : le serveur IPC accepte actuellement les PID et SessionID déclarés dans le JSON sans les recouper avec l'identité réelle du processus client du canal nommé. L'agent vérifie les processus existants par nom de processus sans filtrer la session Windows, ce qui peut empêcher le lancement d'un agent distinct dans une autre session. Le serveur crée également des tâches de traitement client sans limite explicite de concurrence et ne borne pas la longueur des lignes JSON reçues.
+- Ces observations sont des risques à traiter avant d'ajouter des commandes de gestion de mods ; elles ne constituent pas la preuve d'une exploitation ni d'un défaut observé en exécution.
+- Le script d'installation copie le service dans ProgramData et ajoute des droits RX à LocalService, mais l'intégrité du binaire copié n'est pas vérifiée et la désinstallation/récupération après mise à jour ne sont pas implémentées. Vérifier explicitement les ACL effectives du dossier sur Windows avant de considérer le service prêt pour un déploiement général.
+- Prochaine étape technique recommandée : durcir le canal IPC (identité client issue du handle, PID/session validés, limites de taille et de concurrence, délais d'inactivité), corriger l'unicité de l'agent par session, puis ajouter la désinstallation et la vérification d'intégrité du service. Les tests Windows réels restent obligatoires pour valider ces comportements.
+- Aucune fusion vers `main`, aucun package utilisateur et aucune release n'ont été effectués.
