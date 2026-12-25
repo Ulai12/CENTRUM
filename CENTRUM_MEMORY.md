@@ -372,3 +372,17 @@ Fin de la mémoire de référence CENTRUM.
 - À valider : comportement du canal nommé sous LocalService sur Windows, résolution des API Win32 à la compilation .NET 11, fermeture des clients sur message invalide/trop long et charge simultanée.
 - Gestion agent : le lancement doit maintenant considérer uniquement les instances appartenant à la session Windows courante, afin que des sessions distinctes ne se bloquent pas mutuellement.
 - Ces changements restent soumis à la CI et aux tests Windows réels ; aucune affirmation de sécurité complète ou de validation runtime n'est faite.
+
+
+### Implémentation du premier durcissement IPC — 25/12/2026
+
+- Modifications sur `feature/centrum-mods-foundation` :
+  - `ModService/Program.cs` : identité client vérifiée via PID du handle de canal nommé et session Windows effective ; comparaison obligatoire avec les champs du message.
+  - Protocole serveur limité à `status`, `agent.heartbeat` et `agent.bye`.
+  - Messages bornés à 4096 caractères, maximum de huit clients simultanés et délai d'inactivité de 15 secondes.
+  - Identifiants de processus natifs conservés en `uint` pour correspondre aux API Win32.
+  - `Mods/ModAgentLauncher.cs` : détection d'une instance de l'agent limitée à la session Windows courante ; les autres sessions ne bloquent plus le lancement.
+- Commits de cette passe : `32df392`, `d377996`, `89dc3d1`, `83109d8`, `543e013`, `4234e90` (les commits documentation précédents sont également dans l'historique de la branche).
+- Dernier build CI confirmé avant cette passe : run `51726236520`, HEAD `e91374677c3d028d6b2d5b414206d60bad95b0e4`, succès. Les runs déclenchés par les commits de durcissement doivent être vérifiés sur le HEAD final avant de considérer cette passe compilée.
+- Aucun test Windows d'installation, de multi-session, de délai d'inactivité ou de charge IPC n'a été exécuté ici. La compilation CI ne vaut pas validation runtime.
+- PR #7 reste brouillon et non fusionnée ; ne pas fusionner dans `main` ni publier une release sans demande explicite.
