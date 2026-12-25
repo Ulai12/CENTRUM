@@ -14,7 +14,7 @@ CENTRUM Mods est une plateforme d'extensions Windows inspirée des gestionnaires
 
 ## Canal de service
 
-Le service expose le canal nommé CENTRUM.ModService.v1. La politique de sécurité autorise le système et les administrateurs en contrôle total, et les utilisateurs authentifiés à lire/écrire sur le canal. Le protocole accepte des messages structurés de type status, agent.heartbeat et agent.bye ; il n'expose aucune commande arbitraire de lancement de processus.
+Le service est installé dans ProgramData sous le compte LocalService, avec des droits de lecture/exécution sur son dossier. Il expose le canal nommé CENTRUM.ModService.v1. La politique de sécurité autorise le système et les administrateurs en contrôle total, et les utilisateurs authentifiés à lire/écrire sur le canal. Le protocole accepte des messages structurés de type status, agent.heartbeat et agent.bye ; il n'expose aucune commande arbitraire de lancement de processus.
 
 L'agent envoie un heartbeat périodique. Le service supprime les entrées périmées et expose un état minimal pour la supervision. Les futures commandes de gestion de mods devront utiliser une liste d'opérations autorisées, une validation stricte du manifeste et une identité de module connue.
 
@@ -43,7 +43,7 @@ Un lien vers une release n'est pas une preuve que son binaire est sûr. CENTRUM 
 
 ## Étapes suivantes
 
-1. Ajouter l'installation/désinstallation du service avec consentement UAC explicite et récupération propre après mise à jour.
+1. Ajouter la désinstallation du service, la récupération après mise à jour et la validation de l'intégrité du dossier de service copié dans ProgramData.
 2. Signer et versionner les manifestes, calculer les empreintes SHA-256 des packages et vérifier les signatures quand elles existent.
 3. Construire le catalogue distant avec cache local, politique anti-downgrade et affichage des dates de vérification.
 4. Implémenter le gestionnaire de cycle de vie par type de mod, avec isolation de processus et journalisation.
