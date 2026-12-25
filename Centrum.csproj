@@ -4,7 +4,12 @@
     <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Centrum</RootNamespace>
-    <Version>1.0.14</Version>
+    <AssemblyName>CENTRUM</AssemblyName>
+    <Version>1.0.15</Version>
+    <AssemblyTitle>CENTRUM</AssemblyTitle>
+    <Product>CENTRUM</Product>
+    <FileDescription>CENTRUM</FileDescription>
+    <Company>Ulai12</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Centrum.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
@@ -36,8 +41,3 @@
     </Content>
   </ItemGroup>
 </Project>
-
-
-
-
-

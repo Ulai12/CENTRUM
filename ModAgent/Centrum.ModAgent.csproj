@@ -6,6 +6,10 @@
     <Platforms>x64</Platforms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>Centrum.ModAgent</AssemblyName>
+    <AssemblyName>CENTRUM.ModAgent</AssemblyName>
+    <AssemblyTitle>CENTRUM Mod Agent</AssemblyTitle>
+    <Product>CENTRUM</Product>
+    <FileDescription>CENTRUM Mod Agent</FileDescription>
+    <Version>1.0.15</Version>
   </PropertyGroup>
 </Project>

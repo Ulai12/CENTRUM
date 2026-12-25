@@ -6,6 +6,10 @@
     <Platforms>x64</Platforms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>Centrum.ModService</AssemblyName>
+    <AssemblyName>CENTRUM.ModService</AssemblyName>
+    <AssemblyTitle>CENTRUM Mod Service</AssemblyTitle>
+    <Product>CENTRUM</Product>
+    <FileDescription>CENTRUM Mod Service</FileDescription>
+    <Version>1.0.15</Version>
   </PropertyGroup>
 </Project>
