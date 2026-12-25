@@ -384,8 +384,20 @@ internal sealed class WindowEngine : IDisposable
 
     internal bool FindAvailableShortcut(int id)
     {
-        int[] modifierCandidates = [2 | 4, 2 | 1, 4 | 1, 2 | 4 | 1];
-        uint[] keyCandidates = [0x77, 0x76, 0x75, 0x74, 0x73, 0x72, 0x71, 0x70, 0x78, 0x79, 0x7A, 0x7B, (uint)'C', (uint)'K', (uint)'M', (uint)'W'];
+        // Tester d'abord les combinaisons familières, puis élargir à toutes les touches
+        // prises en charge afin de ne pas conclure trop tôt qu'aucun raccourci n'est libre.
+        int[] modifierCandidates =
+        [
+            2 | 4, 2 | 1, 4 | 1, 2 | 4 | 1,
+            2 | 8, 4 | 8, 1 | 8,
+            2 | 1 | 8, 2 | 4 | 8, 4 | 1 | 8,
+            2 | 4 | 1 | 8
+        ];
+        uint[] keyCandidates = SupportedShortcutKeys
+            .Select(option => option.VirtualKey)
+            .OrderBy(key => key is >= 0x70 and <= 0x7B ? 0 : 1)
+            .ThenBy(key => key)
+            .ToArray();
 
         foreach (int mods in modifierCandidates)
         {
@@ -395,6 +407,7 @@ internal sealed class WindowEngine : IDisposable
                     return true;
             }
         }
+
         return false;
     }
 
@@ -1182,8 +1195,11 @@ internal sealed class WindowEngine : IDisposable
                 return false;
 
             if (progress >= 1d) break;
-            if (Native.DwmFlush() != 0)
-                Thread.Sleep(8);
+
+            // Laisser au compositeur Windows le temps d'afficher chaque étape.
+            // Sans cette pause, la boucle peut enchaîner les SetWindowPos trop vite
+            // et l'utilisateur ne voit qu'une seule position finale.
+            Thread.Sleep(8);
         }
 
         // Garantit la position et les dimensions exactes malgré les arrondis intermédiaires.

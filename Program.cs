@@ -1,3 +1,4 @@
+using Centrum.Mods;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Velopack;
@@ -12,7 +13,9 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => ModServiceInstaller.UninstallBeforeApplicationRemoval())
+            .Run();
 
         using var instanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool isPrimaryInstance);
         if (!isPrimaryInstance)

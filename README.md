@@ -31,6 +31,7 @@ CENTRUM helps keep a Windows desktop consistent. Center compatible windows, appl
 - **Appearance** — choose Dark, Light, or system theme and select Mica, Mica Alt, or Acrylic.
 - **Notification-area integration** — keep CENTRUM available from the Windows system tray.
 - **Update center** — check the official GitHub Releases feed for published updates.
+- **CENTRUM Mods foundation** — browse extension metadata, inspect source provenance, licenses, execution models, permissions, and verification status in dedicated mod windows.
 - **Settings backup** — export application preferences to a ZIP archive.
 
 Window operations depend on the target application's permissions and implementation. Protected, elevated, modal, system, or otherwise incompatible windows may not support every action. Window movement animations use Windows-native behavior where the operating system owns the transition; CENTRUM does not promise a custom macOS-style Genie animation.
@@ -56,10 +57,11 @@ Release assets may include:
 | Package | Purpose |
 | --- | --- |
 | **Setup executable** | Streamlined installation using the Velopack setup flow. |
-| **Windows Installer (.msi)** | Windows Installer experience with the installation scope options provided by the package. |
 | **Portable archive (.zip)** | Run the packaged application without the standard installation flow; in-app updating is not guaranteed. |
 
 Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
+
+**Packaging note:** MSI generation is temporarily disabled. Velopack documents that MSI uninstall runs through `msiexec` rather than the application's uninstall hook; no MSI will be distributed until a dedicated Windows Installer cleanup action can reliably remove the CENTRUM Mods service. Existing installations made with an older MSI package may need the [manual service recovery procedure](docs/MODS_RECOVERY.md) if their service remains registered.
 
 ### Updating
 
@@ -115,7 +117,7 @@ Public version numbers use the `0.NNN` format and map to package versions `1.0.N
 | `0.013` | `1.0.13` | `v1.0.13` |
 | **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
 
-The GitHub Actions release workflow builds the Windows x64 application, creates the configured Velopack installer packages, and attaches the generated assets to a GitHub Release. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
+The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
 
 A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
 
@@ -127,10 +129,19 @@ A successful validation build confirms compilation and the packaged PRI resource
 | `MainWindow.xaml`, `MainWindow.xaml.cs` | Main WinUI 3 interface and navigation. |
 | `WindowEngine.cs` | Window discovery, positioning, and preferences. |
 | `MotionSystem.cs` | Interface motion behavior. |
+| `Mods/` | Extension manifests, catalogue metadata, and service IPC client. |
+| `ModDetailsWindow.cs` | Independent technical and provenance window for a mod. |
+| `ModService/` | Windows service host for extension supervision and local IPC. |
+| `ModAgent/` | Interactive-session agent, built separately from the service. |
+| `docs/MODS_ARCHITECTURE.md` | CENTRUM Mods lifecycle, security, provenance, and roadmap. |
 | `UpdateCenterDialog.xaml` | Update-center interface. |
 | `Assets/` | Application icon, installer artwork, and brand resources. |
 | `CENTRUM_MEMORY.md` | Technical decisions, project constraints, and handover notes. |
 | `.github/workflows/` | Build validation and release automation. |
+
+## CENTRUM Mods
+
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md) and the [legacy MSI recovery guide](docs/MODS_RECOVERY.md).
 
 ## Development principles
 

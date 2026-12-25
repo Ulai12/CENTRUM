@@ -2,46 +2,78 @@ name: Build validation
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main, 'feature/**' ]
   pull_request:
-    branches:
-      - main
-
-permissions:
-  contents: read
+    branches: [ main ]
 
 jobs:
   build:
     name: Build WinUI 3 (x64)
     runs-on: windows-latest
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Installer .NET 11
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
       - name: Compiler et publier pour validation
         shell: pwsh
-        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
+        run: |
+          dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
 
+      - name: Compiler le service Mods
+        shell: pwsh
+        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/mod-service
+
+      - name: Compiler l’agent de session Mods
+        shell: pwsh
+        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/mod-agent
+
+      - name: Vérifier la syntaxe des scripts PowerShell du service
+        shell: pwsh
+        run: |
+          $source = Get-Content 'Mods/ModServiceInstaller.cs' -Raw
+          $matches = [regex]::Matches($source, 'string script = \$\$"""\r?\n(?<script>.*?)\r?\n""";', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+          if ($matches.Count -ne 2) {
+            throw "Deux scripts PowerShell embarqués étaient attendus ; trouvés : $($matches.Count)."
+          }
+          foreach ($match in $matches) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseInput($match.Groups['script'].Value, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.ToString() }
+              throw 'Un script PowerShell embarqué contient une erreur de syntaxe.'
+            }
+          }
+          $recoveryScript = Get-Content 'scripts/Remove-CentrumModService.ps1' -Raw
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseInput($recoveryScript, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            throw 'Le script de récupération MSI contient une erreur de syntaxe.'
+          }
+          Write-Host "Scripts PowerShell d'installation, de desinstallation et de recuperation : syntaxe valide."
       - name: Vérifier la ressource PRI de CENTRUM
         shell: pwsh
         run: |
-          $pri = Join-Path (Resolve-Path 'artifacts/publish') 'Centrum.pri'
-          if (-not (Test-Path $pri -PathType Leaf)) {
-            Get-ChildItem 'artifacts/publish' -Filter '*.pri' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
-            throw 'Centrum.pri absent du dossier publié. Publication WinUI 3 incomplète.'
+          $publish = Resolve-Path 'artifacts/publish'
+          $pri = @(
+            (Join-Path $publish 'CENTRUM.pri'),
+            (Join-Path $publish 'Centrum.pri')
+          ) | Where-Object { Test-Path $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $pri) {
+            Get-ChildItem $publish -Filter '*.pri' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            throw 'CENTRUM.pri (ou Centrum.pri) absent du dossier publié. Publication WinUI 3 incomplète.'
           }
           Write-Host "PRI présent : $pri"
 
       - name: Conserver le build de validation
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Centrum-validation-win-x64
-          path: artifacts/publish/
+          path: artifacts/
           if-no-files-found: error
           retention-days: 7

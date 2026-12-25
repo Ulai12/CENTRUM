@@ -19,8 +19,8 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
       - name: Select version
@@ -55,13 +55,19 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.package }}
         run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Publish CENTRUM Mods service
+        shell: pwsh
+        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Service
+      - name: Publish CENTRUM Mods session agent
+        shell: pwsh
+        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Agent
       - name: Build installer and update feed
         shell: pwsh
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.package }}
         run: |
           dotnet tool install --global vpk --version 1.2.161
-          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe Centrum.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --msi --instLocation Either --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md --msiTopBanner Assets/InstallerBanner.bmp
+          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         env:

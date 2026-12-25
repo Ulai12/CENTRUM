@@ -319,3 +319,206 @@ Fin de la mémoire de référence CENTRUM.
 - Workflow de release : `.github/workflows/release.yml` accepte un lancement manuel avec `display_version=0.014`, génère le package `1.0.14`, tag `v1.0.14`, Setup.exe, MSI et archive ZIP portable. Le workflow cible `FRONTEND-iA`. L'intégration GitHub disponible ici expose la lecture du workflow et des runs, mais pas d'action d'écriture permettant de déclencher `workflow_dispatch` ni de créer une release. Ne jamais prétendre que la release a été publiée sans confirmation GitHub.
 - Tests Windows encore requis : vérifier les icônes de navigation, les boutons d'action, la barre de titre, la fenêtre et la zone de notification ; tester les pages et le responsive aux largeurs/DPI notés en section 21, thèmes clair/sombre/contraste élevé, puis installation et mise à jour. Si une icône incorrecte est confirmée, corriger sur `FRONTEND-iA`, reconstruire, et seulement ensuite publier.
 - État : 0.014 préparée, build CI réussi, README révisé ; release publique non confirmée ; validation visuelle et clarification des icônes toujours ouvertes.
+
+
+## 23. CENTRUM Mods — fondation initiale — 25/12/2026
+
+- Demande utilisateur : créer une page « Mods » inspirée de Windhawk, avec informations détaillées de provenance et une fenêtre indépendante par mod.
+- Décisions validées : service Windows complet ; fenêtres indépendantes ; périmètre de livraison = fondation.
+- Dépôt de départ vérifié : branche par défaut `main`, HEAD `25486b5d4be575e685917db8ac476159bf20923d` (refonte des ressources de thème et de la disposition). Build du HEAD : GitHub Actions run `51719071864`, terminé avec succès.
+- Branche de travail créée : `feature/centrum-mods-foundation`, basée sur ce HEAD. Ne pas fusionner dans `main` sans instruction explicite.
+- Framework conservé : `.NET 11`, cible `net11.0-windows10.0.19041.0`, WinUI 3 et Windows App SDK 2.7.2.
+- Interface : ajout d'une entrée de navigation « Mods », d'un catalogue initial et d'une fenêtre de détails indépendante présentant auteur, version, dépôt, release, licence, distribution, modèle d'exécution, compatibilité, permissions, capacités, notes techniques et niveau de vérification.
+- Premier mod référencé : `krlvm/DragDropNormalizer`, version upstream 1.0, release connue du 08/06/2022, licence GPL-3.0, modèle `StartupTask`. L'outil applique une modification en mémoire à l'overlay DragDrop puis se termine ; il ne doit pas être maintenu artificiellement comme processus résident.
+- Le binaire upstream n'est pas embarqué. Le code source et les métadonnées ont été consultés, mais aucun audit indépendant du binaire ni test de compatibilité matériel par CENTRUM n'est revendiqué. L'élévation est requise par le script upstream pour configurer l'auto-démarrage, pas annoncée pour l'exécution de l'outil.
+- Fondation de service : ajout des projets séparés `ModService/Centrum.ModService.csproj` et `ModAgent/Centrum.ModAgent.csproj`, tous deux ciblés .NET 11 Windows x64. Le service utilise le Service Control Manager natif, s'installe sous le compte LocalService dans ProgramData avec confirmation UAC, expose le canal nommé `CENTRUM.ModService.v1` avec ACL dédiée, répond aux demandes d'état et suit les heartbeats de l'agent. L'agent se connecte depuis la session utilisateur. L'application peut lancer l'agent depuis son dossier de package.
+- Le service et l'agent sont compilés séparément dans le workflow de validation ; l'artefact de CI est configuré pour conserver les trois sorties.
+- Fichiers ajoutés : `Mods/ModManifest.cs`, `Mods/ModCatalog.cs`, `Mods/ModServiceProtocol.cs`, `Mods/ModServiceClient.cs`, `Mods/Catalog/drag-drop-normalizer.json`, `ModDetailsWindow.cs`, projets et sources `ModService/` et `ModAgent/`, `docs/MODS_ARCHITECTURE.md`.
+- Fichiers modifiés : `MainWindow.xaml`, `MainWindow.xaml.cs`, `Centrum.csproj`, `.github/workflows/build.yml`, `README.md`.
+- Limites explicites de cette fondation : l'installation du service avec confirmation UAC et le démarrage de l'agent sont implémentés ; la désinstallation du service, le lancement/arrêt des mods, le téléchargement et la vérification SHA-256/signature des packages, le catalogue distant, les journaux détaillés et la page d'activité restent à faire. L'état de service reste « non détecté » tant que le service n'est pas installé et démarré.
+- Validation requise : compilation .NET 11 de l'application, du service et de l'agent via GitHub Actions ; puis tests Windows réels de l'installation/arrêt du service, ACL IPC depuis une session utilisateur standard, reconnexion de l'agent, multi-session et ouverture/fermeture de la fenêtre de détails.
+- Aucune version publique ni release n'a été préparée ou publiée dans ce lot. Aucun merge vers `main` n'est autorisé par cette tâche.
+
+
+### Correctif CI après première PR — 25/12/2026
+
+- Échec du workflow PR #7 sur le commit `bbf95ca711cb4c4315470b67cabb44c3a2898a89`.
+- Cause confirmée dans les logs : `ModDetailsWindow.cs` ne résolvait pas `ColorHelper`, `Colors` et `Win32Interop` (CS0103). Le XAML compiler signalait ensuite WMC9999.
+- Correctif commité : `b74cba780ef3b77689ac0029a2149fc3ba62a1e9`, ajout de `using Microsoft.UI;` dans `ModDetailsWindow.cs`, conforme aux imports de la fenêtre principale.
+- Le nouveau build doit confirmer la correction ; aucune réussite CI ne doit être annoncée avant la fin du workflow.
+
+
+### Validation CI et audit statique de la fondation Mods — 25/12/2026
+
+- Branche vérifiée : `feature/centrum-mods-foundation`.
+- HEAD vérifié : `c7da6a36fb41794616b4c015ef73fe30dade6b4a`.
+- PR #7 : ouverte, brouillon, base `main`, non fusionnée : https://github.com/Ulai12/CENTRUM/pull/7.
+- Le run GitHub Actions `51725621919`, associé exactement au HEAD `c7da6a36fb41794616b4c015ef73fe30dade6b4a`, est terminé avec `completed / success` : https://github.com/Ulai12/CENTRUM/actions/runs/51725621919.
+- Le run précédent `51725596824`, associé au commit de correction `b74cba780ef3b77689ac0029a2149fc3ba62a1e9`, est également terminé avec succès : https://github.com/Ulai12/CENTRUM/actions/runs/51725596824.
+- Étapes confirmées réussies sur le HEAD : compilation/publication WinUI 3 x64, compilation du service Windows Mods, compilation de l'agent de session, vérification de la ressource PRI et conservation de l'artefact de validation.
+- Audit statique complémentaire : le serveur IPC accepte actuellement les PID et SessionID déclarés dans le JSON sans les recouper avec l'identité réelle du processus client du canal nommé. L'agent vérifie les processus existants par nom de processus sans filtrer la session Windows, ce qui peut empêcher le lancement d'un agent distinct dans une autre session. Le serveur crée également des tâches de traitement client sans limite explicite de concurrence et ne borne pas la longueur des lignes JSON reçues.
+- Ces observations sont des risques à traiter avant d'ajouter des commandes de gestion de mods ; elles ne constituent pas la preuve d'une exploitation ni d'un défaut observé en exécution.
+- Le script d'installation copie le service dans ProgramData et ajoute des droits RX à LocalService, mais l'intégrité du binaire copié n'est pas vérifiée et la désinstallation/récupération après mise à jour ne sont pas implémentées. Vérifier explicitement les ACL effectives du dossier sur Windows avant de considérer le service prêt pour un déploiement général.
+- Prochaine étape technique recommandée : durcir le canal IPC (identité client issue du handle, PID/session validés, limites de taille et de concurrence, délais d'inactivité), corriger l'unicité de l'agent par session, puis ajouter la désinstallation et la vérification d'intégrité du service. Les tests Windows réels restent obligatoires pour valider ces comportements.
+- Aucune fusion vers `main`, aucun package utilisateur et aucune release n'ont été effectués.
+
+
+### Durcissement IPC et gestion multi-session — 25/12/2026
+
+- CI précédente vérifiée : run `51726236520`, commit `e91374677c3d028d6b2d5b414206d60bad95b0e4`, terminé `success`.
+- Correctifs préparés sur `feature/centrum-mods-foundation` : le service récupère désormais le PID réel du client avec `GetNamedPipeClientProcessId`, puis sa session Windows avec `ProcessIdToSessionId`. Les champs PID/session du JSON doivent correspondre à ces valeurs avant d'accepter une requête.
+- Le protocole serveur reste limité aux opérations `status`, `agent.heartbeat` et `agent.bye`. Aucun lancement arbitraire de processus n'est exposé.
+- Ajout d'une lecture IPC bornée à 4096 caractères, d'une limite de 8 clients simultanés et d'un état de heartbeat contenant la session réelle du client.
+- À valider : comportement du canal nommé sous LocalService sur Windows, résolution des API Win32 à la compilation .NET 11, fermeture des clients sur message invalide/trop long et charge simultanée.
+- Gestion agent : le lancement doit maintenant considérer uniquement les instances appartenant à la session Windows courante, afin que des sessions distinctes ne se bloquent pas mutuellement.
+- Ces changements restent soumis à la CI et aux tests Windows réels ; aucune affirmation de sécurité complète ou de validation runtime n'est faite.
+
+
+### Implémentation du premier durcissement IPC — 25/12/2026
+
+- Modifications sur `feature/centrum-mods-foundation` :
+  - `ModService/Program.cs` : identité client vérifiée via PID du handle de canal nommé et session Windows effective ; comparaison obligatoire avec les champs du message.
+  - Protocole serveur limité à `status`, `agent.heartbeat` et `agent.bye`.
+  - Messages bornés à 4096 caractères, maximum de huit clients simultanés et délai d'inactivité de 15 secondes.
+  - Identifiants de processus natifs conservés en `uint` pour correspondre aux API Win32.
+  - `Mods/ModAgentLauncher.cs` : détection d'une instance de l'agent limitée à la session Windows courante ; les autres sessions ne bloquent plus le lancement.
+- Commits de cette passe : `32df392`, `d377996`, `89dc3d1`, `83109d8`, `543e013`, `4234e90` (les commits documentation précédents sont également dans l'historique de la branche).
+- Dernier build CI confirmé avant cette passe : run `51726236520`, HEAD `e91374677c3d028d6b2d5b414206d60bad95b0e4`, succès. Les runs déclenchés par les commits de durcissement doivent être vérifiés sur le HEAD final avant de considérer cette passe compilée.
+- Aucun test Windows d'installation, de multi-session, de délai d'inactivité ou de charge IPC n'a été exécuté ici. La compilation CI ne vaut pas validation runtime.
+- PR #7 reste brouillon et non fusionnée ; ne pas fusionner dans `main` ni publier une release sans demande explicite.
+
+### Désinstallation du service et vérification d'intégrité — 25/12/2026
+
+- CI du HEAD de départ `8d0895d195e7268e6ef45147cb8711acb72d7248` : run `51726798163`, terminé `success`. Les étapes de publication WinUI 3 x64, compilation du service, compilation de l'agent et vérification de `Centrum.pri` ont réussi.
+- Modifications sur `feature/centrum-mods-foundation` :
+  - `Mods/ModServiceInstaller.cs` : avant remplacement, vérification que le service `CentrumModService` pointe vers le binaire CENTRUM attendu et utilise le nom d'affichage et le compte LocalService attendus ; arrêt du service avant copie ; comparaison SHA-256 de chaque fichier copié avec son fichier source ; marqueur de propriété `.centrum-owner`.
+  - `Mods/ModServiceInstaller.cs` : ajout de `UninstallBeforeApplicationRemoval()`. Le nettoyage Velopack vérifie l'identité du service avant toute suppression, l'arrête, attend son retrait du Service Control Manager, arrête uniquement les agents dont le chemin exécutable correspond à l'installation actuelle, puis retire le dossier de service dans ProgramData et ses parents s'ils sont vides.
+  - `Program.cs` : branchement de `OnBeforeUninstallFastCallback` avant le démarrage WinUI. Les refus UAC, erreurs et délais dépassés sont journalisés dans `%TEMP%\\CENTRUM-Mods-Uninstall.log`.
+  - `docs/MODS_ARCHITECTURE.md` : documentation du cycle de vie et des limites.
+- Le service homonyme d'une autre application n'est pas reconfiguré ou supprimé si son chemin, son nom d'affichage ou son compte ne correspondent pas aux critères CENTRUM.
+- **Limite majeure non résolue :** la documentation Velopack indique que la désinstallation d'un MSI passe par `msiexec` et ne déclenche pas le hook Velopack. Le workflow produit encore un MSI. La suppression automatique du service depuis le parcours MSI n'est donc pas couverte ; ajouter une action personnalisée MSI ou retirer temporairement le MSI avant de déclarer la désinstallation complète.
+- Un refus UAC ou un service qui ne s'arrête pas peut laisser le service installé ; le hook Velopack ne peut pas annuler l'opération de désinstallation. Vérifier le journal temporaire en cas d'échec.
+- Commits de cette passe : `ba64c5634d1bc657e025395fe451437fa39bc3e4`, `aabdfce7a42ecd55438e32d11aa57db356952f2d`, `8298329cd58396201696eadedc98de2b23d7f561`, `bf669fed047e664bfadc613a405149c1b50f576c`, `8de406adac3766789fa4375089a3b8f1ef600ac6`, `da6f65a0cd021a2da62d87e278116452ee76504b`.
+- À faire avant validation : contrôler le diff complet, corriger les éventuels défauts de script PowerShell, lancer la CI sur le HEAD final, puis tester Setup/MSI sur Windows réel (service actif, arrêté, UAC refusé, service homonyme non-CENTRUM, dossiers déjà absents, agent multi-session). Ne pas déclarer le parcours MSI fonctionnel sans action MSI dédiée.
+- PR #7 reste ouverte et en brouillon. Aucun merge, package utilisateur ou release n'a été effectué.
+
+### Ajustements finaux du nettoyage Velopack — 25/12/2026
+
+- Dernier code de la passe : commit `e57fa1f1dc9086c345befb0b31983f65a2c75987`; le commit de correction suivant `d2b7ad674de083424dec9ba8c69f26fd8d684786` et le commit de durcissement final `b309044b6b2244ae09766ad8dd8383faa351f3d1` sont également présents sur la branche.
+- Le nettoyage tente d'abord d'arrêter l'agent dont le chemin correspond exactement à l'installation courante, sans toucher aux autres installations. Si aucun service n'est enregistré et qu'aucun marqueur de propriété n'existe, il évite l'élévation UAC inutile.
+- Le script PowerShell attend l'arrêt de l'agent et du service ; il traite aussi les états de service autres que `Stopped`. Il ne supprime les fichiers ProgramData qu'après vérification de la propriété du service et confirmation de sa disparition du SCM.
+- Le workflow de validation déclenché sur le commit `e57fa1f1dc9086c345befb0b31983f65a2c75987` est le run `51727778121` (#137), encore `in_progress` au dernier contrôle. Étapes déjà réussies : initialisation, checkout et installation .NET 11 ; publication WinUI 3 en cours. Ne pas présenter le lot comme validé avant la fin de ce run ou d'un run sur le HEAD final.
+- Le mécanisme de rollback complet d'une mise à jour interrompue n'est pas encore implémenté : si la copie ou le contrôle SHA-256 échoue après l'arrêt du service, celui-ci peut rester arrêté. Prévoir un staging/backup atomique et un redémarrage de récupération dans une phase ultérieure.
+- La limite MSI reste inchangée : le hook Velopack ne s'exécute pas pendant la désinstallation via `msiexec`. PR #7 reste ouverte et brouillon ; aucune fusion ni release.
+
+### Transparence sur le parcours MSI et mise à jour de la PR — 25/12/2026
+
+- HEAD de la branche après documentation : `e9701580c937bb5532f329e2dd9cee434263b321`.
+- Le README signale maintenant explicitement que la désinstallation MSI passe par `msiexec` et ne déclenche pas le hook Velopack ; le nettoyage automatique du service n'est donc pas garanti avec ce format tant qu'une action MSI dédiée n'existe pas.
+- Description de la PR #7 actualisée pour refléter le contrôle SHA-256, le nettoyage Velopack, les limites MSI, le refus UAC et l'absence de rollback complet. PR toujours ouverte, brouillon, non fusionnée.
+- Run de validation déclenché sur le commit documentaire `e9701580c937bb5532f329e2dd9cee434263b321` : run `51727891975` (#139), état initial `in_progress`. Le run de code `51727778121` (#137) sur `e57fa1f1dc9086c345befb0b31983f65a2c75987` était également encore en cours au dernier contrôle. Vérifier le run correspondant au HEAD final avant de déclarer le build validé.
+### Rollback transactionnel et sécurisation du packaging MSI — 25/12/2026
+
+- `Mods/ModServiceInstaller.cs` : installation/mise à jour du service convertie en transaction. Les fichiers sont copiés dans un dossier staging frère de l'installation active, vérifiés un à un par SHA-256, puis les ACL LocalService et le marqueur de propriété sont préparés avant l'arrêt du service.
+- Le service actif n'est arrêté qu'après validation du staging. Son dossier est renommé en sauvegarde, le staging prend sa place, le service est configuré et démarré, puis l'état `Running` est confirmé avant suppression de la sauvegarde.
+- En cas d'échec de basculement, de configuration ou de démarrage, le script supprime la nouvelle version, restaure le dossier sauvegardé et tente de redémarrer le service précédent. Si la restauration échoue, le dossier de sauvegarde est conservé au lieu d'être supprimé.
+- `.github/workflows/build.yml` : ajout d'une validation de syntaxe PowerShell pour les deux scripts embarqués dans `ModServiceInstaller.cs` et pour le script de récupération historique.
+- `.github/workflows/release.yml` : suppression de `--msi`, `--instLocation` et `--msiTopBanner`. Le packaging distribué produit Setup Velopack et l'archive portable ; aucun nouveau MSI n'est généré tant qu'une action Windows Installer dédiée ne garantit pas le nettoyage du service pendant uninstall/upgrade/rollback.
+- Anciennes installations MSI : ajout de `scripts/Remove-CentrumModService.ps1` et `docs/MODS_RECOVERY.md`. Le script exige une session PowerShell administrateur, vérifie le nom du service, son chemin exact, son nom d'affichage, le compte LocalService et le marqueur s'il existe ; il refuse les services homonymes non conformes, attend l'arrêt et la suppression SCM, puis nettoie uniquement le dossier CENTRUM Mods dans ProgramData.
+- `README.md`, `Assets/InstallWelcome.md`, `Assets/InstallReadme.md` et `docs/MODS_ARCHITECTURE.md` actualisés pour ne plus annoncer le MSI comme package disponible et expliquer la récupération des anciennes installations.
+- Validation de référence antérieure : run #139 (`51727891975`) sur le commit documentaire `e9701580c937bb5532f329e2dd9cee434263b321`, terminé avec succès. Ce succès ne couvre pas les modifications transactionnelles présentes dans ce lot.
+- La CI ajoutée parse les scripts PowerShell mais ne les exécute pas contre le Service Control Manager. Les tests Windows réels restent requis : première installation, mise à jour réussie, échec de copie, échec SHA-256, échec de démarrage, restauration du backup, désinstallation Setup, UAC refusé, récupération MSI historique, service homonyme et plusieurs sessions.
+- Limites : aucun MSI n'est désormais produit ; une action MSI dédiée reste un chantier séparé avant toute réactivation. Le rollback transactionnel n'est pas encore validé en runtime sur Windows réel.
+- Branche de travail : `feature/centrum-mods-foundation`. PR #7 reste ouverte, en brouillon, non fusionnée. Aucun merge, package final ou release n'a été effectué.
+### État final de la passe rollback/MSI — 25/12/2026
+
+- HEAD vérifié via la PR #7 après les changements applicatifs et documentaires : `0dc76376489c686cf291c2fbc62661e1f7a1dfed` avant cette dernière mise à jour mémoire.
+- Les validations #137 (`51727778121`) et #139 (`51727891975`) sont terminées avec succès, mais elles portent sur des commits antérieurs. Aucun run n'a été retourné pour le HEAD applicatif `0dc7637...` au dernier contrôle ; ne pas assimiler les anciens succès à une validation de ce lot.
+- Le workflow de build parse les deux scripts PowerShell intégrés à `ModServiceInstaller.cs` et `scripts/Remove-CentrumModService.ps1` avec le parseur PowerShell de Windows. Ce contrôle doit encore passer dans une CI sur le HEAD final.
+- Le workflow de release ne génère plus de MSI. Setup Velopack et l'archive portable restent les formats de distribution. La génération MSI ne doit pas être réactivée sans action Windows Installer dédiée testée sur uninstall, upgrade et rollback.
+- La récupération des installations MSI historiques est documentée dans `docs/MODS_RECOVERY.md` et outillée par `scripts/Remove-CentrumModService.ps1`. Le script refuse les services dont l'identité ne correspond pas précisément à CENTRUM.
+- Contrôle runtime non réalisé : l'environnement courant ne fournit pas de session Windows pour installer/arrêter le service, provoquer des échecs de copie/démarrage et vérifier la restauration du backup. Le build et l'analyse syntaxique ne remplacent pas ces essais.
+- PR #7 reste ouverte, en brouillon, base `main`. Aucun merge, tag ou release n'a été créé.
+### Dernier contrôle de la branche — 25/12/2026
+
+- Dernier commit de code avant cette note : `23d930045b73956f57a1c1f161e6cdb375c16ce1` (nettoyage d'un indicateur PowerShell devenu inutile après la correction de restauration de l'état initial du service).
+- Run #153 (`51729289595`) a été déclenché sur le HEAD précédent `86727c9...` et était encore en cours au dernier contrôle ; la compilation de l'application WinUI 3 était en cours. Il ne couvre pas les commits de correction ultérieurs `04b1ba8...` et `23d9300...`.
+- Aucun run CI n'a encore été retourné pour le HEAD `23d9300...`. Attendre une validation sur le SHA final avant toute annonce de succès.
+- La restauration conserve désormais l'état antérieur du service : un service initialement Running est redémarré après rollback ; un service initialement Stopped reste arrêté ; un service initialement Paused est redémarré puis remis en pause si le rollback réussit.
+- Toujours requis : tests Windows runtime et validation du hook Velopack dans sa limite stricte de 30 secondes. Le script d'installation doit rester suffisamment rapide pour ne pas dépasser les délais opérationnels.
+
+### Correction du contrôle syntaxique PowerShell CI — 25/12/2026
+
+- Run #156 (`51729415340`) sur le HEAD applicatif `463268c074bc80721aa7855bd387ecd4b6c480e1` : échec de l'unique job « Build WinUI 3 (x64) ».
+- Diagnostic confirmé dans les logs : la publication WinUI 3 x64, la compilation de `Centrum.ModService` et celle de `Centrum.ModAgent` ont toutes réussi. L'échec se produit uniquement dans l'étape « Vérifier la syntaxe des scripts PowerShell du service ».
+- Cause racine : le texte du `Write-Host` final contenait des apostrophes typographiques (`’`) dans une chaîne PowerShell délimitée par apostrophes simples. PowerShell reconnaît ces caractères comme des délimiteurs de chaîne, ce qui provoquait « The string is missing the terminator » dans le script temporaire du runner.
+- Correction appliquée dans `.github/workflows/build.yml` : remplacement par une chaîne entre guillemets doubles et texte ASCII explicite. Aucun script d'installation, de rollback ou de récupération n'a été modifié ; aucune modification applicative n'était nécessaire.
+- Commit CI de correction : fb522966e613f4b0627520aef5234786426a6f3f.
+- Le contrôle syntaxique PowerShell et les étapes PRI / artefact doivent être revérifiés dans le nouveau run déclenché par ce commit. Ne pas déclarer le build réussi avant la conclusion effective du run.
+- Branche : `feature/centrum-mods-foundation`. PR #7 reste ouverte et en brouillon, base `main`, non fusionnée. Aucun package utilisateur ni release n'a été créé.
+- Tests Windows runtime toujours requis pour l'installation/mise à jour transactionnelle, les échecs et rollbacks, les états Running/Stopped/Paused, la désinstallation Velopack, UAC, la récupération MSI historique, les services homonymes et le multi-session.
+
+### Deuxième correction du contrôle syntaxique PowerShell — 25/12/2026
+
+- Run #157 (`51731660631`) : échec de l'étape de parsing PowerShell, tandis que les trois publications/compilations .NET 11 (application, service et agent) passent.
+- La première correction avait seulement corrigé le message `Write-Host`. Le parser a ensuite révélé d'autres apostrophes typographiques dans des chaînes PowerShell entre apostrophes simples : `à l’identité`, `ne s’est`, `n’a pas`, `s’est arrêté`.
+- Cause : PowerShell traite aussi les apostrophes typographiques comme des délimiteurs lexicaux. Le problème se trouve dans le contenu des scripts, pas dans la compilation C#.
+- Correction : remplacement des apostrophes typographiques par des apostrophes ASCII dans `Mods/ModServiceInstaller.cs` (scripts embarqués) et `scripts/Remove-CentrumModService.ps1`. Les messages restent en français ; aucune logique de service ou de rollback n'a été changée.
+- Commits de correction : a412f2e8b4e5f94cef0534699906a5658648855f et 18500f69e735338999b944eb91af78595edbff3a.
+- Le run CI déclenché par le dernier commit doit valider les scripts embarqués et le script de récupération. Ne pas déclarer le build réussi avant son résultat final.
+- PR #7 reste ouverte, brouillon, non fusionnée ; aucune release ni aucun package utilisateur n'a été créé.
+
+### Correction du parseur PowerShell après build #157 — 25/12/2026
+
+- Run CI contrôlé : `51731660631`, job `Build WinUI 3 (x64)`, échec à l'étape « Vérifier la syntaxe des scripts PowerShell du service » ; les trois publications .NET 11 (application, service, agent) avaient réussi.
+- Cause racine confirmée dans le premier script PowerShell brut de `Mods/ModServiceInstaller.cs` : une chaîne PowerShell délimitée par apostrophes contenait `l'identité`. L'apostrophe interne terminait la chaîne et le parseur signalait ensuite `Unexpected token 'identité'`.
+- Correction ciblée : apostrophe échappée selon la syntaxe PowerShell par doublement (`l''identité`). Le contrôle de syntaxe reste actif ; aucun test n'a été supprimé ou assoupli.
+- Fichier modifié : `Mods/ModServiceInstaller.cs`.
+- Commit de correction : `aaff28e6308add1c34ca70917f32f76d2a1452a0`.
+- Le workflow doit maintenant être contrôlé sur le nouveau HEAD. Cette modification corrige une erreur de parsing statique ; elle ne constitue pas un test runtime de l'installation, du rollback ou de la désinstallation du service.
+- PR #7 reste ouverte et en brouillon, non fusionnée. Aucun package utilisateur ni release n'est autorisé par cette correction.
+
+
+### Deuxième correction PowerShell après build #159 — 25/12/2026
+
+- Run #159 (`51756836594`) échoue toujours à l'étape d'analyse syntaxique PowerShell. Les trois publications .NET 11 réussissent.
+- Le log identifie une deuxième apostrophe non échappée dans une chaîne PowerShell simple : `s'est arrêté` à la ligne 80 du script embarqué. L'erreur rapportée est `Unexpected token 'est'`.
+- Correction appliquée dans `Mods/ModServiceInstaller.cs` : `s''est arrêté`. La première correction `l''identité` est conservée.
+- Le contrôle syntaxique n'a pas été retiré ni affaibli. Il doit être relancé sur le nouveau HEAD.
+- Ce diagnostic montre que la validation précédente était incomplète : les chaînes PowerShell embarquées doivent être systématiquement contrôlées pour chaque apostrophe littérale. La prochaine CI servira à confirmer qu'aucune autre erreur de parsing ne subsiste.
+- Aucun test runtime du SCM, de l'installation, du rollback ou de la désinstallation n'est encore attesté.
+- PR #7 reste ouverte, en brouillon et non fusionnée ; aucune release n'est créée.
+
+### Troisième correction du parseur PowerShell — 25/12/2026
+
+- Run #160 (`51759858181`), sur le commit documentaire `2c1fb6e52a75fc5ed3b4f188b9eb2e20d6d826f5` : échec de l'étape « Vérifier la syntaxe des scripts PowerShell du service ». Les publications .NET 11 de l'application WinUI 3, du service et de l'agent ont toutes réussi.
+- Le log confirme une apostrophe ASCII non doublée dans le premier script PowerShell embarqué : `n'a pas atteint l'état Running`, qui fermait prématurément la chaîne PowerShell et provoquait `Unexpected token 'a'` à la ligne 108.
+- Correction ciblée dans `Mods/ModServiceInstaller.cs` : `n''a pas atteint l''état Running`. La syntaxe PowerShell de doublement des apostrophes est utilisée ; aucune logique de démarrage, d'installation ou de rollback n'a été modifiée.
+- Commit de code : `b7e4274c08f6976654d0786e1190344b331b822d`.
+- Le contrôle de parsing reste actif et doit être exécuté sur le nouveau HEAD. Ne pas annoncer de build réussi avant le résultat CI correspondant.
+- Cette correction confirme uniquement la réparation d'une erreur de syntaxe statique. Les tests Windows runtime du service, du rollback, de la désinstallation, des états Running/Stopped/Paused et du multi-session restent requis.
+- Branche `feature/centrum-mods-foundation`. PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
+
+### Quatrième correction PowerShell — script de récupération MSI — 25/12/2026
+
+- Le run CI #161 (`51760221673`) a confirmé que les trois publications .NET 11 réussissaient et que les deux scripts PowerShell embarqués dans `Mods/ModServiceInstaller.cs` passaient l'analyse syntaxique.
+- L'erreur restante ne venait donc pas de `ModServiceInstaller.cs`, mais du script autonome `scripts/Remove-CentrumModService.ps1`, analysé ensuite par la même étape CI.
+- Ligne 51 : l'apostrophe de `s'est` fermait la chaîne PowerShell. Correction ciblée : `s''est`. Le script conserve ses contrôles d'identité du service, de chemin binaire, de compte LocalService et de marqueur de propriété.
+- Commit correctif : `7aca9ec46775e1921398bfc1f46059ceba08a344`.
+- Ne pas considérer le pipeline validé avant un nouveau run sur le HEAD contenant ce commit. Le contrôle syntaxique reste activé.
+- Les tests Windows runtime de l'installation, du rollback, de la désinstallation Velopack et de la récupération MSI restent requis.
+- PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
+
+
+### Stabilisation interface et CI 0.015 — 25/12/2026
+
+- Branche de travail : `feature/centrum-mods-foundation`. Ne pas toucher à `main`.
+- Incident de restauration : `WindowEngine.cs` avait été remplacé par un pointeur texte de 43 caractères (`@/home/workdir/artifacts/WE_main_partial.cs`). Le contenu C# complet a été récupéré depuis le commit `9fc1f29a0b0fb75f88034eb41c70a6ca0f16b841` (blob SHA `72819d3004096af31c66720766f6c24d8be22232`, 67 749 caractères) et rétabli sur la branche. Commit : `a8167984f10750cf68fd90db9c950d39a0943fb1`. Vérification distante effectuée.
+- Avertissement GitHub Actions Node.js 20 : `.github/workflows/build.yml` migré vers `actions/checkout@v6`, `actions/setup-dotnet@v6`, `actions/upload-artifact@v6` (commit `8794d2ee1f5a5b09faa00d07cc0d84be68a35ff6`). `.github/workflows/release.yml` migré vers checkout v6 et setup-dotnet v6 (commit `85c7b84f9e583f7db40fd4202c86f59012724b03`).
+- Interface : badge de version XAML aligné sur `0.015`. Ajout d'un compteur vert sur l'icône Paramètres, lié au nombre de fenêtres centrées pendant la session et plafonné visuellement à `99+`. Commit XAML : `482e661bbd176845be2e27f76317861b0bfc777b`; liaison/actualisation du compteur dans `MainWindow.xaml.cs` : `c1b7e43f77288999ebe6301c322db1bd80ae771d`.
+- Navigation compacte : masquage du bouton d'ouverture du volet lorsque la largeur est inférieure au seuil compact, maintien du mode `LeftCompact` et fermeture du volet pour éviter une navigation superposée/transparente. À valider visuellement aux largeurs proches du seuil et lors des changements de taille.
+- Window Motion : cadence de l'interpolation temporisée par une pause de 8 ms entre les appels `SetWindowPos`, afin d'éviter une boucle qui enchaîne trop vite les positions. Commit moteur : `b690390cf591952baae0bacf88070f83387b80c2`. Cela reste à confirmer par un test manuel sur Windows, option activée et animations système autorisées.
+- Raccourcis : la recherche automatique explore désormais 11 combinaisons de modificateurs et toutes les touches déclarées dans `SupportedShortcutKeys`, en priorisant les touches F1–F12. Le flux de personnalisation manuelle reste à valider sur Windows avec des combinaisons libres et en conflit.
+- Crédits : ajout de JULAI GAVENOU comme créateur/développeur principal, lien GitHub, conditions d'utilisation, mentions légales et rappel des licences tierces. Aucune adresse, immatriculation ou donnée commerciale non fournie n'a été inventée.
+- Aucun numéro de version projet incrémenté : le projet reste en version package `1.0.15` / affichage `0.015`. Aucune release n'a été créée.
+- Contrôle au moment de cette note : les fichiers distants ont été relus et les SHA vérifiés. Aucun run CI associé au dernier commit n'était encore visible ; aucun build ne doit être déclaré réussi avant le résultat GitHub Actions. Tests runtime Windows encore requis pour Window Motion, raccourcis et navigation responsive.

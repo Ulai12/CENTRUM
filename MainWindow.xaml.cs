@@ -1,3 +1,4 @@
+using Centrum.Mods;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Globalization;
@@ -34,6 +35,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherQueueTimer _overviewRefreshTimer;
     private readonly DispatcherQueueTimer _trayHideTimer;
     private readonly HashSet<Button> _motionButtons = new();
+    private readonly Dictionary<string, ModDetailsWindow> _modDetailsWindows = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _windowOperationGate = new(1, 1);
     private readonly ThemeSettings _themeSettings;
     private volatile bool _isClosing;
@@ -381,6 +383,7 @@ public sealed partial class MainWindow : Window
         AppNavigation.PaneDisplayMode = compactNavigation
             ? NavigationViewPaneDisplayMode.LeftCompact
             : NavigationViewPaneDisplayMode.Left;
+        AppNavigation.IsPaneToggleButtonVisible = !compactNavigation;
         AppNavigation.IsPaneOpen = !compactNavigation;
         AppNavigation.UpdateLayout();
         if (PageHost.ActualWidth > 0)
@@ -399,6 +402,7 @@ public sealed partial class MainWindow : Window
             AppNavigation.PaneDisplayMode = compactNavigation
                 ? NavigationViewPaneDisplayMode.LeftCompact
                 : NavigationViewPaneDisplayMode.Left;
+            AppNavigation.IsPaneToggleButtonVisible = !compactNavigation;
             AppNavigation.IsPaneOpen = !compactNavigation;
         }
 
@@ -696,6 +700,7 @@ public sealed partial class MainWindow : Window
         ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
         CreditsPage.Visibility = page == "credits" ? Visibility.Visible : Visibility.Collapsed;
+        ModsPage.Visibility = page == "mods" ? Visibility.Visible : Visibility.Collapsed;
 
         MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
 
@@ -719,6 +724,49 @@ public sealed partial class MainWindow : Window
         {
             _overviewRefreshTimer.Stop();
         }
+    }
+
+    private void OpenDragDropNormalizerDetails_Click(object sender, RoutedEventArgs e)
+    {
+        OpenModDetails(ModCatalog.DragDropNormalizer);
+    }
+
+    private void OpenModDetails(ModManifest manifest)
+    {
+        if (_modDetailsWindows.TryGetValue(manifest.Id, out var existing))
+        {
+            existing.Activate();
+            return;
+        }
+
+        var window = new ModDetailsWindow(manifest);
+        _modDetailsWindows[manifest.Id] = window;
+        window.Closed += (_, _) => _modDetailsWindows.Remove(manifest.Id);
+        window.Activate();
+    }
+
+    private async void InstallModService_Click(object sender, RoutedEventArgs e)
+    {
+        ModServiceStatusText.Text = "Service : demande d’installation…";
+        var result = await ModServiceInstaller.InstallAndStartAsync();
+        ModServiceStatusText.Text = result.Message;
+    }
+
+    private async void StartModAgent_Click(object sender, RoutedEventArgs e)
+    {
+        bool started = await ModAgentLauncher.StartAsync();
+        ModServiceStatusText.Text = started
+            ? "Agent utilisateur : démarré ou déjà actif"
+            : "Agent utilisateur : exécutable introuvable ou démarrage impossible";
+    }
+
+    private async void CheckModService_Click(object sender, RoutedEventArgs e)
+    {
+        ModServiceStatusText.Text = "Service : vérification en cours…";
+        bool available = await ModServiceClient.IsAvailableAsync();
+        ModServiceStatusText.Text = available
+            ? "Service : connecté — canal local disponible"
+            : "Service : non détecté — installation du service à effectuer";
     }
 
     private async Task RefreshOverviewMetricsAsync()
@@ -807,6 +855,8 @@ public sealed partial class MainWindow : Window
         int centered = _engine.SessionCenteredCount;
         string centeredLabel = centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées";
         PaneStatsLabel.Text = centeredLabel;
+        CenteredCountBadgeText.Text = centered > 99 ? "99+" : centered.ToString();
+        ToolTipService.SetToolTip(CenteredCountBadge, $"{centeredLabel} pendant cette session.");
 
         int activeHotkeys = _engine.ActiveHotkeyCount;
         int totalHotkeys = WindowEngine.AllHotkeyIds.Length;
