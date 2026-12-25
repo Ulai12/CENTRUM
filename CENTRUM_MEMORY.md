@@ -1,7 +1,7 @@
 # CENTRUM — Mémoire du projet
 
 > Document de continuité destiné aux futures sessions de développement, corrections, améliorations et implémentations.
-> Dernière mise à jour : 21 décembre 2026.
+> Dernière mise à jour : 25 décembre 2026.
 > Dépôt de référence : https://github.com/Ulai12/CENTRUM
 
 ## 1. Identité et objectif
@@ -522,3 +522,19 @@ Fin de la mémoire de référence CENTRUM.
 - Crédits : ajout de JULAI GAVENOU comme créateur/développeur principal, lien GitHub, conditions d'utilisation, mentions légales et rappel des licences tierces. Aucune adresse, immatriculation ou donnée commerciale non fournie n'a été inventée.
 - Aucun numéro de version projet incrémenté : le projet reste en version package `1.0.15` / affichage `0.015`. Aucune release n'a été créée.
 - Contrôle au moment de cette note : les fichiers distants ont été relus et les SHA vérifiés. Aucun run CI associé au dernier commit n'était encore visible ; aucun build ne doit être déclaré réussi avant le résultat GitHub Actions. Tests runtime Windows encore requis pour Window Motion, raccourcis et navigation responsive.
+
+
+## 24. Préparation de CENTRUM 0.016 — fiabilité du service Mods — 25/12/2026
+
+- Demande utilisateur : préparer CENTRUM 0.016, avec priorité absolue aux services Windows Mods qui échouent à l'installation et retournent notamment le code 90.
+- État de référence vérifié avant la branche : `main`, HEAD `927e8d551c138feb82ac8aee7126e8f2cea6d2ac` (merge de la fondation Mods PR #7). Les PR #7 et #11 sont fusionnées ; la localisation FR/EN est donc déjà sur main.
+- Build de référence sur le HEAD main : validation #278, run `51769532334`, succès ; workflow de release #12, run `51770795634`, succès. Ces résultats ne valident pas les changements 0.016.
+- Version de départ vérifiée : application `1.0.15`, service `1.0.15`, agent `1.0.15`, badge `0.015`. Branche dédiée créée depuis main : `feature/centrum-v016-service-reliability`. Ne pas fusionner dans main ni publier de release sans instruction explicite.
+- Version préparée sur la branche : application `1.0.16`, service `1.0.16`, agent `1.0.16`, badge visible `0.016`. Framework conservé : .NET 11, WinUI 3, Windows App SDK 2.7.2, x64.
+- Diagnostic important : le code 90 n'est pas un code Windows/SCM ; le script PowerShell de l'installateur le retourne explicitement depuis son bloc catch pour toute exception de transaction. Avant cette passe, le message applicatif ne montrait que le code, alors que le script exécuté en élévation masquait sa sortie. La cause racine de l'incident utilisateur n'est donc pas encore confirmée.
+- Correctif de diagnostic dans `Mods/ModServiceInstaller.cs` : journalisation par étape et exception complète dans `%ProgramData%\\CENTRUM\\Logs\\ModService-install.log`, indication du chemin de journal dans le message d'échec, traçage des opérations de rollback et des sauvegardes conservées.
+- Correctif de compatibilité ACL : attribution des droits RX à LocalService avec le SID bien connu `S-1-5-19` au lieu du nom de compte textuel, afin d'éviter une dépendance à la langue de Windows.
+- Documentation ajoutée : `docs/SERVICE_INSTALLATION_DIAGNOSTICS.md`; README mis à jour avec le chemin du journal et le guide de diagnostic.
+- Limite : aucune exécution du Service Control Manager sur Windows réel n'a été faite depuis cet environnement. Le journal améliore l'observabilité et le SID ACL réduit un risque de localisation, mais cela ne prouve pas encore que le code 90 est corrigé.
+- Prochaine validation : contrôler la CI sur le HEAD complet de cette branche ; demander ensuite le journal exact d'une tentative qui échoue si le code 90 persiste ; corriger la cause précise identifiée. Tester première installation, mise à jour, service Running/Stopped, refus UAC, échec de démarrage, rollback, désinstallation Velopack et absence de service orphelin.
+- Release note préparée : **CENTRUM 0.016 — Service Reliability**. Ne pas annoncer la version comme prête à publier avant CI et tests runtime Windows.
