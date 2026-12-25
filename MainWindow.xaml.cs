@@ -812,17 +812,25 @@ public sealed partial class MainWindow : Window
                 QuickExcludeTargetBtn.IsEnabled = target.AppRule != false;
                 ToolTipService.SetToolTip(
                     QuickExcludeTargetBtn,
-                    target.AppRule == false
-                        ? $"{target.ProcessName} est déjà exclue du centrage automatique"
-                        : $"Ne jamais centrer {target.ProcessName} automatiquement");
+                    LocalizationService.IsEnglish
+                        ? target.AppRule == false
+                            ? $"{target.ProcessName} is already excluded from automatic centering"
+                            : $"Never center {target.ProcessName} automatically"
+                        : target.AppRule == false
+                            ? $"{target.ProcessName} est déjà exclue du centrage automatique"
+                            : $"Ne jamais centrer {target.ProcessName} automatiquement");
             }
 
             NextMonitorQuickBtn.IsEnabled = monitorCount > 1;
             ToolTipService.SetToolTip(
                 NextMonitorQuickBtn,
-                monitorCount > 1
-                    ? $"Déplacer et centrer la fenêtre active sur l’écran suivant ({monitorCount} écrans détectés)"
-                    : "Un seul écran actif détecté");
+                LocalizationService.IsEnglish
+                    ? monitorCount > 1
+                        ? $"Move and center the active window on the next display ({monitorCount} displays detected)"
+                        : "Only one active display detected"
+                    : monitorCount > 1
+                        ? $"Déplacer et centrer la fenêtre active sur l’écran suivant ({monitorCount} écrans détectés)"
+                        : "Un seul écran actif détecté");
 
             OpenWindowsSummaryText.Text = LocalizationService.IsEnglish
                 ? movableCount switch
@@ -1388,7 +1396,9 @@ public sealed partial class MainWindow : Window
 
     private void UpdateAutoDelayText(int ms)
     {
-        AutoDelayDescription.Text = $"{ms} ms · Laisse aux nouvelles fenêtres le temps de se stabiliser.";
+        AutoDelayDescription.Text = LocalizationService.IsEnglish
+            ? $"{ms} ms · Gives new windows time to settle."
+            : $"{ms} ms · Laisse aux nouvelles fenêtres le temps de se stabiliser.";
     }
 
     private void StartWithWindowsToggle_Toggled(object sender, RoutedEventArgs e)
