@@ -283,7 +283,6 @@ internal static class LocalizationService
             ["Le centrage automatique est actif."] = ("Le centrage automatique est actif.", "Automatic centering is active."),
             ["Le centrage automatique est en pause."] = ("Le centrage automatique est en pause.", "Automatic centering is paused."),
             ["CENTRUM n’a pas été installé avec le programme d’installation pris en charge. Consulte les versions disponibles."] = ("CENTRUM n’a pas été installé avec le programme d’installation pris en charge. Consulte les versions disponibles.", "CENTRUM was not installed using the supported installer. Check the available releases."),
-            ["Le réglage des animations est appliqué, mais n’a pas pu être enregistré."] = ("Le réglage des animations est appliqué, mais n’a pas pu être enregistré.", "The animation setting was applied but could not be saved."),
             ["Annuler"] = ("Annuler", "Cancel"),
             ["Ouvrir le dossier"] = ("Ouvrir le dossier", "Open folder"),
             ["Sauvegarde impossible"] = ("Sauvegarde impossible", "Backup failed"),
