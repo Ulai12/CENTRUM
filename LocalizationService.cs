@@ -422,11 +422,11 @@ internal static class LocalizationService
             var clearRules = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Cette action supprimera les (\d+) règles personnalisées enregistrées\.$");
             if (clearRules.Success) return $"This will delete {clearRules.Groups[1].Value} saved custom rules.";
 
-            var hotkeyConflict = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Conflit système détecté sur (.+) raccourci\\(s\\) — relais clavier actif\\.$");
+            var hotkeyConflict = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Conflit système détecté sur (.+) raccourci\(s\) — relais clavier actif\.$");
             if (hotkeyConflict.Success) return $"System conflict detected on {hotkeyConflict.Groups[1].Value} shortcut(s) — keyboard fallback active.";
             var customProfile = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Profil personnalisé · (.+) × (.+)$");
             if (customProfile.Success) return $"Custom profile · {customProfile.Groups[1].Value} × {customProfile.Groups[2].Value}";
-            var customSize = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (.+) × (.+) px et centrée\\.$");
+            var customSize = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Fenêtre ajustée à (.+) × (.+) px et centrée\.$");
             if (customSize.Success) return $"Window resized to {customSize.Groups[1].Value} × {customSize.Groups[2].Value} px and centered.";
             var numericPad = System.Text.RegularExpressions.Regex.Match(frenchText, @"^Pavé numérique (.+)$");
             if (numericPad.Success) return $"Numpad {numericPad.Groups[1].Value}";
