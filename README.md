@@ -64,6 +64,8 @@ Release assets may include:
 
 Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
 
+**CENTRUM Mods service cleanup:** the automatic service-removal routine is connected to the Velopack Setup uninstaller and may request administrator approval. The MSI uninstall path is handled directly by `msiexec` and does not run this Velopack hook. Until an MSI-specific cleanup action is added, uninstalling an MSI installation that has enabled CENTRUM Mods may leave its Windows service registered. This limitation must be resolved before treating MSI uninstall as fully supported.
+
 ### Updating
 
 Installed builds can check the public GitHub Releases feed. When a supported update is found, the update center presents the available version and asks for confirmation before applying it and restarting the application.
