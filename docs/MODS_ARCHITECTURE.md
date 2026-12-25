@@ -52,3 +52,16 @@ Un lien vers une release n'est pas une preuve que son binaire est sûr. CENTRUM 
 ## Validation
 
 La CI compile séparément l'application WinUI 3, le service Windows et l'agent de session avec .NET 11. Les tests d'installation du service, ACL du canal, démarrage automatique, arrêt, multi-session et interactions de bureau restent à exécuter sur une machine Windows réelle.
+
+
+## Audit statique et durcissement requis avant le runtime
+
+La compilation CI ne valide pas la sécurité du canal IPC ni le comportement multi-session. L'inspection statique de la fondation actuelle a relevé les points suivants :
+
+- Le service doit dériver l'identité du client depuis le handle du canal nommé (PID réel du client) et vérifier la session Windows correspondante. Ne pas faire confiance aux seuls champs `ProcessId` et `SessionId` envoyés dans le JSON.
+- L'agent doit détecter une instance existante dans la session Windows courante, et non simplement n'importe quel processus portant le même nom sur la machine ; plusieurs sessions utilisateur doivent pouvoir avoir chacune leur agent.
+- Borner la taille des messages IPC, le nombre de clients simultanés et les délais de lecture/connexion. Éviter de créer des tâches client non suivies sans limite.
+- Avant d'ajouter des commandes de gestion de modules, utiliser une liste d'opérations autorisées, valider les identifiants et manifestes, et vérifier les droits effectifs du dossier de service dans ProgramData.
+- Ajouter la vérification d'intégrité du service après copie/mise à jour, ainsi qu'une procédure explicite de désinstallation et de récupération après mise à jour.
+- Ces éléments sont des constats d'audit statique, pas des vulnérabilités exploitées ni des tests d'exécution. Les valider et les corriger avant de traiter le runtime comme prêt au déploiement.
+
