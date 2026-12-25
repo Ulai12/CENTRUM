@@ -44,23 +44,29 @@ $parent = Split-Path -Parent $destination
 $transactionId = [Guid]::NewGuid().ToString('N')
 $staging = Join-Path $parent ('.Service.staging-' + $transactionId)
 $backup = Join-Path $parent ('.Service.backup-' + $transactionId)
-$service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
-$hadService = [bool]$service
-$initialServiceState = if ($service) { [string]$service.State } else { 'Absent' }
+$service = $null
+$hadService = $false
+$initialServiceState = 'Absent'
 $serviceCreated = $false
 $backupMoved = $false
 $swapStarted = $false
 $newVersionInstalled = $false
 
 function Invoke-Sc([string[]]$Arguments) {
-    & $sc @Arguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "sc.exe $($Arguments -join ' ') a échoué avec le code $LASTEXITCODE."
+    $output = @(& $sc @Arguments 2>&1)
+    $exitCode = $LASTEXITCODE
+    $details = ($output | ForEach-Object { [string]$_ }) -join ' | '
+    Write-InstallLog "sc.exe $($Arguments -join ' ') exit=$exitCode output=$details"
+    if ($exitCode -ne 0) {
+        throw "sc.exe $($Arguments -join ' ') a échoué avec le code $exitCode. $details"
     }
 }
 
 try {
     $stage = 'InspectExistingService'
+    $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+    $hadService = [bool]$service
+    $initialServiceState = if ($service) { [string]$service.State } else { 'Absent' }
     Write-InstallLog "Source=$source; Destination=$destination; ExistingService=$hadService; InitialState=$initialServiceState"
     if ($service) {
         $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
@@ -105,8 +111,10 @@ try {
 
     $stage = 'ApplyServicePermissions'
     # Le SID LocalService (S-1-5-19) est indépendant de la langue de Windows.
-    & icacls.exe $staging /grant '*S-1-5-19:(OI)(CI)RX' /T | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Attribution des ACL LocalService impossible (code $LASTEXITCODE)." }
+    $aclOutput = @(& icacls.exe $staging /grant '*S-1-5-19:(OI)(CI)RX' /T 2>&1)
+    $aclExitCode = $LASTEXITCODE
+    Write-InstallLog "icacls LocalService ACL exit=$aclExitCode output=$(($aclOutput | ForEach-Object { [string]$_ }) -join ' | ')"
+    if ($aclExitCode -ne 0) { throw "Attribution des ACL LocalService impossible (code $aclExitCode)." }
     Write-InstallLog 'LocalService ACL applied using SID S-1-5-19'
     Set-Content -LiteralPath (Join-Path $staging '.centrum-owner') -Value $markerToken -NoNewline
 
