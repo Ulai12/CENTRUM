@@ -145,6 +145,7 @@ internal static class Program
             }
             catch (IOException) { }
             catch (JsonException) { }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         }
     }
 
