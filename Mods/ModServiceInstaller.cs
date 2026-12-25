@@ -17,28 +17,30 @@ public static class ModServiceInstaller
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
         bool exists = await ServiceExistsAsync(sc, cancellationToken);
         string escapedSource = sourceDirectory.Replace("'", "''");
+        string escapedSc = sc.Replace("'", "''");
         string serviceName = ModServiceProtocol.ServiceName;
-        string script = $@"
+
+        string script = $$"""
 $ErrorActionPreference = 'Stop'
-$source = '{escapedSource}'
+$source = '{{escapedSource}}'
 $destination = Join-Path $env:ProgramData 'CENTRUM\Mods\Service'
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force
 & icacls.exe $destination /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
-if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
-$binary = Join-Path $destination '{ModServiceProtocol.ServiceExecutableName}'
-if ({exists.ToString().ToLowerInvariant()}) {{
-    & '{sc}' config '{serviceName}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
-}} else {{
-    & '{sc}' create '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '"CENTRUM Mod Service"'
-}}
-if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
-& '{sc}' description '{serviceName}' 'Supervision locale de CENTRUM Mods'
-if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
-& '{sc}' start '{serviceName}'
-if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) {{ exit $LASTEXITCODE }}
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
+if ({{exists.ToString().ToLowerInvariant()}}) {
+    & '{{escapedSc}}' config '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
+} else {
+    & '{{escapedSc}}' create '{{serviceName}}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '"CENTRUM Mod Service"'
+}
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& '{{escapedSc}}' description '{{serviceName}}' 'Supervision locale de CENTRUM Mods'
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& '{{escapedSc}}' start '{{serviceName}}'
+if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) { exit $LASTEXITCODE }
 exit 0
-";
+""";
 
         try
         {
