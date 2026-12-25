@@ -2017,6 +2017,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
+        LocalizationService.ApplyDialog(dialog);
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
