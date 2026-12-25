@@ -169,7 +169,9 @@ catch {
     $stage = 'Rollback'
     if ($serviceCreated) {
         & $sc stop $serviceName 2>$null
+        Write-InstallLog "Rollback stop newly-created service: exit=$LASTEXITCODE"
         & $sc delete $serviceName 2>$null
+        Write-InstallLog "Rollback delete newly-created service: exit=$LASTEXITCODE"
         for ($i = 0; $i -lt 20; $i++) {
             Start-Sleep -Milliseconds 250
             $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
@@ -188,16 +190,24 @@ catch {
     }
 
     if ($newVersionInstalled -and (Test-Path -LiteralPath $destination)) {
-        try { Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop }
-        catch { Write-Output "Impossible de retirer le nouveau dossier : $($_.Exception.Message)" }
+        try {
+            Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
+            Write-InstallLog 'Rollback removed the failed payload'
+        }
+        catch {
+            Write-Output "Impossible de retirer le nouveau dossier : $($_.Exception.Message)"
+            Write-InstallLog "Rollback could not remove failed payload: $($_.Exception.ToString())"
+        }
     }
     if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
         try {
             Move-Item -LiteralPath $backup -Destination $destination -ErrorAction Stop
             $backupMoved = $false
+            Write-InstallLog "Rollback restored backup: $destination"
         }
         catch {
             Write-Output "ATTENTION : sauvegarde conservée à $backup ; restauration impossible : $($_.Exception.Message)"
+            Write-InstallLog "Rollback restore failed; backup preserved at $backup : $($_.Exception.ToString())"
         }
     }
 
@@ -215,7 +225,7 @@ catch {
     if (Test-Path -LiteralPath $staging) {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-InstallLog 'FAIL transaction rolled back where possible; process exit code 90'
+    Write-InstallLog 'ROLLBACK phase finished; inspect preceding entries for incomplete recovery steps. Process exit code 90.'
     exit 90
 }
 """;
