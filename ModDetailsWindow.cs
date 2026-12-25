@@ -1,5 +1,5 @@
 using Centrum.Mods;
-using Microsoft.UI;
+using Windows.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -25,7 +25,7 @@ public sealed class ModDetailsWindow : Window
 
     private UIElement BuildContent()
     {
-        var root = new Grid { RowSpacing = 18, Background = new SolidColorBrush(ColorHelper.FromArgb(255, 20, 18, 30)) };
+        var root = new Grid { RowSpacing = 18, Background = new SolidColorBrush(Color.FromArgb(255, 20, 18, 30)) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
