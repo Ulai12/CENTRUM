@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
@@ -27,7 +29,7 @@ internal static class Program
                 var request = new AgentMessage(
                     "agent.heartbeat",
                     Environment.ProcessId,
-                    System.Diagnostics.Process.GetCurrentProcess().SessionId);
+                    Process.GetCurrentProcess().SessionId);
                 await writer.WriteLineAsync(JsonSerializer.Serialize(request));
                 _ = await reader.ReadLineAsync(cancellation.Token);
             }
