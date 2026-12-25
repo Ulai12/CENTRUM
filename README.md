@@ -63,7 +63,7 @@ Release assets may include:
 
 Only use release assets published by the official repository. Close CENTRUM before manually replacing or uninstalling an installation. The exact assets available are listed on each release page.
 
-**Packaging note:** MSI generation is temporarily disabled. Velopack documents that MSI uninstall runs through `msiexec` rather than the application's uninstall hook; no MSI will be distributed until a dedicated Windows Installer cleanup action can reliably remove the CENTRUM Mods service. Existing installations made with an older MSI package must use the documented manual recovery procedure if their service remains registered.
+**Packaging note:** MSI generation is temporarily disabled. Velopack documents that MSI uninstall runs through `msiexec` rather than the application's uninstall hook; no MSI will be distributed until a dedicated Windows Installer cleanup action can reliably remove the CENTRUM Mods service. Existing installations made with an older MSI package may need the [manual service recovery procedure](docs/MODS_RECOVERY.md) if their service remains registered.
 
 ### Updating
 
@@ -143,7 +143,7 @@ A successful validation build confirms compilation and the packaged PRI resource
 
 ## CENTRUM Mods
 
-CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md).
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md) and the [legacy MSI recovery guide](docs/MODS_RECOVERY.md).
 
 ## Development principles
 
