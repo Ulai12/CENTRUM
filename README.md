@@ -1,5 +1,3 @@
-# CENTRUM
-
 <p align="center">
   <img src="Assets/Brand/centrum-wordmark.svg" alt="CENTRUM" width="320">
 </p>
