@@ -48,7 +48,7 @@ if ($service) {
             if (-not $service) { throw 'Le service a disparu avant confirmation de son arrêt.' }
             if ($service.State -eq 'Stopped') { $stopped = $true; break }
         }
-        if (-not $stopped) { throw 'Le service ne s’est pas arrêté dans le délai prévu.' }
+        if (-not $stopped) { throw 'Le service ne s'est pas arrêté dans le délai prévu.' }
     }
 
     & $sc delete $serviceName
@@ -62,7 +62,7 @@ if ($service) {
         $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if (-not $service) { $deleted = $true; break }
     }
-    if (-not $deleted) { throw 'Windows conserve encore l’enregistrement du service.' }
+    if (-not $deleted) { throw 'Windows conserve encore l'enregistrement du service.' }
 }
 
 if (Test-Path -LiteralPath $serviceDirectory) {
