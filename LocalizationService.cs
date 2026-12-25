@@ -281,7 +281,7 @@ internal static class LocalizationService
             ["Centrage auto : Actif"] = ("Centrage auto : Actif", "Auto-centering: On"),
             ["Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)"] = ("Actif via relais clavier (combinaison déjà utilisée par Windows/un autre logiciel)", "Active via keyboard fallback (shortcut already used by Windows or another app)"),
             ["Le centrage automatique est actif."] = ("Le centrage automatique est actif.", "Automatic centering is active."),
-            ["Le centrage automatique est en pause."] = ("Le centrage automatique est en pause.", "Automatic centering is paused.")
+            ["Le centrage automatique est en pause."] = ("Le centrage automatique est en pause.", "Automatic centering is paused."),
             ["Annuler"] = ("Annuler", "Cancel"),
             ["Ouvrir le dossier"] = ("Ouvrir le dossier", "Open folder"),
             ["Sauvegarde impossible"] = ("Sauvegarde impossible", "Backup failed"),
