@@ -11,8 +11,10 @@ public static class ModAgentLauncher
             string executable = Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName);
             if (!File.Exists(executable)) return Task.FromResult(false);
 
-            if (Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.AgentExecutableName)).Length > 0)
-                return Task.FromResult(true);
+            var existingProcesses = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.AgentExecutableName));
+            bool alreadyRunning = existingProcesses.Length > 0;
+            foreach (var existingProcess in existingProcesses) existingProcess.Dispose();
+            if (alreadyRunning) return Task.FromResult(true);
 
             var process = Process.Start(new ProcessStartInfo(executable)
             {
