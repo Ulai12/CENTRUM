@@ -20,10 +20,20 @@ public static class ModServiceInstaller
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
         string escapedSource = sourceDirectory.Replace("'", "''");
         string escapedSc = sc.Replace("'", "''");
+        string installLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "ModService-install.log");
+        string escapedLogPath = installLogPath.Replace("'", "''");
         string serviceName = ModServiceProtocol.ServiceName;
 
         string script = $$"""
 $ErrorActionPreference = 'Stop'
+$logPath = '{{escapedLogPath}}'
+$logDirectory = Split-Path -Parent $logPath
+New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+function Write-InstallLog([string]$Message) {
+    Add-Content -LiteralPath $logPath -Value ("{0:o} {1}" -f (Get-Date), $Message) -Encoding UTF8
+}
+$stage = 'Initialize'
+Write-InstallLog 'BEGIN service installation transaction'
 $source = '{{escapedSource}}'
 $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
@@ -50,6 +60,8 @@ function Invoke-Sc([string[]]$Arguments) {
 }
 
 try {
+    $stage = 'InspectExistingService'
+    Write-InstallLog "Source=$source; Destination=$destination; ExistingService=$hadService; InitialState=$initialServiceState"
     if ($service) {
         $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
         $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
@@ -71,11 +83,15 @@ try {
         }
     }
 
+    $stage = 'PrepareStaging'
     New-Item -ItemType Directory -Path $parent -Force | Out-Null
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
+    Write-InstallLog "Staging prepared: $staging"
     $sourceFiles = @(Get-ChildItem -LiteralPath $source -File -Recurse -Force)
     if ($sourceFiles.Count -eq 0) { throw 'Le package du service est vide.' }
 
+    $stage = 'CopyAndVerifyPayload'
+    Write-InstallLog "Payload files: $($sourceFiles.Count)"
     foreach ($file in $sourceFiles) {
         $relative = [IO.Path]::GetRelativePath($source, $file.FullName)
         $target = Join-Path $staging $relative
@@ -87,8 +103,11 @@ try {
         if ($sourceHash -ne $targetHash) { throw "Échec SHA-256 pour $relative." }
     }
 
-    & icacls.exe $staging /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Attribution des ACL impossible (code $LASTEXITCODE)." }
+    $stage = 'ApplyServicePermissions'
+    # Le SID LocalService (S-1-5-19) est indépendant de la langue de Windows.
+    & icacls.exe $staging /grant '*S-1-5-19:(OI)(CI)RX' /T | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Attribution des ACL LocalService impossible (code $LASTEXITCODE)." }
+    Write-InstallLog 'LocalService ACL applied using SID S-1-5-19'
     Set-Content -LiteralPath (Join-Path $staging '.centrum-owner') -Value $markerToken -NoNewline
 
     # Tous les fichiers sont prêts et vérifiés : seulement maintenant arrêter le service.
@@ -106,6 +125,7 @@ try {
         }
     }
 
+    $stage = 'SwapPayload'
     $swapStarted = $true
     if (Test-Path -LiteralPath $destination) {
         Move-Item -LiteralPath $destination -Destination $backup -ErrorAction Stop
@@ -114,6 +134,7 @@ try {
     Move-Item -LiteralPath $staging -Destination $destination -ErrorAction Stop
     $newVersionInstalled = $true
 
+    $stage = 'RegisterService'
     $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
     if ($hadService) {
         Invoke-Sc @('config', $serviceName, 'binPath=', ('"' + $binary + '"'), 'start=', 'auto', 'obj=', 'NT AUTHORITY\LocalService')
@@ -122,6 +143,7 @@ try {
         $serviceCreated = $true
     }
     Invoke-Sc @('description', $serviceName, 'Supervision locale de CENTRUM Mods')
+    $stage = 'StartAndVerifyService'
     Invoke-Sc @('start', $serviceName)
 
     $started = $false
@@ -134,14 +156,17 @@ try {
 
     if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
         try { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop }
-        catch { Write-Warning "Ancienne sauvegarde conservée pour nettoyage manuel : $backup" }
+        catch { Write-Warning "Ancienne sauvegarde conservée pour nettoyage manuel : $backup"; Write-InstallLog "Backup retained: $backup; cleanup error: $($_.Exception.Message)" }
     }
+    Write-InstallLog 'SUCCESS service is Running and transaction is complete'
     exit 0
 }
 catch {
-    $failure = $_.Exception.Message
-    Write-Output "Échec de transaction : $failure"
+    $failure = $_.Exception.ToString()
+    Write-InstallLog "FAIL stage=$stage`n$failure"
+    Write-Output "Échec de transaction à l'étape '$stage' : $($_.Exception.Message)"
 
+    $stage = 'Rollback'
     if ($serviceCreated) {
         & $sc stop $serviceName 2>$null
         & $sc delete $serviceName 2>$null
@@ -190,6 +215,7 @@ catch {
     if (Test-Path -LiteralPath $staging) {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
+    Write-InstallLog 'FAIL transaction rolled back where possible; process exit code 90'
     exit 90
 }
 """;
@@ -198,7 +224,7 @@ catch {
         {
             int result = await RunElevatedScriptAsync(script, cancellationToken);
             if (result != 0)
-                return new(false, $"Service : Windows a refusé l'installation ou la vérification (code {result}).");
+                return new(false, $"Service : échec de transaction (code {result}). Journal détaillé : {installLogPath}");
 
             for (int attempt = 0; attempt < 12; attempt++)
             {
