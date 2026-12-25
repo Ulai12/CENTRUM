@@ -61,7 +61,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.ToString() }
             throw 'Le script de récupération MSI contient une erreur de syntaxe.'
           }
-          Write-Host 'Scripts PowerShell d’installation, désinstallation et récupération syntaxiquement valides.'
+          Write-Host "Scripts PowerShell d'installation, de desinstallation et de recuperation : syntaxe valide."
       - name: Vérifier la ressource PRI de CENTRUM
         shell: pwsh
         run: |
