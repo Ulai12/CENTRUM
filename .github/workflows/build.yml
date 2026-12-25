@@ -11,9 +11,9 @@ jobs:
     name: Build WinUI 3 (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
@@ -71,7 +71,7 @@ jobs:
           Write-Host "PRI présent : $pri"
 
       - name: Conserver le build de validation
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Centrum-validation-win-x64
           path: artifacts/
