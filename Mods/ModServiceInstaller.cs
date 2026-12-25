@@ -28,9 +28,9 @@ Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Forc
 if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
 $binary = Join-Path $destination '{ModServiceProtocol.ServiceExecutableName}'
 if ({exists.ToString().ToLowerInvariant()}) {{
-    & '{sc}' config '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
+    & '{sc}' config '{serviceName}' 'binPath=' ('"' + $binary + '"') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
 }} else {{
-    & '{sc}' create '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '""CENTRUM Mod Service""'
+    & '{sc}' create '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '"CENTRUM Mod Service"'
 }}
 if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
 & '{sc}' description '{serviceName}' 'Supervision locale de CENTRUM Mods'
