@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 
 $serviceName = 'CentrumModService'
 $expectedDisplayName = 'CENTRUM Mod Service'
-$expectedBinary = Join-Path $env:ProgramData 'CENTRUM\Mods\Service\Centrum.ModService.exe'
+$expectedBinary = Join-Path $env:ProgramData 'CENTRUM\Mods\Service\CENTRUM.ModService.exe'
 $serviceDirectory = Split-Path -Parent $expectedBinary
 $marker = Join-Path $serviceDirectory '.centrum-owner'
 $ownerToken = 'CENTRUM.ModService.v1'
