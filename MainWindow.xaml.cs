@@ -1243,6 +1243,7 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annuler",
             XamlRoot = Root.XamlRoot
         };
+        LocalizationService.ApplyDialog(dialog);
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
         _engine.ClearAllAppRules();
@@ -1514,6 +1515,7 @@ public sealed partial class MainWindow : Window
                 XamlRoot = Root.XamlRoot
             };
 
+            LocalizationService.ApplyDialog(dialog);
             if (await dialog.ShowAsync() == ContentDialogResult.Primary)
             {
                 Process.Start(new ProcessStartInfo
@@ -1532,6 +1534,7 @@ public sealed partial class MainWindow : Window
                 CloseButtonText = "Fermer",
                 XamlRoot = Root.XamlRoot
             };
+            LocalizationService.ApplyDialog(dialog);
             await dialog.ShowAsync();
         }
     }
