@@ -498,3 +498,13 @@ Fin de la mémoire de référence CENTRUM.
 - Le contrôle de parsing reste actif et doit être exécuté sur le nouveau HEAD. Ne pas annoncer de build réussi avant le résultat CI correspondant.
 - Cette correction confirme uniquement la réparation d'une erreur de syntaxe statique. Les tests Windows runtime du service, du rollback, de la désinstallation, des états Running/Stopped/Paused et du multi-session restent requis.
 - Branche `feature/centrum-mods-foundation`. PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
+
+### Quatrième correction PowerShell — script de récupération MSI — 25/12/2026
+
+- Le run CI #161 (`51760221673`) a confirmé que les trois publications .NET 11 réussissaient et que les deux scripts PowerShell embarqués dans `Mods/ModServiceInstaller.cs` passaient l'analyse syntaxique.
+- L'erreur restante ne venait donc pas de `ModServiceInstaller.cs`, mais du script autonome `scripts/Remove-CentrumModService.ps1`, analysé ensuite par la même étape CI.
+- Ligne 51 : l'apostrophe de `s'est` fermait la chaîne PowerShell. Correction ciblée : `s''est`. Le script conserve ses contrôles d'identité du service, de chemin binaire, de compte LocalService et de marqueur de propriété.
+- Commit correctif : `7aca9ec46775e1921398bfc1f46059ceba08a344`.
+- Ne pas considérer le pipeline validé avant un nouveau run sur le HEAD contenant ce commit. Le contrôle syntaxique reste activé.
+- Les tests Windows runtime de l'installation, du rollback, de la désinstallation Velopack et de la récupération MSI restent requis.
+- PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
