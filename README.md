@@ -38,6 +38,12 @@ CENTRUM helps keep a Windows desktop consistent. Center compatible windows, appl
 
 Window operations depend on the target application's permissions and implementation. Protected, elevated, modal, system, or otherwise incompatible windows may not support every action. Window movement animations use Windows-native behavior where the operating system owns the transition; CENTRUM does not promise a custom macOS-style Genie animation.
 
+## Languages
+
+CENTRUM's interface supports **French** and **English**. Select the preferred language in **Settings → App language**; the choice is saved for the current Windows user and applied without restarting the app.
+
+L’interface de CENTRUM prend en charge le **français** et l’**anglais**. Choisis la langue dans **Paramètres → Langue de l’application** ; ton choix est conservé pour ton compte Windows et appliqué sans redémarrer l’application.
+
 ## Compatibility
 
 | Requirement | Support |
