@@ -401,3 +401,12 @@ Fin de la mémoire de référence CENTRUM.
 - Commits de cette passe : \`ba64c5634d1bc657e025395fe451437fa39bc3e4\`, \`aabdfce7a42ecd55438e32d11aa57db356952f2d\`, \`8298329cd58396201696eadedc98de2b23d7f561\`, \`bf669fed047e664bfadc613a405149c1b50f576c\`, \`8de406adac3766789fa4375089a3b8f1ef600ac6\`, \`da6f65a0cd021a2da62d87e278116452ee76504b\`.
 - À faire avant validation : contrôler le diff complet, corriger les éventuels défauts de script PowerShell, lancer la CI sur le HEAD final, puis tester Setup/MSI sur Windows réel (service actif, arrêté, UAC refusé, service homonyme non-CENTRUM, dossiers déjà absents, agent multi-session). Ne pas déclarer le parcours MSI fonctionnel sans action MSI dédiée.
 - PR #7 reste ouverte et en brouillon. Aucun merge, package utilisateur ou release n'a été effectué.
+
+### Ajustements finaux du nettoyage Velopack — 25/12/2026
+
+- Dernier code de la passe : commit \`e57fa1f1dc9086c345befb0b31983f65a2c75987\`; le commit de correction suivant \`d2b7ad674de083424dec9ba8c69f26fd8d684786\` et le commit de durcissement final \`b309044b6b2244ae09766ad8dd8383faa351f3d1\` sont également présents sur la branche.
+- Le nettoyage tente d'abord d'arrêter l'agent dont le chemin correspond exactement à l'installation courante, sans toucher aux autres installations. Si aucun service n'est enregistré et qu'aucun marqueur de propriété n'existe, il évite l'élévation UAC inutile.
+- Le script PowerShell attend l'arrêt de l'agent et du service ; il traite aussi les états de service autres que \`Stopped\`. Il ne supprime les fichiers ProgramData qu'après vérification de la propriété du service et confirmation de sa disparition du SCM.
+- Le workflow de validation déclenché sur le commit \`e57fa1f1dc9086c345befb0b31983f65a2c75987\` est le run \`51727778121\` (#137), encore \`in_progress\` au dernier contrôle. Étapes déjà réussies : initialisation, checkout et installation .NET 11 ; publication WinUI 3 en cours. Ne pas présenter le lot comme validé avant la fin de ce run ou d'un run sur le HEAD final.
+- Le mécanisme de rollback complet d'une mise à jour interrompue n'est pas encore implémenté : si la copie ou le contrôle SHA-256 échoue après l'arrêt du service, celui-ci peut rester arrêté. Prévoir un staging/backup atomique et un redémarrage de récupération dans une phase ultérieure.
+- La limite MSI reste inchangée : le hook Velopack ne s'exécute pas pendant la désinstallation via \`msiexec\`. PR #7 reste ouverte et brouillon ; aucune fusion ni release.
