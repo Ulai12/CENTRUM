@@ -9,32 +9,47 @@ public static class ModServiceInstaller
 {
     public static async Task<ModServiceInstallResult> InstallAndStartAsync(CancellationToken cancellationToken = default)
     {
-        string executable = Path.Combine(AppContext.BaseDirectory, "Mods", "Service", ModServiceProtocol.ServiceExecutableName);
-        if (!File.Exists(executable))
+        string sourceDirectory = Path.Combine(AppContext.BaseDirectory, "Mods", "Service");
+        string sourceExecutable = Path.Combine(sourceDirectory, ModServiceProtocol.ServiceExecutableName);
+        if (!File.Exists(sourceExecutable))
             return new(false, "Service : exécutable absent du package. Réinstalle une version contenant CENTRUM Mods.");
 
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
         bool exists = await ServiceExistsAsync(sc, cancellationToken);
-        string quotedPath = $"\"{executable}\"";
-        string operation = exists
-            ? $"config {ModServiceProtocol.ServiceName} binPath= {quotedPath} start= auto"
-            : $"create {ModServiceProtocol.ServiceName} binPath= {quotedPath} start= auto DisplayName= \"CENTRUM Mod Service\"";
+        string escapedSource = sourceDirectory.Replace("'", "''");
+        string serviceName = ModServiceProtocol.ServiceName;
+        string script = $@"
+$ErrorActionPreference = 'Stop'
+$source = '{escapedSource}'
+$destination = Join-Path $env:ProgramData 'CENTRUM\Mods\Service'
+New-Item -ItemType Directory -Path $destination -Force | Out-Null
+Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force
+& icacls.exe $destination /grant 'NT AUTHORITY\LOCAL SERVICE:(OI)(CI)RX' /T | Out-Null
+if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
+$binary = Join-Path $destination '{ModServiceProtocol.ServiceExecutableName}'
+if ({exists.ToString().ToLowerInvariant()}) {{
+    & '{sc}' config '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService'
+}} else {{
+    & '{sc}' create '{serviceName}' 'binPath=' ('""' + $binary + '""') 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' '""CENTRUM Mod Service""'
+}}
+if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
+& '{sc}' description '{serviceName}' 'Supervision locale de CENTRUM Mods'
+if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}
+& '{sc}' start '{serviceName}'
+if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) {{ exit $LASTEXITCODE }}
+exit 0
+";
 
         try
         {
-            int result = await RunElevatedAsync(sc, operation, cancellationToken);
+            int result = await RunElevatedScriptAsync(script, cancellationToken);
             if (result != 0)
-                return new(false, $"Service : Windows a refusé l'opération de configuration (code {result}).");
+                return new(false, $"Service : Windows a refusé l'installation ou le démarrage (code {result}).");
 
-            _ = await RunElevatedAsync(sc, $"description {ModServiceProtocol.ServiceName} \"Supervision locale de CENTRUM Mods\"", cancellationToken);
-            int startResult = await RunElevatedAsync(sc, $"start {ModServiceProtocol.ServiceName}", cancellationToken);
-            if (startResult != 0 && startResult != 1056)
-                return new(false, $"Service installé, mais son démarrage a échoué (code {startResult}).");
-
-            for (int attempt = 0; attempt < 10; attempt++)
+            for (int attempt = 0; attempt < 12; attempt++)
             {
-                if (await IsServiceRespondingAsync(cancellationToken))
-                    return new(true, "Service : installé et opérationnel.");
+                if (await ModServiceClient.IsAvailableAsync(cancellationToken))
+                    return new(true, "Service : installé et opérationnel (compte LocalService).");
                 await Task.Delay(500, cancellationToken);
             }
 
@@ -64,21 +79,23 @@ public static class ModServiceInstaller
         return process.ExitCode == 0;
     }
 
-    private static async Task<int> RunElevatedAsync(string executable, string arguments, CancellationToken cancellationToken)
+    private static async Task<int> RunElevatedScriptAsync(string script, CancellationToken cancellationToken)
     {
-        using var process = Process.Start(new ProcessStartInfo(executable, arguments)
+        string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        var startInfo = new ProcessStartInfo(powershell)
         {
             UseShellExecute = true,
             Verb = "runas",
             WindowStyle = ProcessWindowStyle.Hidden
-        }) ?? throw new InvalidOperationException("Le processus de configuration du service n'a pas démarré.");
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-NonInteractive");
+        startInfo.ArgumentList.Add("-Command");
+        startInfo.ArgumentList.Add(script);
 
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
         await process.WaitForExitAsync(cancellationToken);
         return process.ExitCode;
-    }
-
-    private static async Task<bool> IsServiceRespondingAsync(CancellationToken cancellationToken)
-    {
-        return await ModServiceClient.IsAvailableAsync(cancellationToken);
     }
 }
