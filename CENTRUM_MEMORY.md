@@ -508,3 +508,17 @@ Fin de la mémoire de référence CENTRUM.
 - Ne pas considérer le pipeline validé avant un nouveau run sur le HEAD contenant ce commit. Le contrôle syntaxique reste activé.
 - Les tests Windows runtime de l'installation, du rollback, de la désinstallation Velopack et de la récupération MSI restent requis.
 - PR #7 reste ouverte, en brouillon et non fusionnée ; aucun package utilisateur ni release n'a été créé.
+
+
+### Stabilisation interface et CI 0.015 — 25/12/2026
+
+- Branche de travail : `feature/centrum-mods-foundation`. Ne pas toucher à `main`.
+- Incident de restauration : `WindowEngine.cs` avait été remplacé par un pointeur texte de 43 caractères (`@/home/workdir/artifacts/WE_main_partial.cs`). Le contenu C# complet a été récupéré depuis le commit `9fc1f29a0b0fb75f88034eb41c70a6ca0f16b841` (blob SHA `72819d3004096af31c66720766f6c24d8be22232`, 67 749 caractères) et rétabli sur la branche. Commit : `a8167984f10750cf68fd90db9c950d39a0943fb1`. Vérification distante effectuée.
+- Avertissement GitHub Actions Node.js 20 : `.github/workflows/build.yml` migré vers `actions/checkout@v6`, `actions/setup-dotnet@v6`, `actions/upload-artifact@v6` (commit `8794d2ee1f5a5b09faa00d07cc0d84be68a35ff6`). `.github/workflows/release.yml` migré vers checkout v6 et setup-dotnet v6 (commit `85c7b84f9e583f7db40fd4202c86f59012724b03`).
+- Interface : badge de version XAML aligné sur `0.015`. Ajout d'un compteur vert sur l'icône Paramètres, lié au nombre de fenêtres centrées pendant la session et plafonné visuellement à `99+`. Commit XAML : `482e661bbd176845be2e27f76317861b0bfc777b`; liaison/actualisation du compteur dans `MainWindow.xaml.cs` : `c1b7e43f77288999ebe6301c322db1bd80ae771d`.
+- Navigation compacte : masquage du bouton d'ouverture du volet lorsque la largeur est inférieure au seuil compact, maintien du mode `LeftCompact` et fermeture du volet pour éviter une navigation superposée/transparente. À valider visuellement aux largeurs proches du seuil et lors des changements de taille.
+- Window Motion : cadence de l'interpolation temporisée par une pause de 8 ms entre les appels `SetWindowPos`, afin d'éviter une boucle qui enchaîne trop vite les positions. Commit moteur : `b690390cf591952baae0bacf88070f83387b80c2`. Cela reste à confirmer par un test manuel sur Windows, option activée et animations système autorisées.
+- Raccourcis : la recherche automatique explore désormais 11 combinaisons de modificateurs et toutes les touches déclarées dans `SupportedShortcutKeys`, en priorisant les touches F1–F12. Le flux de personnalisation manuelle reste à valider sur Windows avec des combinaisons libres et en conflit.
+- Crédits : ajout de JULAI GAVENOU comme créateur/développeur principal, lien GitHub, conditions d'utilisation, mentions légales et rappel des licences tierces. Aucune adresse, immatriculation ou donnée commerciale non fournie n'a été inventée.
+- Aucun numéro de version projet incrémenté : le projet reste en version package `1.0.15` / affichage `0.015`. Aucune release n'a été créée.
+- Contrôle au moment de cette note : les fichiers distants ont été relus et les SHA vérifiés. Aucun run CI associé au dernier commit n'était encore visible ; aucun build ne doit être déclaré réussi avant le résultat GitHub Actions. Tests runtime Windows encore requis pour Window Motion, raccourcis et navigation responsive.
