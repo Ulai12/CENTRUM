@@ -691,6 +691,23 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Text="Langue de l’application" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Choisis la langue utilisée dans toute l’interface de CENTRUM." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ComboBox x:Name="LanguageSelector" Grid.Column="1" MinWidth="170" SelectedIndex="0" SelectionChanged="LanguageSelector_SelectionChanged">
+                      <ComboBoxItem Content="Français" />
+                      <ComboBoxItem Content="English" />
+                    </ComboBox>
+                  </Grid>
+
+                  <Rectangle Height="1" Fill="{ThemeResource DividerBrush}" />
+
+                  <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
                       <TextBlock Text="Matériau de la fenêtre" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Choisis Mica, Mica Alt ou Acrylique pour l’arrière-plan de CENTRUM." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
