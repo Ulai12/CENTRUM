@@ -1182,7 +1182,8 @@ internal sealed class WindowEngine : IDisposable
                 return false;
 
             if (progress >= 1d) break;
-            Thread.Sleep(15);
+            if (Native.DwmFlush() != 0)
+                Thread.Sleep(8);
         }
 
         // Garantit la position et les dimensions exactes malgré les arrondis intermédiaires.
@@ -1520,6 +1521,7 @@ internal sealed class WindowEngine : IDisposable
         [DllImport("user32.dll")] internal static extern bool PostThreadMessage(uint threadId, uint message, nuint wParam, nint lParam);
         [DllImport("user32.dll")] internal static extern bool RegisterHotKey(nint hwnd, int id, int modifiers, uint key);
         [DllImport("user32.dll")] internal static extern bool UnregisterHotKey(nint hwnd, int id);
+        [DllImport("dwmapi.dll")] internal static extern int DwmFlush();
         [DllImport("dwmapi.dll")] internal static extern int DwmGetWindowAttribute(nint hwnd, uint attribute, out int value, uint size);
         [DllImport("dwmapi.dll")] internal static extern int DwmGetWindowAttribute(nint hwnd, uint attribute, out RECT value, uint size);
     }

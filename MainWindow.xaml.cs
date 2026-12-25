@@ -54,6 +54,7 @@ public sealed partial class MainWindow : Window
     private bool _overviewRefreshInProgress;
     private bool _isInitializing = true;
     private bool? _compactNavigation;
+    private int _appliedBackdropIndex = -1;
 
     public MainWindow()
     {
@@ -170,10 +171,15 @@ public sealed partial class MainWindow : Window
             var appWindow = AppWindow.GetFromWindowId(windowId);
             var workArea = DisplayArea.GetFromWindowId(windowId, DisplayAreaFallback.Nearest).WorkArea;
 
-            // Conserver le format habituel, mais ne jamais créer une fenêtre plus grande
-            // que la zone de travail disponible sur les petits écrans ou en faible résolution.
-            int width = Math.Min(1060, Math.Max(320, workArea.Width - 48));
-            int height = Math.Min(760, Math.Max(260, workArea.Height - 48));
+            uint dpi = Native.GetDpiForWindow(_hwnd);
+            double scale = dpi >= 96 ? dpi / 96.0 : 1.0;
+
+            // Dimensionner en pixels logiques (DIPs) pour conserver un affichage identique à 100 %, 125 % et 150 %.
+            int desiredWidth = (int)Math.Round(1080 * scale);
+            int desiredHeight = (int)Math.Round(640 * scale);
+
+            int width = Math.Min(desiredWidth, Math.Max(320, workArea.Width - 32));
+            int height = Math.Min(desiredHeight, Math.Max(260, workArea.Height - 32));
             appWindow.Resize(new SizeInt32(width, height));
         }
         catch
@@ -182,7 +188,7 @@ public sealed partial class MainWindow : Window
             try
             {
                 AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd))
-                    .Resize(new SizeInt32(1060, 760));
+                    .Resize(new SizeInt32(1080, 640));
             }
             catch
             {
@@ -269,16 +275,32 @@ public sealed partial class MainWindow : Window
         AppTitleBar.RequestedTheme = theme;
     }
 
-    private bool ApplyBackdrop(int index)
+    private bool ApplyBackdrop(int index, bool force = false)
     {
+        if (!force && _appliedBackdropIndex == index && SystemBackdrop is not null)
+            return true;
+
         try
         {
+            bool useAcrylic = index == 2;
+            if (useAcrylic && !DesktopAcrylicController.IsSupported())
+            {
+                SetStatus("Acrylique n’est pas pris en charge sur cette session Windows.");
+                return false;
+            }
+            if (!useAcrylic && !MicaController.IsSupported())
+            {
+                SetStatus("Mica n’est pas pris en charge sur cette session Windows.");
+                return false;
+            }
+
             SystemBackdrop = index switch
             {
                 1 => new MicaBackdrop { Kind = MicaKind.BaseAlt },
                 2 => new DesktopAcrylicBackdrop(),
                 _ => new MicaBackdrop { Kind = MicaKind.Base }
             };
+            _appliedBackdropIndex = index;
             return true;
         }
         catch (Exception exception)
@@ -292,7 +314,7 @@ public sealed partial class MainWindow : Window
     {
         if (_isInitializing || BackdropSelector.SelectedIndex < 0) return;
         _engine.BackdropIndex = BackdropSelector.SelectedIndex;
-        bool applied = ApplyBackdrop(_engine.BackdropIndex);
+        bool applied = ApplyBackdrop(_engine.BackdropIndex, force: true);
         SetStatus(applied
             ? (_engine.SettingsSaved ? "Matériau de fenêtre enregistré." : "Matériau appliqué, mais non enregistré.")
             : "Le matériau demandé n’a pas pu être appliqué.");
@@ -353,27 +375,24 @@ public sealed partial class MainWindow : Window
 
     private void InitializeNavigationShell()
     {
-        // Attendre le chargement du modèle visuel WinUI avant de fixer l’état initial du volet.
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (Root.ActualWidth <= 0) return;
-
-            bool compactNavigation = Root.ActualWidth < 900;
-            _compactNavigation = compactNavigation;
-            AppNavigation.PaneDisplayMode = compactNavigation
-                ? NavigationViewPaneDisplayMode.LeftCompact
-                : NavigationViewPaneDisplayMode.Left;
-            AppNavigation.IsPaneOpen = !compactNavigation;
-            // Forcer une première mesure après l’initialisation, sans attendre une interaction utilisateur.
-            AppNavigation.InvalidateMeasure();
-            AppNavigation.InvalidateArrange();
-            AppNavigation.UpdateLayout();
-        });
+        // Conserver le volet en L ouvert et les libellés visibles dès l'ouverture.
+        bool compactNavigation = Root.ActualWidth > 0 && Root.ActualWidth < 740;
+        _compactNavigation = compactNavigation;
+        AppNavigation.PaneDisplayMode = compactNavigation
+            ? NavigationViewPaneDisplayMode.LeftCompact
+            : NavigationViewPaneDisplayMode.Left;
+        AppNavigation.IsPaneOpen = !compactNavigation;
+        AppNavigation.UpdateLayout();
+        if (PageHost.ActualWidth > 0)
+            UpdateResponsiveLayout(PageHost.ActualWidth);
     }
 
     private void UpdateResponsiveLayout(double windowWidth)
     {
-        bool compactNavigation = Root.ActualWidth > 0 && Root.ActualWidth < 900;
+        if (windowWidth <= 0)
+            return;
+
+        bool compactNavigation = Root.ActualWidth > 0 && Root.ActualWidth < 740;
         if (Root.ActualWidth > 0 && _compactNavigation != compactNavigation)
         {
             _compactNavigation = compactNavigation;
@@ -384,13 +403,14 @@ public sealed partial class MainWindow : Window
         }
 
         // Adapter la structure à la largeur réellement disponible après la navigation.
-        bool compactLayout = windowWidth < 760;
-        bool compactActions = windowWidth < 520;
-        bool centerAllActionsStacked = windowWidth < 860;
-        bool twoQuickCols = windowWidth >= 920;
-        bool stackSettingsControls = windowWidth < 760;
+        bool compactLayout = windowWidth < 600;
+        bool compactActions = windowWidth < 460;
+        bool centerAllActionsStacked = windowWidth < 720;
+        bool twoQuickCols = windowWidth >= 760;
+        bool stackSettingsControls = windowWidth < 600;
 
         ConfigureGridChild(HeroAutoBadge, compactLayout);
+        HeroAutoBadge.HorizontalAlignment = compactLayout ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         CenterAllHeading.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowHeaderActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
         SelectedWindowHeaderActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
@@ -452,9 +472,9 @@ public sealed partial class MainWindow : Window
             ? new GridLength(0)
             : GridLength.Auto;
         CenterAllLayout.ColumnSpacing = compactActions ? 10 : 16;
-        OverviewStatusBar.Margin = new Thickness(compactLayout ? 18 : 32, 0, compactLayout ? 18 : 32, 16);
+        OverviewStatusBar.Margin = new Thickness(compactLayout ? 18 : 32, 10, compactLayout ? 18 : 32, 16);
 
-        bool twoSummaryCols = windowWidth >= 780;
+        bool twoSummaryCols = windowWidth >= 680;
         SummaryGrid.ColumnDefinitions[1].Width = twoSummaryCols ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         SummaryGrid.ColumnSpacing = twoSummaryCols ? 14 : 0;
         Grid.SetColumn(SummaryShortcutsCard, twoSummaryCols ? 1 : 0);
@@ -490,18 +510,18 @@ public sealed partial class MainWindow : Window
             ? new GridLength(0)
             : GridLength.Auto;
         ShortcutsHeaderLayout.ColumnSpacing = compactLayout ? 0 : 14;
-        Grid.SetRow(ShortcutPageActions, 1);
-        Grid.SetColumn(ShortcutPageActions, 0);
-        Grid.SetColumnSpan(ShortcutPageActions, 2);
-        ShortcutPageActions.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
-        ShortcutPageActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        Grid.SetRow(ShortcutPageActions, compactLayout ? 1 : 0);
+        Grid.SetColumn(ShortcutPageActions, compactLayout ? 0 : 1);
+        Grid.SetColumnSpan(ShortcutPageActions, compactLayout ? 2 : 1);
+        ShortcutPageActions.Orientation = compactActions ? Orientation.Vertical : Orientation.Horizontal;
+        ShortcutPageActions.HorizontalAlignment = compactLayout ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         foreach (var child in ShortcutPageActions.Children)
         {
             if (child is FrameworkElement element)
-                element.HorizontalAlignment = compactLayout ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+                element.HorizontalAlignment = HorizontalAlignment.Left;
         }
 
-        bool compactShortcuts = windowWidth < 1040;
+        bool compactShortcuts = windowWidth < 700;
         ConfigureHotkeyRow(CenterHotkeyRow, CenterHotkeyDescription, compactShortcuts);
         ConfigureHotkeyRow(AutoHotkeyRow, AutoHotkeyDescription, compactShortcuts);
         ConfigureHotkeyRow(CenterAllHotkeyRow, CenterAllHotkeyDescription, compactShortcuts);
@@ -591,7 +611,7 @@ public sealed partial class MainWindow : Window
                 Grid.SetColumn(element, 0);
                 Grid.SetRow(element, Math.Clamp(originalColumn, 1, 3));
                 Grid.SetColumnSpan(element, 1);
-                element.HorizontalAlignment = HorizontalAlignment.Stretch;
+                element.HorizontalAlignment = HorizontalAlignment.Left;
             }
             else
             {
@@ -666,26 +686,6 @@ public sealed partial class MainWindow : Window
 
             AttachButtonMotion(child);
         }
-    }
-
-    private void TitleBar_PaneToggleRequested(TitleBar sender, object args)
-    {
-        // Sur une fenêtre étroite, le volet compact s'ouvre en superposition.
-        if (Root.ActualWidth < 900)
-        {
-            AppNavigation.IsPaneOpen = !AppNavigation.IsPaneOpen;
-            return;
-        }
-
-        // Sur une fenêtre large, alterner entre le volet complet et le rail d'icônes.
-        bool collapseToIconRail =
-            AppNavigation.PaneDisplayMode != NavigationViewPaneDisplayMode.LeftCompact
-            || AppNavigation.IsPaneOpen;
-
-        AppNavigation.PaneDisplayMode = collapseToIconRail
-            ? NavigationViewPaneDisplayMode.LeftCompact
-            : NavigationViewPaneDisplayMode.Left;
-        AppNavigation.IsPaneOpen = !collapseToIconRail;
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -1979,6 +1979,7 @@ public sealed partial class MainWindow : Window
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] internal static extern bool Shell_NotifyIcon(uint message, ref NOTIFYICONDATA data);
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] internal static extern nint ExtractIcon(nint instance, string file, uint index);
         [DllImport("user32.dll")] internal static extern bool DestroyIcon(nint hIcon);
+        [DllImport("user32.dll")] internal static extern uint GetDpiForWindow(nint hwnd);
         [DllImport("user32.dll")] internal static extern nint CreatePopupMenu();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] internal static extern bool AppendMenu(nint menu, uint flags, nuint id, string? text);
         [DllImport("user32.dll")] internal static extern bool SetMenuDefaultItem(nint menu, uint item, uint byPosition);

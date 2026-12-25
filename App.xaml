@@ -9,18 +9,18 @@
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
+          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#22000000" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF0F6CBD" />
           <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF2B74C8" />
           <SolidColorBrush x:Key="BrandSoftBrush" Color="#172B74C8" />
-          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#EAFBFCFE" />
-          <SolidColorBrush x:Key="CardStrokeBrush" Color="#55FFFFFF" />
-          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#CFEAF0F6" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#DBFAFCFF" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="#66B6C3D6" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#EDF2F6FC" />
           <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#DDF2F5F9" />
           <SolidColorBrush x:Key="KeycapBorderBrush" Color="#55C8D4E2" />
           <SolidColorBrush x:Key="SuccessDotBrush" Color="#FF107C41" />
@@ -34,18 +34,18 @@
           <SolidColorBrush x:Key="DividerBrush" Color="#40AAB8C8" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFF3F6FA" />
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#BFF6F8FB" />
+          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#1A000000" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FF1B2430" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FF5B6878" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF0F6CBD" />
           <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF2B74C8" />
           <SolidColorBrush x:Key="BrandSoftBrush" Color="#172B74C8" />
-          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFFFF" />
-          <SolidColorBrush x:Key="CardStrokeBrush" Color="#FFDCE3EB" />
-          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#FFF0F4F8" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#DBFFFFFF" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="#66B6C3D6" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#EDF0F4F8" />
           <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#FFF5F7FA" />
           <SolidColorBrush x:Key="KeycapBorderBrush" Color="#FFD7E0EA" />
           <SolidColorBrush x:Key="SuccessDotBrush" Color="#FF107C41" />
@@ -59,18 +59,18 @@
           <SolidColorBrush x:Key="DividerBrush" Color="#FFDDE3EA" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="#FF171C24" />
-          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FF171C24" />
-          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FF171C24" />
-          <SolidColorBrush x:Key="PageBackgroundBrush" Color="#D912161D" />
+          <SolidColorBrush x:Key="ShellSurfaceBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="PageBackgroundBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#14000000" />
+          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#28FFFFFF" />
           <SolidColorBrush x:Key="PageTextBrush" Color="#FFF3F5F8" />
           <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFADB7C4" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#FF75B7F8" />
           <SolidColorBrush x:Key="BrandAccentBrush" Color="#FF60A5FA" />
           <SolidColorBrush x:Key="BrandSoftBrush" Color="#263F70A8" />
-          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#D91D2530" />
-          <SolidColorBrush x:Key="CardStrokeBrush" Color="#355F7187" />
-          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#C9212B37" />
+          <SolidColorBrush x:Key="CardSurfaceBrush" Color="#BA1C2330" />
+          <SolidColorBrush x:Key="CardStrokeBrush" Color="#4D6E829D" />
+          <SolidColorBrush x:Key="StatusSurfaceBrush" Color="#E01A212D" />
           <SolidColorBrush x:Key="KeycapSurfaceBrush" Color="#D9273442" />
           <SolidColorBrush x:Key="KeycapBorderBrush" Color="#555B6B7D" />
           <SolidColorBrush x:Key="SuccessDotBrush" Color="#FF6CCB91" />
@@ -114,8 +114,8 @@
         <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="20" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="16" />
       </Style>
 
       <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
