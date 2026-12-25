@@ -117,7 +117,7 @@ Public version numbers use the `0.NNN` format and map to package versions `1.0.N
 | `0.013` | `1.0.13` | `v1.0.13` |
 | **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
 
-The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
+The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.016`, or by pushing a correctly formatted package tag.
 
 A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
 
