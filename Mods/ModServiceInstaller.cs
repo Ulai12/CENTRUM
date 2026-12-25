@@ -36,6 +36,7 @@ $staging = Join-Path $parent ('.Service.staging-' + $transactionId)
 $backup = Join-Path $parent ('.Service.backup-' + $transactionId)
 $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
 $hadService = [bool]$service
+$initialServiceState = if ($service) { [string]$service.State } else { 'Absent' }
 $serviceWasStopped = $false
 $serviceCreated = $false
 $backupMoved = $false
@@ -178,8 +179,16 @@ catch {
         }
     }
 
-    if ($hadService -and -not $serviceCreated -and ($serviceWasStopped -or $swapStarted)) {
+    if ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Running') {
         & $sc start $serviceName 2>$null
+    } elseif ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Paused') {
+        & $sc start $serviceName 2>$null
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Milliseconds 250
+            $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+            if ($restoredService -and $restoredService.State -eq 'Running') { break }
+        }
+        if ($restoredService -and $restoredService.State -eq 'Running') { & $sc pause $serviceName 2>$null }
     }
     if (Test-Path -LiteralPath $staging) {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
