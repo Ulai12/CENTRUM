@@ -35,6 +35,7 @@ if ($service) {
     $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
     if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) { exit 41 }
     if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 46 }
+    if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -ne '{{ServiceOwnerToken}}')) { exit 47 }
     if ($service.State -eq 'Running') {
         & '{{escapedSc}}' stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
@@ -141,7 +142,17 @@ if ($service) {
     if ([IO.Path]::GetFullPath($actualBinary) -ine $expectedBinary) { exit 51 }
     if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 52 }
     $ownedService = $true
+}
 
+if (-not $ownedService -and -not $markerValid) { exit 0 }
+
+Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
+    if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
+        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+}
+
+if ($service) {
     if ($service.State -eq 'Running') {
         & '{{escapedSc}}' stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
@@ -163,14 +174,6 @@ if ($service) {
         if (-not $service) { $deleted = $true; break }
     }
     if (-not $deleted) { exit 54 }
-}
-
-if (-not $ownedService -and -not $markerValid) { exit 0 }
-
-Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
-    if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
-        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-    }
 }
 
 Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
