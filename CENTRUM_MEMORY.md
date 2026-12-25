@@ -477,3 +477,14 @@ Fin de la mémoire de référence CENTRUM.
 - Commit de correction : `aaff28e6308add1c34ca70917f32f76d2a1452a0`.
 - Le workflow doit maintenant être contrôlé sur le nouveau HEAD. Cette modification corrige une erreur de parsing statique ; elle ne constitue pas un test runtime de l'installation, du rollback ou de la désinstallation du service.
 - PR #7 reste ouverte et en brouillon, non fusionnée. Aucun package utilisateur ni release n'est autorisé par cette correction.
+
+
+### Deuxième correction PowerShell après build #159 — 25/12/2026
+
+- Run #159 (`51756836594`) échoue toujours à l'étape d'analyse syntaxique PowerShell. Les trois publications .NET 11 réussissent.
+- Le log identifie une deuxième apostrophe non échappée dans une chaîne PowerShell simple : `s'est arrêté` à la ligne 80 du script embarqué. L'erreur rapportée est `Unexpected token 'est'`.
+- Correction appliquée dans `Mods/ModServiceInstaller.cs` : `s''est arrêté`. La première correction `l''identité` est conservée.
+- Le contrôle syntaxique n'a pas été retiré ni affaibli. Il doit être relancé sur le nouveau HEAD.
+- Ce diagnostic montre que la validation précédente était incomplète : les chaînes PowerShell embarquées doivent être systématiquement contrôlées pour chaque apostrophe littérale. La prochaine CI servira à confirmer qu'aucune autre erreur de parsing ne subsiste.
+- Aucun test runtime du SCM, de l'installation, du rollback ou de la désinstallation n'est encore attesté.
+- PR #7 reste ouverte, en brouillon et non fusionnée ; aucune release n'est créée.
