@@ -319,3 +319,22 @@ Fin de la mémoire de référence CENTRUM.
 - Workflow de release : `.github/workflows/release.yml` accepte un lancement manuel avec `display_version=0.014`, génère le package `1.0.14`, tag `v1.0.14`, Setup.exe, MSI et archive ZIP portable. Le workflow cible `FRONTEND-iA`. L'intégration GitHub disponible ici expose la lecture du workflow et des runs, mais pas d'action d'écriture permettant de déclencher `workflow_dispatch` ni de créer une release. Ne jamais prétendre que la release a été publiée sans confirmation GitHub.
 - Tests Windows encore requis : vérifier les icônes de navigation, les boutons d'action, la barre de titre, la fenêtre et la zone de notification ; tester les pages et le responsive aux largeurs/DPI notés en section 21, thèmes clair/sombre/contraste élevé, puis installation et mise à jour. Si une icône incorrecte est confirmée, corriger sur `FRONTEND-iA`, reconstruire, et seulement ensuite publier.
 - État : 0.014 préparée, build CI réussi, README révisé ; release publique non confirmée ; validation visuelle et clarification des icônes toujours ouvertes.
+
+
+## 23. CENTRUM Mods — fondation initiale — 25/12/2026
+
+- Demande utilisateur : créer une page « Mods » inspirée de Windhawk, avec informations détaillées de provenance et une fenêtre indépendante par mod.
+- Décisions validées : service Windows complet ; fenêtres indépendantes ; périmètre de livraison = fondation.
+- Dépôt de départ vérifié : branche par défaut `main`, HEAD `25486b5d4be575e685917db8ac476159bf20923d` (refonte des ressources de thème et de la disposition). Build du HEAD : GitHub Actions run `51719071864`, terminé avec succès.
+- Branche de travail créée : `feature/centrum-mods-foundation`, basée sur ce HEAD. Ne pas fusionner dans `main` sans instruction explicite.
+- Framework conservé : `.NET 11`, cible `net11.0-windows10.0.19041.0`, WinUI 3 et Windows App SDK 2.7.2.
+- Interface : ajout d'une entrée de navigation « Mods », d'un catalogue initial et d'une fenêtre de détails indépendante présentant auteur, version, dépôt, release, licence, distribution, modèle d'exécution, compatibilité, permissions, capacités, notes techniques et niveau de vérification.
+- Premier mod référencé : `krlvm/DragDropNormalizer`, version upstream 1.0, release connue du 08/06/2022, licence GPL-3.0, modèle `StartupTask`. L'outil applique une modification en mémoire à l'overlay DragDrop puis se termine ; il ne doit pas être maintenu artificiellement comme processus résident.
+- Le binaire upstream n'est pas embarqué. Le code source et les métadonnées ont été consultés, mais aucun audit indépendant du binaire ni test de compatibilité matériel par CENTRUM n'est revendiqué. L'élévation est requise par le script upstream pour configurer l'auto-démarrage, pas annoncée pour l'exécution de l'outil.
+- Fondation de service : ajout des projets séparés `ModService/Centrum.ModService.csproj` et `ModAgent/Centrum.ModAgent.csproj`, tous deux ciblés .NET 11 Windows x64. Le service utilise le Service Control Manager natif, expose le canal nommé `CENTRUM.ModService.v1` avec ACL dédiée, répond aux demandes d'état et suit les heartbeats de l'agent. L'agent se connecte depuis la session utilisateur.
+- Le service et l'agent sont compilés séparément dans le workflow de validation ; l'artefact de CI est configuré pour conserver les trois sorties.
+- Fichiers ajoutés : `Mods/ModManifest.cs`, `Mods/ModCatalog.cs`, `Mods/ModServiceProtocol.cs`, `Mods/ModServiceClient.cs`, `Mods/Catalog/drag-drop-normalizer.json`, `ModDetailsWindow.cs`, projets et sources `ModService/` et `ModAgent/`, `docs/MODS_ARCHITECTURE.md`.
+- Fichiers modifiés : `MainWindow.xaml`, `MainWindow.xaml.cs`, `Centrum.csproj`, `.github/workflows/build.yml`, `README.md`.
+- Limites explicites de cette fondation : pas encore d'installateur du service avec confirmation UAC, pas de lancement/arrêt de mods, pas de téléchargement ni vérification SHA-256/signature de packages, pas de catalogue distant, pas de journaux détaillés ou de page d'activité. L'état de service affiché doit rester « non détecté » tant que le service n'est pas installé et démarré.
+- Validation requise : compilation .NET 11 de l'application, du service et de l'agent via GitHub Actions ; puis tests Windows réels de l'installation/arrêt du service, ACL IPC depuis une session utilisateur standard, reconnexion de l'agent, multi-session et ouverture/fermeture de la fenêtre de détails.
+- Aucune version publique ni release n'a été préparée ou publiée dans ce lot. Aucun merge vers `main` n'est autorisé par cette tâche.
