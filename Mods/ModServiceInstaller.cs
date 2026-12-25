@@ -36,7 +36,7 @@ if ($service) {
     if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) { exit 41 }
     if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 46 }
     if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -ne '{{ServiceOwnerToken}}')) { exit 47 }
-    if ($service.State -eq 'Running') {
+    if ($service.State -ne 'Stopped') {
         & '{{escapedSc}}' stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
         $stopped = $false
