@@ -457,3 +457,13 @@ Fin de la mémoire de référence CENTRUM.
 - Le contrôle syntaxique PowerShell et les étapes PRI / artefact doivent être revérifiés dans le nouveau run déclenché par ce commit. Ne pas déclarer le build réussi avant la conclusion effective du run.
 - Branche : `feature/centrum-mods-foundation`. PR #7 reste ouverte et en brouillon, base `main`, non fusionnée. Aucun package utilisateur ni release n'a été créé.
 - Tests Windows runtime toujours requis pour l'installation/mise à jour transactionnelle, les échecs et rollbacks, les états Running/Stopped/Paused, la désinstallation Velopack, UAC, la récupération MSI historique, les services homonymes et le multi-session.
+
+### Deuxième correction du contrôle syntaxique PowerShell — 25/12/2026
+
+- Run #157 (`51731660631`) : échec de l'étape de parsing PowerShell, tandis que les trois publications/compilations .NET 11 (application, service et agent) passent.
+- La première correction avait seulement corrigé le message `Write-Host`. Le parser a ensuite révélé d'autres apostrophes typographiques dans des chaînes PowerShell entre apostrophes simples : `à l’identité`, `ne s’est`, `n’a pas`, `s’est arrêté`.
+- Cause : PowerShell traite aussi les apostrophes typographiques comme des délimiteurs lexicaux. Le problème se trouve dans le contenu des scripts, pas dans la compilation C#.
+- Correction : remplacement des apostrophes typographiques par des apostrophes ASCII dans `Mods/ModServiceInstaller.cs` (scripts embarqués) et `scripts/Remove-CentrumModService.ps1`. Les messages restent en français ; aucune logique de service ou de rollback n'a été changée.
+- Commits de correction : a412f2e8b4e5f94cef0534699906a5658648855f et 18500f69e735338999b944eb91af78595edbff3a.
+- Le run CI déclenché par le dernier commit doit valider les scripts embarqués et le script de récupération. Ne pas déclarer le build réussi avant son résultat final.
+- PR #7 reste ouverte, brouillon, non fusionnée ; aucune release ni aucun package utilisateur n'a été créé.
