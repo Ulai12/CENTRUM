@@ -57,7 +57,7 @@ try {
             throw 'Le nom du service est déjà utilisé par un autre binaire.'
         }
         if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') {
-            throw 'Le service existant ne correspond pas à l’identité CENTRUM attendue.'
+            throw 'Le service existant ne correspond pas à l'identité CENTRUM attendue.'
         }
     }
 
@@ -102,7 +102,7 @@ try {
                 if (-not $service) { throw 'Le service a disparu pendant son arrêt.' }
                 if ($service.State -eq 'Stopped') { $stopped = $true; break }
             }
-            if (-not $stopped) { throw 'Le service existant ne s’est pas arrêté dans le délai prévu.' }
+            if (-not $stopped) { throw 'Le service existant ne s'est pas arrêté dans le délai prévu.' }
         }
     }
 
@@ -130,7 +130,7 @@ try {
         $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if ($service -and $service.State -eq 'Running') { $started = $true; break }
     }
-    if (-not $started) { throw 'Le nouveau service n’a pas atteint l’état Running.' }
+    if (-not $started) { throw 'Le nouveau service n'a pas atteint l'état Running.' }
 
     if ($backupMoved -and (Test-Path -LiteralPath $backup)) {
         try { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction Stop }
