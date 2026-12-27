@@ -577,3 +577,19 @@ Fin de la mémoire de référence CENTRUM.
 - Packaging : `Centrum.csproj` exécute maintenant le publish du service et de l'agent dans `Mods/Service` et `Mods/Agent` sous le dossier de publication principal. Le workflow vérifie la présence des deux exécutables ; les chemins de publish sont normalisés en chemins absolus.
 - PR #13 mise à jour pour refléter le périmètre P1-P4, les travaux réellement intégrés et les points encore ouverts. Elle reste en brouillon, head `FRONTEND-iA`, base `main`, sans merge.
 - Comparaison au dernier contrôle : `FRONTEND-iA` est 64 commits en avance sur `main`, 0 commit en retard ; aucun changement n'a été envoyé sur `main`.
+
+
+## 27. Réception de l'audit complet F1-F20 — 27/12/2026
+
+- Le rapport source complet a été reçu dans la conversation. Il couvre F1 à F20 et les tests Windows T1 à T10. Toute mention antérieure disant que F4 ou le libellé exact de l'audit étaient inconnus est obsolète.
+- F4 = absence de signature de code pour CENTRUM.exe, le service, l'agent et l'installeur Velopack. F1 = racine de confiance/empreinte de référence du service élevé ; F3 = remplacement de PowerShell élevé par un helper signé à opérations fixes.
+- Le suivi exhaustif est dans docs/MODS_AUDIT_REMEDIATION.md. Les états sont distingués entre implémenté en code, partiel, ouvert, prérequis externe et tests runtime non exécutés.
+- Le CI a révélé sur le HEAD a53dd2b une erreur NETSDK1004 : les projets service/agent lancés par le target de publish imbriqué n'avaient pas encore de project.assets.json. Correction sur FRONTEND-iA : MSBuild lance désormais Restore puis Publish pour chaque composant.
+- Correction supplémentaire : ModContracts.Tests/**/*.cs est exclu de la compilation principale pour éviter d'inclure le Program.cs du test runner dans CENTRUM.
+- Commits de correction : d29481d9a79ff6a99d3f1d6c937f2720711cd5bb et 012ab0ee85cd4a7cba588c0d0398496826d57d15. Le registre complet a été ajouté dans docs/MODS_AUDIT_REMEDIATION.md au commit 959564a321a44a64803dce68fa276a7a73032da2.
+- CI sur le HEAD 959564a321a44a64803dce68fa276a7a73032da2 encore en cours au dernier contrôle ; ne pas annoncer de réussite avant le résultat final.
+- La PR #13 reste brouillon, head FRONTEND-iA, base main, non fusionnée. Aucun tag ni release publiée.
+- F11 (mutex agent), F12 (agent.bye/arrêt propre), F15 (JSON catalogue réellement chargé/validé), F16 (enum ExecutionModel), F18 (checksums et actions épinglées), F19 (licence du dépôt) restent à traiter ou à décider. F20 impose de respecter GPL-3.0 en cas de redistribution.
+- F1/F3/F4 exigent certificat/service de signature fourni par le propriétaire ; ne jamais fabriquer ou commiter des secrets/certificats. F19 nécessite aussi un choix explicite du propriétaire.
+- T1 à T10 nécessitent des validations sur Windows réel ; la CI ne remplace pas les scénarios UAC, SCM, Velopack et multi-session.
+- Règle permanente : travailler exclusivement sur FRONTEND-iA, ne pas modifier main, ne pas créer de branche parallèle, ne pas fusionner ni publier sans demande explicite.
