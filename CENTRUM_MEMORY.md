@@ -846,3 +846,15 @@ Validation du contexte :
 - HEAD de départ : `eabb0a1a0a0c892f4bda1b1fb7d47c56b5bf0b85`.
 - GitHub Actions build validation run #619 (ID `52105501487`) : **success** pour ce HEAD.
 - Après les modifications d'identité, un nouveau run CI est requis ; ne pas confondre la réussite du run #619 avec la validation des nouveaux changements.
+
+## 49. Versionnement SemVer et identité des builds — 27/12/2026
+
+- Audit réalisé sur FRONTEND-iA : l'ancien schéma Velopack utilisait 0.NNN côté public et 1.0.N côté package ; l'application lit la version d'assembly pour l'affichage et utilise GithubSource avec prerelease=false.
+- Le schéma public évolue vers SemVer MAJOR.MINOR.PATCH. Le pont Velopack est package major = public major + 1, en conservant MINOR et PATCH : 0.17.0 devient 1.17.0, tag v1.17.0.
+- Le package 1.17.0 est supérieur au dernier package historique 1.0.17. Les anciens tags v1.0.N sont conservés ; le formateur comprend l'ancien mapping et le nouveau.
+- L'application, le service Mods, l'agent Mods et ModContracts alignent leurs versions package sur 1.17.0. AssemblyVersion et FileVersion sont dérivées de Version.
+- Les builds CI/release ajoutent une identité informative indépendante : +build.<run-number>.<attempt>.sha.<commit>. Cette métadonnée n'influence pas l'ordre des versions Velopack.
+- Le workflow de release accepte une version publique SemVer stable et dérive le package/tag correspondant. Les anciennes releases ne sont pas réécrites.
+- Les canaux alpha/beta/rc restent non activés : l'updater actuel interroge explicitement le flux stable.
+- Documentation de référence : docs/VERSIONING.md. README mis à jour.
+- Aucun tag, GitHub Release, PR ou merge n'est créé par cette modification. La CI doit encore valider les changements ; un test d'upgrade Velopack depuis le dernier installateur public reste requis avant de revendiquer la compatibilité runtime.
