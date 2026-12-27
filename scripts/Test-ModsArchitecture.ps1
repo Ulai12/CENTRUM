@@ -103,7 +103,7 @@ $checks = @(
     @{ Kind = "Contains"; Path = "Mods/ModLifecycleStore.cs"; Text = "Directory.Move(packagePath, destination)"; Description = "retrait non destructif vers la quarantaine" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "RemoveInstalledModAsync"; Description = "commande de retrait reliée à l'interface" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModLifecycleStore.SetEnabled(id, !isEnabled)"; Description = "commande d'état reliée à la persistance" },
-    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = "Les commandes Autoriser / Mettre en pause enregistrent uniquement un état local."; Description = "limite d'exécution expliquée dans l'interface" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = "Les mods Tool sont interprétés par un moteur déclaratif limité à l’affichage de messages."; Description = "modèle Tool limité et expliqué dans l’interface" },
     @{ Kind = "Contains"; Path = "App.xaml.cs"; Text = "CheckForUpdatesAfterStartupAsync()"; Description = "verification reseau differee" }
 )
 
