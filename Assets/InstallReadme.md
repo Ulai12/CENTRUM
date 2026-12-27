@@ -1,5 +1,7 @@
 # Avant d’utiliser CENTRUM
 
+**CENTRUM est un produit de JULAI LABS.** © 2026 JULAI LABS. Tous droits réservés.
+
 - Système pris en charge : Windows 10 version 2004 (build 19041) ou ultérieure, dont Windows 11.
 - L’application est publiée avec son runtime .NET : aucune installation séparée de .NET 11 n’est nécessaire.
 - Les raccourcis de CENTRUM sont disponibles depuis le menu Démarrer et le Bureau.
