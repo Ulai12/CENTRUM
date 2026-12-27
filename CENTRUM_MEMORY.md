@@ -698,3 +698,14 @@ Fin de la mémoire de référence CENTRUM.
 - Tests Rust ajoutés : package valide, SHA-256 altéré, traversal, fichier supplémentaire, remplacement d'une version et nettoyage des dossiers temporaires.
 - Le script d'architecture vérifie ces invariants.
 - Limites : API d'installation encore non exposée en FFI et non connectée à C# / UI ; pas de téléchargement réseau, signature éditeur, état installé persistant, enable/disable/remove ou runtime C++.
+
+
+## 37. API d'installation FFI et pont .NET — 27/12/2026
+
+- Correction CI précédente : le test de remplacement gardait une variable `first` inutilisée ; elle est maintenant utilisée dans une assertion sur l'identifiant du package.
+- Ajout de `centrum_mod_install_package` dans `native/Centrum.ModCore/src/lib.rs`. L'API accepte des chemins UTF-8 bornés, vérifie les pointeurs, appelle `install_package` et convertit les erreurs en codes FFI. Les paniques sont interceptées.
+- Ajout de `ModCoreBridge.InstallPackage(string packagePath)` dans le processus utilisateur. Le chemin de destination est imposé à `%LOCALAPPDATA%/CENTRUM/Mods`, et non fourni librement par la page UI.
+- Les chemins sont transmis en UTF-8 et les buffers CoTaskMem sont toujours libérés dans `finally`.
+- Le test Rust `ffi_installs_verified_package_from_utf8_paths` couvre l'appel de l'API C et vérifie le payload installé.
+- Le pont ne charge toujours pas le code du mod ; il ne fait que vérifier et installer des fichiers.
+- Limites : le bouton/choix de fichier n'est pas encore raccordé à la page Mods ; aucun état persistant installé, activation/désactivation/suppression, signature éditeur ou runtime C++ n'est livré.
