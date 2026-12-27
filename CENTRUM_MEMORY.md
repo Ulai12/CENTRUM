@@ -1,7 +1,7 @@
 # CENTRUM — Mémoire du projet
 
 > Document de continuité destiné aux futures sessions de développement, corrections, améliorations et implémentations.
-> Dernière mise à jour : 25 décembre 2026.
+> Dernière mise à jour : 27 décembre 2026.
 > Dépôt de référence : https://github.com/Ulai12/CENTRUM
 
 ## 1. Identité et objectif
@@ -10,8 +10,8 @@ CENTRUM est une application Windows native qui centre, redimensionne et position
 
 - Nom officiel : **CENTRUM**.
 - Dépôt public : `Ulai12/CENTRUM`.
-- Branche de référence actuelle : `main`.
-- Branche de travail complémentaire existante : `feature/motion-system-foundation`. Ne pas supposer qu'elle est la branche active sans vérifier.
+- Branche de travail obligatoire pour les modifications de code : `FRONTEND-iA` (vérifier la branche avant toute modification et avant chaque push).
+- Ne pas modifier `main`, `Frontend-IA` ou une autre branche sans demande explicite.
 - Langue de l'interface et des commentaires/documents destinés au projet : français, sauf nécessité technique.
 - Priorités : fiabilité du positionnement, expérience Windows moderne, performances, accessibilité et stabilité des mises à jour.
 
