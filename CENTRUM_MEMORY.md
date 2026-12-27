@@ -618,3 +618,13 @@ Fin de la mémoire de référence CENTRUM.
 - Commit de normalisation : `bd2655f5b8f82f60c6c84117d14233e3c4506ed1`. Le script doit encore être validé par un nouveau run CI ; ne pas annoncer la réussite avant conclusion `success`.
 - Une première tentative intermédiaire `2c85828f7c41f3bd02226f1d2a6a10598e6a5c28` a été immédiatement corrigée par `bd2655f`; ne pas considérer son contenu comme final.
 - Règle inchangée : exclusivement `FRONTEND-iA`, pas de merge, tag ou release sans demande explicite.
+
+
+## 30. Refonte robuste du contrôle PowerShell CI — 27/12/2026
+
+- Contrôle des runs #427 (ID 52090918251) et #428 (ID 52090938358) : les deux échouaient encore à l'étape du script statique, avec ParserError à la ligne 32. Les compilations .NET 11 de l'application, du service et de l'agent ainsi que les tests ModContracts passaient.
+- Cause observée : les appels d'assertion du script restaient fragiles malgré la normalisation des paramètres nommés ; le parseur échouait sur la description de la vérification de journalisation.
+- Correction structurelle poussée sur FRONTEND-iA : remplacement des appels d'assertion dispersés par une collection de contrôles structurés ($checks) puis une boucle unique. Les descriptions ont été simplifiées pour éviter les ambiguïtés de quoting. Les vérifications existantes sont conservées.
+- Commit : 61b764857ddb2463b064e501cebe183359802a1b — fix: replace fragile architecture assertions.
+- Le workflow déclenché par ce commit doit être vérifié ; aucune réussite CI n'est encore attestée à ce stade.
+- Aucun merge, tag ou release effectué. .NET 11 et WinUI 3 restent inchangés.
