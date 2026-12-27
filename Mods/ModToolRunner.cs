@@ -20,6 +20,7 @@ public static class ModToolRunner
         ValidateId(id);
 
         string root = Path.GetFullPath(installRoot);
+        EnsurePlainDirectory(root);
         string packageDirectory = Path.GetFullPath(Path.Combine(root, id));
         if (!string.Equals(Path.GetDirectoryName(packageDirectory), root, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Le chemin du package sort du répertoire géré.");
