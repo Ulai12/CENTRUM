@@ -7,6 +7,12 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 
+/// Version de l'ABI C exposée à l'application .NET.
+#[no_mangle]
+pub extern "C" fn centrum_mod_core_abi_version() -> u32 {
+    1
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ModManifest {
@@ -178,6 +184,7 @@ mod tests {
       "files":[{"path":"bin/example.exe","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
     }"#;
 
+    #[test] fn exposes_expected_abi_version() { assert_eq!(centrum_mod_core_abi_version(), 1); }
     #[test] fn accepts_valid_manifest() { assert_eq!(validate_manifest_json(VALID), Ok(())); }
     #[test] fn rejects_unknown_schema() {
         let json = VALID.replace("\"schemaVersion\":1", "\"schemaVersion\":99");
