@@ -11,10 +11,10 @@ jobs:
     name: Build WinUI 3 (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Installer Rust stable
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
 
       - name: Vérifier la cohérence des versions
         shell: pwsh
@@ -32,7 +32,7 @@ jobs:
         shell: pwsh
         run: cargo build --release --manifest-path native/Centrum.ModCore/Cargo.toml
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 11.0.x
 
@@ -132,7 +132,7 @@ jobs:
         run: ./scripts/New-SampleModPackage.ps1
 
       - name: Conserver le build de validation
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Centrum-validation-win-x64
           path: artifacts/

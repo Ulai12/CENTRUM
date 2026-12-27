@@ -19,8 +19,8 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 11.0.x
 
@@ -141,228 +141,24 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDirectory 'CENTRUM-release-manifest.json') -Encoding utf8
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: CENTRUM ${{ steps.version.outputs.display }}
-          tag_name: v${{ steps.version.outputs.package }}
-          target_commitish: FRONTEND-iA
-          files: Releases/*
-) {
-              throw "Invalid public version: '$displayVersion'. Use stable SemVer MAJOR.MINOR.PATCH (for example 0.17.0)."
-            }
-            $publicMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            $publicMinor = [int]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
-            $publicPatch = [int]::Parse($Matches[3], [Globalization.CultureInfo]::InvariantCulture)
-            $packageMajor = $publicMajor + 1
-            $packageVersion = "$packageMajor.$publicMinor.$publicPatch"
-          } else {
-            $tagVersion = $env:REF_NAME.Substring(1)
-            if ($tagVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
-              throw "Invalid package tag: '$($env:REF_NAME)'. Use vMAJOR.MINOR.PATCH."
-            }
-            $tagMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            $tagMinor = [int]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
-            $tagPatch = [int]::Parse($Matches[3], [Globalization.CultureInfo]::InvariantCulture)
-            if ($tagMajor -eq 1 -and $tagMinor -eq 0 -and $tagPatch -gt 0) {
-              # Legacy tag v1.0.N represented public version 0.N.0.
-              $displayVersion = "0.$tagPatch.0"
-            } else {
-              $displayMajor = $tagMajor - 1
-              if ($displayMajor -lt 0) { throw "Package tag major must be at least 1." }
-              $displayVersion = "$displayMajor.$tagMinor.$tagPatch"
-            }
-            $packageVersion = $tagVersion
-          }
-
-          Write-Output "Public version: $displayVersion; package version: $packageVersion"
-          "display=$displayVersion" >> $env:GITHUB_OUTPUT
-          "package=$packageVersion" >> $env:GITHUB_OUTPUT
-
-      - name: Publish self-contained app
+      - name: Generate SHA-256 checksums
         shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
-
-      - name: Publish CENTRUM Mods service
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Service
-
-      - name: Publish CENTRUM Mods session agent
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Agent
-
-      - name: Build installer and update feed
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-        run: |
-          dotnet tool install --global vpk --version 1.2.161
-          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
-
-      - name: Create release provenance manifest
-        shell: pwsh
-        env:
-          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
         run: |
           $releaseDirectory = Resolve-Path 'Releases'
-          $assets = @(Get-ChildItem -LiteralPath $releaseDirectory -File | ForEach-Object {
-            $hash = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
-            [ordered]@{
-              file = $_.Name
-              sizeBytes = $_.Length
-              sha256 = $hash.Hash.ToLowerInvariant()
-            }
-          })
-          $manifest = [ordered]@{
-            schemaVersion = 1
-            product = 'CENTRUM'
-            publisher = 'JULAI LABS'
-            publicVersion = $env:DISPLAY_VERSION
-            packageVersion = $env:PACKAGE_VERSION
-            channel = 'stable'
-            build = [ordered]@{
-              buildId = $env:BUILD_NUMBER
-              runId = $env:GITHUB_RUN_ID
-              runNumber = $env:GITHUB_RUN_NUMBER
-              runAttempt = $env:GITHUB_RUN_ATTEMPT
-              commit = $env:BUILD_COMMIT
-              ref = $env:GITHUB_REF
-              workflow = $env:GITHUB_WORKFLOW
-              runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-            }
-            target = [ordered]@{
-              operatingSystem = 'Windows'
-              architecture = 'x64'
-              framework = '.NET 11'
-              ui = 'WinUI 3'
-            }
-            assets = $assets
+          $files = Get-ChildItem -LiteralPath $releaseDirectory -File |
+            Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+            Sort-Object Name
+          if (-not $files) { throw 'No release assets found to checksum.' }
+          $lines = foreach ($file in $files) {
+            '{0}  {1}' -f (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $file.Name
           }
-          $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDirectory 'CENTRUM-release-manifest.json') -Encoding utf8
+          Set-Content -LiteralPath (Join-Path $releaseDirectory 'SHA256SUMS.txt') -Value $lines -Encoding ASCII
+          Get-Content -LiteralPath (Join-Path $releaseDirectory 'SHA256SUMS.txt')
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: CENTRUM ${{ steps.version.outputs.display }}
           tag_name: v${{ steps.version.outputs.package }}
-          target_commitish: FRONTEND-iA
-          files: Releases/*
-) {
-              throw "Invalid package tag: '$($env:REF_NAME)'. Use vMAJOR.MINOR.PATCH."
-            }
-            $tagMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            $tagMinor = [int]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
-            $tagPatch = [int]::Parse($Matches[3], [Globalization.CultureInfo]::InvariantCulture)
-            if ($tagMajor -eq 1 -and $tagMinor -eq 0 -and $tagPatch -gt 0) {
-              # Legacy tag v1.0.N represented public version 0.N.0.
-              $displayVersion = "0.$tagPatch.0"
-            } else {
-              $displayMajor = $tagMajor - 1
-              if ($displayMajor -lt 0) { throw "Package tag major must be at least 1." }
-              $displayVersion = "$displayMajor.$tagMinor.$tagPatch"
-            }
-            $packageVersion = $tagVersion
-          }
-
-          Write-Output "Public version: $displayVersion; package version: $packageVersion"
-          "display=$displayVersion" >> $env:GITHUB_OUTPUT
-          "package=$packageVersion" >> $env:GITHUB_OUTPUT
-
-      - name: Publish self-contained app
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
-
-      - name: Publish CENTRUM Mods service
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Service
-
-      - name: Publish CENTRUM Mods session agent
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Agent
-
-      - name: Build installer and update feed
-        shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-        run: |
-          dotnet tool install --global vpk --version 1.2.161
-          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
-
-      - name: Create release provenance manifest
-        shell: pwsh
-        env:
-          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
-          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-          BUILD_COMMIT: ${{ github.sha }}
-        run: |
-          $releaseDirectory = Resolve-Path 'Releases'
-          $assets = @(Get-ChildItem -LiteralPath $releaseDirectory -File | ForEach-Object {
-            $hash = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
-            [ordered]@{
-              file = $_.Name
-              sizeBytes = $_.Length
-              sha256 = $hash.Hash.ToLowerInvariant()
-            }
-          })
-          $manifest = [ordered]@{
-            schemaVersion = 1
-            product = 'CENTRUM'
-            publisher = 'JULAI LABS'
-            publicVersion = $env:DISPLAY_VERSION
-            packageVersion = $env:PACKAGE_VERSION
-            channel = 'stable'
-            build = [ordered]@{
-              buildId = $env:BUILD_NUMBER
-              runId = $env:GITHUB_RUN_ID
-              runNumber = $env:GITHUB_RUN_NUMBER
-              runAttempt = $env:GITHUB_RUN_ATTEMPT
-              commit = $env:BUILD_COMMIT
-              ref = $env:GITHUB_REF
-              workflow = $env:GITHUB_WORKFLOW
-              runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-            }
-            target = [ordered]@{
-              operatingSystem = 'Windows'
-              architecture = 'x64'
-              framework = '.NET 11'
-              ui = 'WinUI 3'
-            }
-            assets = $assets
-          }
-          $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDirectory 'CENTRUM-release-manifest.json') -Encoding utf8
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: CENTRUM ${{ steps.version.outputs.display }}
-          tag_name: v${{ steps.version.outputs.package }}
-          target_commitish: FRONTEND-iA
+          target_commitish: ${{ github.sha }}
           files: Releases/*

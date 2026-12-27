@@ -892,3 +892,16 @@ Validation du contexte :
 - Commit : `ad80c4e4e4aa8d17cf41385dcbb279a8e5ca2367`, branche `FRONTEND-iA`.
 - CI Build #682 (ID `52110990312`) déclenchée, en attente au moment de cette note. Ne pas annoncer les avertissements éliminés dans le build final avant vérification de ses annotations.
 - Aucun tag ou release créé.
+
+
+## 55. Portage des correctifs d'audit Mods F11/F12/F15/F16/F18 — 27/12/2026
+
+- Le patch local Claude `093ae089` a été contrôlé et porté sur le HEAD distant courant de `FRONTEND-iA` (`b301e9dc87110019332e382c7302a8b4f3530a93`) ; aucun reset ni force-push.
+- F11 : mutex nommé `Local\\CENTRUM.ModAgent.<sessionId>` détenu par l'agent ; le launcher ne parcourt plus les processus par nom.
+- F12 : notification `agent.bye` avec connexion limitée à une seconde ; le heartbeat/expiration reste le mécanisme de secours.
+- F15 : catalogue lu depuis `Mods/Catalog/*.json`, avec limites de taille/nombre, validation des champs, URL HTTPS, identifiant et modèle d'exécution ; JSON copié via `None Update` pour éviter un doublon d'élément SDK.
+- F16 : `ModExecutionModel` enum et libellés d'affichage ; lecture JSON validée pour la valeur de l'enum.
+- F18 : workflow release ramené à un seul job valide ; actions épinglées par SHA ; `target_commitish` utilise `${{ github.sha }}` ; `SHA256SUMS.txt` est généré après le manifeste et couvre les fichiers de release dont le manifeste.
+- Limite : SHA-256 vérifie l'intégrité après publication, pas l'identité de l'éditeur. La signature Authenticode (F4) reste non configurée.
+- Le schéma JSON n'a pas réintroduit les anciens champs `verification` (objet) et `requiresElevationToRun` ; leur retour est requis dans la phase A du schéma catalogue avant validation finale.
+- Statut : code préparé pour CI ; tests build/Rust/contrats et tests runtime Windows T10 restent à exécuter. Aucun tag ou GitHub Release créé.

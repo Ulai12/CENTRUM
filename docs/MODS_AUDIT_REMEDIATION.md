@@ -85,14 +85,14 @@ Ce suivi est désormais aligné sur le rapport source complet du 27/12/2026 (F1 
 | F8 | Présence de l'agent non authentifiée | **Partiel** — PID/session/nom de processus contrôlés ; signature ou jeton d'installation absent |
 | F9 | Déni de service local par saturation des huit connexions | **Partiel** — plafond global présent, mais quotas par SID/session non établis ; T5 à exécuter |
 | F10 | Échecs silencieux et absence de journal côté service | **Implémenté dans le code** — journal rotatif et démarrage conditionné au pipe ; test d'échec ACL requis |
-| F11 | Détection d'agent par nom de processus, sans mutex | **Ouvert** — mutex Local\\CENTRUM.ModAgent.<sessionId> non attesté |
-| F12 | Pas de message agent.bye ni gestion dédiée de fermeture de session | **Ouvert** — arrêt propre et notification à implémenter |
+| F11 | Détection d'agent par nom de processus, sans mutex | **Implémenté dans le code — validation Windows requise** — mutex nommé Local\\CENTRUM.ModAgent.<sessionId> et suppression de l'énumération par nom de processus |
+| F12 | Pas de message agent.bye ni gestion dédiée de fermeture de session | **Implémenté dans le code — validation Windows requise** — notification agent.bye avec délai de connexion d'une seconde ; expiration heartbeat conservée en secours |
 | F13 | Versions et protocole non négociés | **Partiel** — version du protocole centralisée et contrôlée ; handshake hello avec version du service et avertissement UI à confirmer |
 | F14 | Contrats IPC dupliqués | **Implémenté** — projet partagé ModContracts utilisé par les trois composants |
-| F15 | Deux sources de vérité pour le catalogue JSON et C# | **Partiel** — ModCatalog.All alimente l'UI ; chargement/validation du JSON et suppression de la copie redondante non terminés |
-| F16 | ExecutionModel est une chaîne libre | **Ouvert** — enum et validation des valeurs non implémentés |
+| F15 | Deux sources de vérité pour le catalogue JSON et C# | **Implémenté dans le code — validation Windows requise** — JSON chargé depuis Mods/Catalog, contrôles de schéma/champs/URLs/tailles/identifiants, copie C# statique supprimée |
+| F16 | ExecutionModel est une chaîne libre | **Implémenté dans le code — validation Windows requise** — enum ModExecutionModel, parsing strict et libellés localisés |
 | F17 | Aucun test automatisé | **Partiel** — tests de contrat et assertions statiques ajoutés ; tests unitaires ciblés et intégration Windows manquants |
-| F18 | Pipeline de release non durci | **Ouvert** — branche codée en dur, SHA256SUMS absent et actions non épinglées par SHA |
+| F18 | Pipeline de release non durci | **Implémenté dans le code — validation CI requise** — target_commitish basé sur github.sha, SHA256SUMS.txt et actions épinglées par SHA |
 | F19 | Licence du dépôt absente ; code tiers à clarifier | **Ouvert / décision requise** — choix et ajout d'une licence de dépôt, revue des notices tierces |
 | F20 | Contraintes GPL-3.0 de DragDropNormalizer si redistribution | **À respecter** — ne pas embarquer/re-distribuer de binaire ou code upstream sans satisfaire les obligations GPL-3.0 |
 
@@ -117,3 +117,12 @@ Ce suivi est désormais aligné sur le rapport source complet du 27/12/2026 (F1 
 - **F19 :** le rapport identifie l'absence de licence de dépôt mais ne choisit pas à la place du propriétaire la licence souhaitée. La décision de licence doit être explicite.
 - **F20 :** conserver la séparation actuelle et les mentions de licence ; toute redistribution future du mod GPL-3.0 doit être revue avant publication.
 - **Validation runtime :** la CI Windows compile et exécute des tests logiciels, mais elle ne remplace pas les scénarios interactifs UAC, multi-session, Velopack et Service Control Manager sur une machine Windows de test.
+
+## Portage des correctifs F11/F12/F15/F16/F18 — 27/12/2026
+
+- Les changements ont été portés depuis le patch Claude sur le HEAD courant de FRONTEND-iA, sans réinitialiser la branche.
+- F11/F12/F15/F16 : implémentation code présente ; scénarios de validation Windows encore requis.
+- F18 : workflow release ramené à un seul job non dupliqué ; les sommes SHA-256 sont générées après le manifeste afin de couvrir aussi ce manifeste.
+- Le fichier SHA256SUMS.txt fournit une empreinte d'intégrité, pas une preuve d'identité éditeur. F4 (signature éditeur) reste ouvert.
+- Le schéma JSON actuel ne réintroduit pas les anciens champs verification (objet) et requiresElevationToRun ; leur réintégration devra faire partie de la phase A du schéma catalogue, avec migration et tests dédiés.
+- Aucun test Windows interactif n'a été exécuté dans cet environnement.

@@ -741,6 +741,8 @@ public sealed partial class MainWindow : Window
             ? "Moteur Rust : bibliothèque chargée · ABI compatible"
             : "Moteur Rust : bibliothèque native absente ou incompatible";
         IReadOnlyList<ModManifest> manifests = ModCatalog.All;
+        if (ModCatalog.LoadErrors.Count > 0)
+            ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) de catalogue ignorée(s)";
         ModsCatalogCountText.Text = manifests.Count == 1
             ? "1 mod référencé"
             : $"{manifests.Count} mods référencés";
@@ -787,7 +789,7 @@ public sealed partial class MainWindow : Window
                 Padding = new Thickness(6, 2, 6, 2),
                 Child = new TextBlock
                 {
-                    Text = manifest.ExecutionModel,
+                    Text = manifest.ExecutionModel.ToDisplayText(),
                     FontSize = 10,
                     Foreground = ResolveThemeBrush("SecondaryTextBrush")
                 }

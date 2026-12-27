@@ -12,6 +12,14 @@ internal static class Program
 {
     private static async Task Main()
     {
+        int sessionId;
+        using (var current = Process.GetCurrentProcess())
+            sessionId = current.SessionId;
+
+        // Mutex Local isolé par session Windows : un agent secondaire quitte immédiatement.
+        using var sessionMutex = new Mutex(initiallyOwned: true,
+            $"Local\\CENTRUM.ModAgent.{sessionId}", out bool isPrimaryAgent);
+        if (!isPrimaryAgent) return;
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -53,6 +61,32 @@ internal static class Program
 
             try { await Task.Delay(TimeSpan.FromSeconds(10), cancellation.Token); }
             catch (OperationCanceledException) { break; }
+        }
+        await SendByeAsync(sessionId);
+    }
+
+    /// <summary>Notifie le service de l'arrêt, sans bloquer durablement la fermeture de l'agent.</summary>
+    private static async Task SendByeAsync(int sessionId)
+    {
+        try
+        {
+            using var pipe = new NamedPipeClientStream(".", ModServiceContract.PipeName,
+                PipeDirection.InOut, PipeOptions.Asynchronous);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+            await pipe.ConnectAsync(timeout.Token);
+            if (!IsTrustedServiceServer(pipe)) return;
+
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true)
+            {
+                AutoFlush = true
+            };
+            await writer.WriteLineAsync(JsonSerializer.Serialize(
+                new ModServiceRequest("agent.bye", Environment.ProcessId, sessionId)));
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException
+            or UnauthorizedAccessException or OperationCanceledException)
+        {
+            // L'expiration du heartbeat couvre un arrêt lorsque le service est indisponible.
         }
     }
 

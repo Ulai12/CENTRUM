@@ -66,4 +66,11 @@
     <Exec
       Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -p:Version=$(Version) -p:BuildNumber=$(BuildNumber) -p:BuildCommit=$(BuildCommit) -o &quot;$(ModsAgentPublishDir)&quot;" />
   </Target>
+  <!-- Le catalogue JSON accompagne le package publié. -->
+  <ItemGroup>
+    <None Update="Mods\Catalog\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
 </Project>
