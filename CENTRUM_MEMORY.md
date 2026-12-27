@@ -905,3 +905,15 @@ Validation du contexte :
 - Limite : SHA-256 vérifie l'intégrité après publication, pas l'identité de l'éditeur. La signature Authenticode (F4) reste non configurée.
 - Le schéma JSON n'a pas réintroduit les anciens champs `verification` (objet) et `requiresElevationToRun` ; leur retour est requis dans la phase A du schéma catalogue avant validation finale.
 - Statut : code préparé pour CI ; tests build/Rust/contrats et tests runtime Windows T10 restent à exécuter. Aucun tag ou GitHub Release créé.
+
+
+## 56. Préparation de la release CENTRUM 0.17.0 — 27/12/2026
+
+- État GitHub vérifié : `main` pointe sur le merge commit `06779dd17e63e46b06ee7d270c993ac0013098bc`, issu de la PR #13 ; le build de validation associé (# run ID `52113498675`) est terminé avec succès et toutes ses étapes sont vertes.
+- Dernière GitHub Release publiée observée : `v1.0.15` / affichage `0.015`. Aucun tag ni release `v1.17.0` n'existe à la vérification du 27/12/2026.
+- Version publique prévue : `0.17.0`; package Velopack : `1.17.0`; tag prévu : `v1.17.0`. Les quatre projets principaux déclarent déjà `1.17.0`.
+- Défaut découvert dans l'ancien workflow de release : contrairement au workflow de validation, il ne compilait pas Rust ModCore et ne copiait pas `centrum_mod_core.dll` dans `publish/native`, alors que le pont C# charge cette bibliothèque depuis ce chemin.
+- Préparation sur `FRONTEND-iA` : ajout de l'installation Rust stable, tests cargo, tests de contrats IPC et du runner Tool, contrôle d'architecture, compilation de la DLL Rust, copie dans le package et vérification explicite de l'application, du service, de l'agent et de la DLL native.
+- Les notes `docs/releases/0.017.md` sont révisées pour utiliser les versions SemVer correctes, décrire les fonctionnalités réellement présentes et expliciter les limites de sécurité et de validation Windows. Le workflow doit les utiliser comme corps de la GitHub Release.
+- Limites toujours ouvertes : aucun certificat Authenticode, aucun test réel d'installation/mise à jour Velopack ou de cycle de vie SCM/multi-session sur Windows ; la fondation Mods ne doit pas être présentée comme un moteur de mods natifs complet.
+- Aucun tag, GitHub Release ou merge n'est créé pendant cette préparation. Attendre le CI du nouveau HEAD et la validation Windows avant toute publication.
