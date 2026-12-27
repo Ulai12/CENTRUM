@@ -811,3 +811,38 @@ Fin de la mémoire de référence CENTRUM.
 - Commit correctif : beb9bd16e3292b69396715118531da3bae83f41a.
 - Le workflow du commit correctif doit encore être observé. Les tests du runner ne sont pas encore validés.
 - Le run #606 était déclenché par une fusion de test de PR #13 ; cette note ne demande aucune action sur cette PR.
+
+
+## 48. Identité officielle de l'éditeur — JULAI LABS (27/12/2026)
+
+Décision confirmée par l'utilisateur :
+- Éditeur / studio logiciel officiel : **JULAI LABS**.
+- Produit : **CENTRUM**.
+- Attribution produit : **A JULAI LABS product**.
+- Copyright : **© 2026 JULAI LABS. All rights reserved.**
+- Ne pas utiliser `Ulai12` comme nom d'éditeur dans les métadonnées Windows ; il reste le compte propriétaire du dépôt GitHub.
+
+Standardisation appliquée sur `FRONTEND-iA` :
+- Métadonnées Windows de l'application, du service Mods, de l'agent Mods et des contrats : Company/Authors = JULAI LABS ; Product = CENTRUM.
+- Métadonnées de version informative alignées sur la version package existante.
+- Métadonnées du crate Rust ModCore : auteur JULAI LABS.
+- README et textes d'installation attribuent officiellement CENTRUM à JULAI LABS.
+- Politique détaillée ajoutée dans `docs/PUBLISHER_IDENTITY.md`.
+
+Important — signature numérique :
+- Les métadonnées de société ne constituent PAS une signature Authenticode.
+- Aucun certificat de signature ni secret CI n'est actuellement configuré ou revendiqué.
+- Ne jamais annoncer un binaire « signé JULAI LABS » avant acquisition/validation d'un certificat de signature de code, stockage protégé de la clé et activation d'une étape CI de signature + horodatage + vérification.
+- Ne jamais committer un certificat PFX, une clé privée ou un mot de passe.
+- La mise en place Authenticode est une étape distincte, à planifier lorsque le certificat est disponible.
+
+Versionnement :
+- Ne pas changer à la légère le mapping historique Velopack (version publique `0.NNN` vers package `1.0.N`) : une migration de schéma peut être interprétée comme un downgrade par l'updater existant.
+- Concevoir une migration SemVer complète avec compatibilité updater avant de modifier les tags ou la version des packages.
+- La numérotation CI doit rester indépendante de la version produit.
+
+Validation du contexte :
+- Branche vérifiée : `FRONTEND-iA`.
+- HEAD de départ : `eabb0a1a0a0c892f4bda1b1fb7d47c56b5bf0b85`.
+- GitHub Actions build validation run #619 (ID `52105501487`) : **success** pour ce HEAD.
+- Après les modifications d'identité, un nouveau run CI est requis ; ne pas confondre la réussite du run #619 avec la validation des nouveaux changements.
