@@ -608,3 +608,13 @@ Fin de la mémoire de référence CENTRUM.
 - CI précédente sur HEAD ef307304 : échec CS5001 pendant le publish imbriqué du service Mods. Le target de packaging a été isolé en commandes `dotnet publish` séparées et ne s'exécute plus qu'après le publish principal. Résultat de validation du nouveau HEAD à surveiller.
 - Le script Test-ModsArchitecture.ps1 vérifie désormais l'AppUserModelID, le nom Run en majuscules, le tooltip constant, l'idempotence de l'icône et le contrôle de mise à jour différé.
 - Toujours travailler exclusivement sur `FRONTEND-iA`. Ne pas modifier `main`, ne pas fusionner ni publier sans instruction explicite.
+
+
+## 29. Correctif du script d'architecture CI — 27/12/2026
+
+- Le run #422 (HEAD `c5da7064`) échouait uniquement à l'étape `Vérifier les invariants d’architecture Mods` : PowerShell signalait une erreur de parsing sur l'appel `Assert-Contains` autour de `IsTrustedServiceServer(pipe)` (ligne 35). Les builds WinUI 3, service, agent et les tests de contrats étaient passés.
+- Deux corrections ponctuelles de guillemets n'ont pas résolu le problème ; la syntaxe restait fragile selon les arguments.
+- Sur `FRONTEND-iA`, toutes les invocations `Assert-Contains` et `Assert-NotContains` ont été normalisées en paramètres nommés `-Path`, `-Text`, `-Description`, avec chaînes PowerShell à apostrophes simples et apostrophes internes doublées.
+- Commit de normalisation : `bd2655f5b8f82f60c6c84117d14233e3c4506ed1`. Le script doit encore être validé par un nouveau run CI ; ne pas annoncer la réussite avant conclusion `success`.
+- Une première tentative intermédiaire `2c85828f7c41f3bd02226f1d2a6a10598e6a5c28` a été immédiatement corrigée par `bd2655f`; ne pas considérer son contenu comme final.
+- Règle inchangée : exclusivement `FRONTEND-iA`, pas de merge, tag ou release sans demande explicite.
