@@ -52,13 +52,9 @@
       <ModsServicePublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Service'))\</ModsServicePublishDir>
       <ModsAgentPublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Agent'))\</ModsAgentPublishDir>
     </PropertyGroup>
-    <MSBuild
-      Projects="$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj"
-      Targets="Restore;Publish"
-      Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$(ModsServicePublishDir)" />
-    <MSBuild
-      Projects="$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj"
-      Targets="Restore;Publish"
-      Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$(ModsAgentPublishDir)" />
+    <Exec
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -o &quot;$(ModsServicePublishDir)&quot;" />
+    <Exec
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -o &quot;$(ModsAgentPublishDir)&quot;" />
   </Target>
 </Project>
