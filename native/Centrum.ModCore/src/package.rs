@@ -397,7 +397,8 @@ mod tests {
         let second = install_package(&second_archive, &mods).expect("second install");
         assert_eq!(second.version, "2.0.0");
         assert_eq!(fs::read(second.install_path.join("bin/example.txt")).expect("payload"), b"v2");
-        assert!(!first.install_path.join(".staging").exists());
+        assert!(fs::read_dir(mods.join(".staging")).expect("staging root").next().is_none());
+        assert!(fs::read_dir(mods.join(".backup")).expect("backup root").next().is_none());
         fs::remove_dir_all(root).expect("cleanup");
     }
 
