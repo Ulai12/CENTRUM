@@ -27,6 +27,7 @@
     <Compile Remove="ModAgent/**/*.cs" />
     <Compile Remove="ModContracts/**/*.cs" />
     <Compile Remove="ModContracts.Tests/**/*.cs" />
+    <Compile Remove="ModToolRunner.Tests/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="ModContracts\Centrum.ModContracts.csproj" />
