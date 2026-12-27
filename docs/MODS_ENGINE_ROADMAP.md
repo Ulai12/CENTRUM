@@ -212,3 +212,10 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Les dossiers reparse, manifestes absents, invalides ou trop volumineux sont ignorés dans la liste.
 - Le catalogue source statique est maintenant libellé « Catalogue » au lieu de prétendre qu'un élément est installé.
 - Limites : cette interface ne lance aucun code installé. Activation/désactivation, suppression, mise à jour, provenance/signature et runtime restent à construire.
+
+
+## 16. Corrections CI et validation de l'intégration
+
+- Déclaration d'un workspace Cargo à la racine pour permettre à l'action de configuration Rust et à son cache de détecter le crate imbriqué.
+- Correction du test FFI : l'appel depuis le sous-module de test utilise désormais le chemin absolu de crate `crate::centrum_mod_install_package`.
+- Le run GitHub Actions `52100550564` confirme les tests Rust et le build Release Rust réussis. Au dernier contrôle, la publication WinUI/.NET 11 était encore en cours ; aucun succès global n'est annoncé avant la fin du workflow.
