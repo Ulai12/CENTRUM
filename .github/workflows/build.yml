@@ -13,6 +13,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Installer Rust stable
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Vérifier le format du cœur Rust Mods
+        shell: pwsh
+        run: cargo fmt --check --manifest-path native/Centrum.ModCore/Cargo.toml
+
+      - name: Tester le cœur Rust Mods
+        shell: pwsh
+        run: cargo test --manifest-path native/Centrum.ModCore/Cargo.toml
+
+      - name: Compiler le cœur Rust Mods
+        shell: pwsh
+        run: cargo build --release --manifest-path native/Centrum.ModCore/Cargo.toml
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
