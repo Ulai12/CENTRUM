@@ -90,6 +90,7 @@ $checks = @(
     @{ Kind = "Contains"; Path = "Mods/ModToolRunner.cs"; Text = "SHA256.HashData(actionBytes)"; Description = "point d'entrée recontrole avant interprétation" },
     @{ Kind = "Contains"; Path = "Mods/ModToolRunner.cs"; Text = '"show_message"'; Description = "liste blanche des actions Tool" },
     @{ Kind = "Contains"; Path = "ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj"; Text = "net11.0"; Description = "projet de tests du runner Tool" },
+    @{ Kind = "Contains"; Path = "Centrum.csproj"; Text = 'Compile Remove="ModToolRunner.Tests/**/*.cs"'; Description = "sources de test exclues de l'application WinUI" },
     @{ Kind = "Contains"; Path = "ModToolRunner.Tests/Program.cs"; Text = "TestTamperedActionRejected"; Description = "test de l'intégrité du point d'entrée Tool" },
     @{ Kind = "Contains"; Path = "ModToolRunner.Tests/Program.cs"; Text = "TestUnknownActionRejected"; Description = "test de refus des actions non autorisées" },
     @{ Kind = "Contains"; Path = ".github/workflows/build.yml"; Text = "dotnet run --project ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj -c Release"; Description = "tests du runner Tool dans la CI" },
