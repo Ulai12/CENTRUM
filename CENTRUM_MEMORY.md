@@ -719,3 +719,11 @@ Fin de la mémoire de référence CENTRUM.
 - Les packages détectés sont présentés séparément du catalogue statique. L'entrée catalogue n'est plus étiquetée à tort « Non installé ».
 - La page n'exécute toujours aucun code des packages.
 - Limites : pas de désinstallation, activation/désactivation, mise à jour, persistance d'état au-delà des manifestes, signature éditeur ni runtime C++.
+
+
+## 39. Corrections CI du pont d'installation — 27/12/2026
+
+- Le premier workflow après l'ajout du test FFI a révélé que le test appelait le symbole via `super::` (module parent incorrect). Corrigé en `crate::centrum_mod_install_package`.
+- L'action de configuration Rust ne trouvait pas de manifeste Cargo à la racine. Ajout de `Cargo.toml` workspace avec `native/Centrum.ModCore` comme membre et resolver 2.
+- Dans le run `52100550564`, `cargo test` et `cargo build --release` ont réussi. La publication WinUI/.NET 11 restait en cours au dernier contrôle.
+- Les commits correctifs sont sur `FRONTEND-iA`. Pas de PR, merge, tag ou release.
