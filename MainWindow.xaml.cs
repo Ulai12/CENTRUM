@@ -924,6 +924,8 @@ public sealed partial class MainWindow : Window
                 string id = root.GetProperty("id").GetString() ?? string.Empty;
                 string name = root.GetProperty("name").GetString() ?? id;
                 string version = root.GetProperty("version").GetString() ?? "Version inconnue";
+                string executionModel = root.GetProperty("executionModel").GetString() ?? string.Empty;
+                bool isTool = string.Equals(executionModel, "tool", StringComparison.Ordinal);
 
                 if (!string.Equals(id, Path.GetFileName(directory), StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -960,13 +962,15 @@ public sealed partial class MainWindow : Window
                         },
                         new TextBlock
                         {
-                            Text = isEnabled ? "Autorisé (préférence enregistrée)" : "En pause (préférence enregistrée)",
+                            Text = isEnabled ? "Autorisé" : "En pause",
                             FontSize = 11,
                             Foreground = ResolveThemeBrush("SecondaryTextBrush")
                         },
                         new TextBlock
                         {
-                            Text = "État uniquement : aucun code de mod n’est exécuté.",
+                            Text = isTool
+                                ? "Tool déclaratif : seules les actions show_message validées par CENTRUM sont interprétées."
+                                : $"Modèle {executionModel} : exécution non prise en charge dans cette version.",
                             FontSize = 10,
                             Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                             TextWrapping = TextWrapping.Wrap
@@ -982,7 +986,7 @@ public sealed partial class MainWindow : Window
 
                 var toggleButton = new Button
                 {
-                    Content = isEnabled ? "Mettre en pause" : "Autoriser (état)"
+                    Content = isEnabled ? "Mettre en pause" : "Autoriser"
                 };
                 toggleButton.Click += (_, _) =>
                 {
@@ -1000,6 +1004,18 @@ public sealed partial class MainWindow : Window
                         ModPackageStatusText.Text = $"Impossible d’enregistrer l’état de {name} : {exception.Message}";
                     }
                 };
+
+
+                if (isTool)
+                {
+                    var runButton = new Button
+                    {
+                        Content = "Exécuter",
+                        IsEnabled = isEnabled
+                    };
+                    runButton.Click += async (_, _) => await RunInstalledToolAsync(id, name);
+                    actions.Children.Add(runButton);
+                }
 
                 var removeButton = new Button { Content = "Retirer" };
                 removeButton.Click += async (_, _) => await RemoveInstalledModAsync(id, name);
@@ -1033,6 +1049,45 @@ public sealed partial class MainWindow : Window
                 Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
+        }
+    }
+
+    private async Task RunInstalledToolAsync(string id, string name)
+    {
+        if (!ModLifecycleStore.IsEnabled(id))
+        {
+            ModPackageStatusText.Text = $"Le package {name} est en pause. Autorise-le avant de l’exécuter.";
+            return;
+        }
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        try
+        {
+            ModPackageStatusText.Text = $"Vérification et préparation du Tool {name}…";
+            IReadOnlyList<ModToolRunner.ModToolAction> actions = await Task.Run(
+                () => ModToolRunner.LoadActions(installRoot, id));
+
+            foreach (ModToolRunner.ModToolAction action in actions)
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = action.Title,
+                    Content = action.Message,
+                    CloseButtonText = "Fermer",
+                    XamlRoot = Root.XamlRoot
+                };
+                await dialog.ShowAsync();
+            }
+
+            ModPackageStatusText.Text = $"Tool exécuté par le moteur déclaratif CENTRUM : {name}.";
+        }
+        catch (Exception exception)
+        {
+            ModPackageStatusText.Text = $"Exécution Tool refusée ou interrompue : {exception.Message}";
         }
     }
 
