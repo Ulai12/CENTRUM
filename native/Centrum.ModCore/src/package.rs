@@ -403,6 +403,34 @@ mod tests {
     }
 
     #[test]
+    fn ffi_installs_verified_package_from_utf8_paths() {
+        let root = unique_directory("ffi-install");
+        let archive = root.join("ffi-package.zip");
+        let mods = root.join("mods");
+        let payload = b"ffi payload";
+        write_archive(&archive, &package_manifest(payload, "1.0.0"), "bin/example.txt", payload);
+
+        let archive_path = archive.to_string_lossy().as_bytes().to_vec();
+        let install_root = mods.to_string_lossy().as_bytes().to_vec();
+        // SAFETY: les deux vecteurs restent vivants et immobiles pendant l'appel FFI.
+        let result = unsafe {
+            super::centrum_mod_install_package(
+                archive_path.as_ptr(),
+                archive_path.len(),
+                install_root.as_ptr(),
+                install_root.len(),
+            )
+        };
+
+        assert_eq!(result, 0);
+        assert_eq!(
+            fs::read(mods.join("centrum.example/bin/example.txt")).expect("installed payload"),
+            payload
+        );
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
     fn rejects_unlisted_archive_files() {
         let root = unique_directory("unexpected");
         let archive = root.join("unexpected.zip");
