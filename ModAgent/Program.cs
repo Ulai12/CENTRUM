@@ -4,6 +4,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Centrum.Mods.Contracts;
 
 namespace Centrum.ModAgent;
 
@@ -22,20 +23,26 @@ internal static class Program
         {
             try
             {
-                using var pipe = new NamedPipeClientStream(".", "CENTRUM.ModService.v1", PipeDirection.InOut, PipeOptions.Asynchronous);
+                using var pipe = new NamedPipeClientStream(".", ModServiceContract.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
                 await pipe.ConnectAsync(2500, cancellation.Token);
                 if (!IsTrustedServiceServer(pipe)) throw new IOException("L'identité du serveur Mods n'a pas pu être vérifiée.");
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
                 await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
 
-                var request = new AgentMessage(
+                var request = new ModServiceRequest(
                     "agent.heartbeat",
                     Environment.ProcessId,
                     Process.GetCurrentProcess().SessionId);
                 await writer.WriteLineAsync(JsonSerializer.Serialize(request));
                 using var responseTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
-                responseTimeout.CancelAfter(TimeSpan.FromSeconds(3));
-                _ = await reader.ReadLineAsync(responseTimeout.Token);
+                responseTimeout.CancelAfter(TimeSpan.FromSeconds(ModServiceContract.ClientResponseTimeoutSeconds));
+                string? responseLine = await reader.ReadLineAsync(responseTimeout.Token);
+                if (string.IsNullOrWhiteSpace(responseLine))
+                    throw new IOException("Le service Mods a fermé le canal sans réponse.");
+
+                var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
+                if (response?.ProtocolVersion != ModServiceContract.ProtocolVersion || response.Status != "ok")
+                    throw new IOException("La version ou l'état du contrat IPC est incompatible.");
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
             catch (OperationCanceledException) { /* Le serveur n'a pas répondu dans le délai IPC. */ }
@@ -66,7 +73,7 @@ internal static class Program
 
             string expectedPath = Path.GetFullPath(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                "CENTRUM", "Mods", "Service", "CENTRUM.ModService.exe"));
+                "CENTRUM", "Mods", "Service", ModServiceContract.ServiceExecutableName));
             return string.Equals(Path.GetFullPath(imagePath.ToString()), expectedPath, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
@@ -91,5 +98,4 @@ internal static class Program
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(nint handle);
 
-    private sealed record AgentMessage(string Type, int ProcessId, int SessionId, string? Payload = null);
 }
