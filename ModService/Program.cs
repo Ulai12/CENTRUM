@@ -183,7 +183,8 @@ internal static class Program
 
                         if (request is null
                             || request.ProcessId != clientProcessId
-                            || request.SessionId != clientSessionId\n                            || request.ProtocolVersion != ModServiceContract.ProtocolVersion)
+                            || request.SessionId != clientSessionId
+                            || request.ProtocolVersion != ModServiceContract.ProtocolVersion)
                         {
                             Log($"Rejected IPC identity/protocol mismatch. ClientPID={clientProcessId}; Session={clientSessionId}.");
                             break;
