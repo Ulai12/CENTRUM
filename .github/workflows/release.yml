@@ -28,9 +28,9 @@ jobs:
         id: version
         shell: pwsh
         env:
-          DISPLAY_VERSION_INPUT: \${{ inputs.display_version }}
-          REF_NAME: \${{ github.ref_name }}
-          EVENT_NAME: \${{ github.event_name }}
+          DISPLAY_VERSION_INPUT: ${{ inputs.display_version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
             $displayVersion = $env:DISPLAY_VERSION_INPUT
@@ -68,31 +68,31 @@ jobs:
       - name: Publish self-contained app
         shell: pwsh
         env:
-          PACKAGE_VERSION: \${{ steps.version.outputs.package }}
-          BUILD_NUMBER: \${{ github.run_number }}.\${{ github.run_attempt }}
-          BUILD_COMMIT: \${{ github.sha }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
         run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
 
       - name: Publish CENTRUM Mods service
         shell: pwsh
         env:
-          PACKAGE_VERSION: \${{ steps.version.outputs.package }}
-          BUILD_NUMBER: \${{ github.run_number }}.\${{ github.run_attempt }}
-          BUILD_COMMIT: \${{ github.sha }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
         run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Service
 
       - name: Publish CENTRUM Mods session agent
         shell: pwsh
         env:
-          PACKAGE_VERSION: \${{ steps.version.outputs.package }}
-          BUILD_NUMBER: \${{ github.run_number }}.\${{ github.run_attempt }}
-          BUILD_COMMIT: \${{ github.sha }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
         run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Agent
 
       - name: Build installer and update feed
         shell: pwsh
         env:
-          PACKAGE_VERSION: \${{ steps.version.outputs.package }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
         run: |
           dotnet tool install --global vpk --version 1.2.161
           vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
@@ -100,7 +100,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: CENTRUM \${{ steps.version.outputs.display }}
-          tag_name: v\${{ steps.version.outputs.package }}
+          name: CENTRUM ${{ steps.version.outputs.display }}
+          tag_name: v${{ steps.version.outputs.package }}
           target_commitish: FRONTEND-iA
           files: Releases/*
