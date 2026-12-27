@@ -23,13 +23,20 @@ public static class ModServiceInstaller
         string encodedSc = Convert.ToBase64String(Encoding.UTF8.GetBytes(sc));
         string installLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "ModService-install.log");
         string encodedLogPath = Convert.ToBase64String(Encoding.UTF8.GetBytes(installLogPath));
+        string serviceLogDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "Mods");
+        string encodedServiceLogDirectory = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceLogDirectory));
         string serviceName = ModServiceProtocol.ServiceName;
 
         string script = $$"""
 $ErrorActionPreference = 'Stop'
 $logPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedLogPath}}'))
 $logDirectory = Split-Path -Parent $logPath
+$serviceLogDirectory = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedServiceLogDirectory}}'))
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $serviceLogDirectory -Force | Out-Null
+$logAclOutput = @(& icacls.exe $serviceLogDirectory /grant '*S-1-5-19:(OI)(CI)M' /T /C 2>&1)
+$logAclExitCode = $LASTEXITCODE
+if ($logAclExitCode -ne 0) { throw "ACL du journal du service impossible (code $logAclExitCode) : $($logAclOutput -join ' | ')" }
 function Write-InstallLog([string]$Message) {
     Add-Content -LiteralPath $logPath -Value ("{0:o} {1}" -f (Get-Date), $Message) -Encoding UTF8
 }
