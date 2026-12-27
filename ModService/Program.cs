@@ -181,7 +181,25 @@ internal static class Program
 
                         if (request.Type == "agent.heartbeat")
                         {
-                            Agents[clientProcessId] = new AgentPresence(clientSessionId, DateTimeOffset.UtcNow);
+                            if (clientSessionId == 0 || !IsTrustedAgentProcess(clientProcessId, clientSessionId))
+                            {
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                    new ModServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
+                                        "Identité ou session de l'agent non autorisée.")));
+                                break;
+                            }
+
+                            DateTimeOffset now = DateTimeOffset.UtcNow;
+                            if (Agents.TryGetValue(clientProcessId, out AgentPresence? previous)
+                                && previous.LastHeartbeat > now.AddSeconds(-2))
+                            {
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                    new ModServiceResponse("rate_limited", "running", Environment.ProcessId, Agents.Count,
+                                        "Heartbeat reçu trop fréquemment.")));
+                                break;
+                            }
+
+                            Agents[clientProcessId] = new AgentPresence(clientSessionId, now);
                         }
                         else if (request.Type == "agent.bye")
                         {
@@ -212,6 +230,36 @@ internal static class Program
         finally
         {
             ClientSlots.Release();
+        }
+    }
+
+    private static bool IsTrustedAgentProcess(uint processId, uint expectedSessionId)
+    {
+        if (!ProcessIdToSessionId(processId, out uint actualSessionId) || actualSessionId != expectedSessionId)
+            return false;
+
+        nint process = OpenProcess(0x1000, false, processId);
+        if (process == 0) return false;
+
+        try
+        {
+            var imagePath = new StringBuilder(32768);
+            int length = imagePath.Capacity;
+            if (!QueryFullProcessImageName(process, 0, imagePath, ref length))
+                return false;
+
+            return string.Equals(
+                Path.GetFileName(imagePath.ToString()),
+                ModServiceContract.AgentExecutableName,
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        finally
+        {
+            CloseHandle(process);
         }
     }
 
@@ -365,6 +413,15 @@ internal static class Program
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern nint OpenProcess(uint desiredAccess, bool inheritHandle, uint processId);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool QueryFullProcessImageName(nint process, uint flags, StringBuilder imageName, ref int size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(nint handle);
 
     [DllImport("kernel32.dll")]
     private static extern nint LocalFree(nint memory);
