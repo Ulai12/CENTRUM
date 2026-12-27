@@ -175,6 +175,64 @@ pub unsafe extern "C" fn centrum_mod_validate_manifest_json(data: *const u8, len
     }
 }
 
+
+/// Installe un package ZIP vérifié depuis l'application utilisateur.
+/// Les chemins sont des chaînes UTF-8 fournies par l'appelant et ne sont pas conservés.
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_install_package(
+    archive_path: *const u8,
+    archive_path_length: usize,
+    install_root: *const u8,
+    install_root_length: usize,
+) -> i32 {
+    if archive_path.is_null()
+        || install_root.is_null()
+        || archive_path_length == 0
+        || install_root_length == 0
+        || archive_path_length > 32_768
+        || install_root_length > 32_768
+    {
+        return -30;
+    }
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: l'appelant garantit deux buffers lisibles pendant la durée de cet appel.
+        let archive_bytes = unsafe { std::slice::from_raw_parts(archive_path, archive_path_length) };
+        // SAFETY: même contrat de durée de vie que pour archive_path.
+        let root_bytes = unsafe { std::slice::from_raw_parts(install_root, install_root_length) };
+        let archive_text = std::str::from_utf8(archive_bytes).map_err(|_| -31)?;
+        let root_text = std::str::from_utf8(root_bytes).map_err(|_| -31)?;
+        if archive_text.trim().is_empty() || root_text.trim().is_empty() {
+            return Err(-30);
+        }
+
+        let receipt = install_package(
+            std::path::Path::new(archive_text),
+            std::path::Path::new(root_text),
+        ).map_err(|error| match error {
+            package::PackageInstallError::HashMismatch(_) => -32,
+            package::PackageInstallError::InvalidManifest(_) => -33,
+            package::PackageInstallError::UnsafeArchiveEntry
+            | package::PackageInstallError::DuplicateArchiveEntry
+            | package::PackageInstallError::UnexpectedArchiveFile
+            | package::PackageInstallError::MissingArchiveFile
+            | package::PackageInstallError::InvalidArchive => -34,
+            package::PackageInstallError::SizeLimitExceeded => -35,
+            package::PackageInstallError::InvalidInstallTarget => -36,
+            package::PackageInstallError::TransactionFailed(_) => -37,
+            package::PackageInstallError::Io(_) => -38,
+        })?;
+        let _ = receipt;
+        Ok::<(), i32>(())
+    }));
+
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(code)) => code,
+        Err(_) => -127,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
