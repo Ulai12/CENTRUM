@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       display_version:
-        description: Public version, for example 0.001
+        description: Public stable SemVer, for example 0.17.0
         required: true
         type: string
-        default: '0.001'
+        default: '0.17.0'
 
 permissions:
   contents: write
@@ -33,19 +33,105 @@ jobs:
         run: |
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
             $displayVersion = $env:DISPLAY_VERSION_INPUT
-            if ($displayVersion -notmatch '^0\.(\d{3})$') {
-              throw "Invalid public version: '$displayVersion'. Use the format 0.001."
+            if ($displayVersion -notmatch '^(\d+)\.(\d+)\.(\d+)
+          Write-Output "Public version: $displayVersion; package version: $packageVersion"
+          "display=$displayVersion" >> $env:GITHUB_OUTPUT
+          "package=$packageVersion" >> $env:GITHUB_OUTPUT
+      - name: Publish self-contained app
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
+        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Publish CENTRUM Mods service
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
+        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Service
+      - name: Publish CENTRUM Mods session agent
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
+        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -p:BuildNumber=$env:BUILD_NUMBER -p:BuildCommit=$env:BUILD_COMMIT -r win-x64 --self-contained true -o publish/Mods/Agent
+      - name: Build installer and update feed
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+        with:
+          name: CENTRUM ${{ steps.version.outputs.display }}
+          tag_name: v${{ steps.version.outputs.package }}
+          target_commitish: FRONTEND-iA
+          files: Releases/*
+) {
+              throw "Invalid public version: '$displayVersion'. Use stable SemVer MAJOR.MINOR.PATCH (for example 0.17.0)."
             }
-            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            if ($sequence -lt 1) { throw 'The public version must start at 0.001.' }
-            $packageVersion = "1.0.$sequence"
+            $publicMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            $publicMinor = [int]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
+            $publicPatch = [int]::Parse($Matches[3], [Globalization.CultureInfo]::InvariantCulture)
+            $packageMajor = $publicMajor + 1
+            $packageVersion = "$packageMajor.$publicMinor.$publicPatch"
           } else {
-            $packageVersion = $env:REF_NAME.Substring(1)
-            if ($packageVersion -notmatch '^1\.0\.(\d+)$') {
-              throw "Invalid package tag: '$($env:REF_NAME)'. Use v1.0.N."
+            $tagVersion = $env:REF_NAME.Substring(1)
+            if ($tagVersion -notmatch '^(\d+)\.(\d+)\.(\d+)
+          Write-Output "Public version: $displayVersion; package version: $packageVersion"
+          "display=$displayVersion" >> $env:GITHUB_OUTPUT
+          "package=$packageVersion" >> $env:GITHUB_OUTPUT
+      - name: Publish self-contained app
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:Version=$env:PACKAGE_VERSION -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o publish
+      - name: Publish CENTRUM Mods service
+        shell: pwsh
+        run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Service
+      - name: Publish CENTRUM Mods session agent
+        shell: pwsh
+        run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o publish/Mods/Agent
+      - name: Build installer and update feed
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+        run: |
+          dotnet tool install --global vpk --version 1.2.161
+          vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+        with:
+          name: Centrum ${{ env.DISPLAY_VERSION }}
+          tag_name: v${{ env.PACKAGE_VERSION }}
+          target_commitish: FRONTEND-iA
+          files: Releases/*
+) {
+              throw "Invalid package tag: '$($env:REF_NAME)'. Use vMAJOR.MINOR.PATCH."
             }
-            $sequence = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
-            $displayVersion = '0.{0:D3}' -f $sequence
+            $tagMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            $tagMinor = [int]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
+            $tagPatch = [int]::Parse($Matches[3], [Globalization.CultureInfo]::InvariantCulture)
+            if ($tagMajor -eq 1 -and $tagMinor -eq 0 -and $tagPatch -gt 0) {
+              # Legacy tag v1.0.N represented public version 0.N.0.
+              $displayVersion = "0.$tagPatch.0"
+            } else {
+              $displayMajor = $tagMajor - 1
+              if ($displayMajor -lt 0) { throw "Package tag major must be at least 1." }
+              $displayVersion = "$displayMajor.$tagMinor.$tagPatch"
+            }
+            $packageVersion = $tagVersion
           }
           Write-Output "Public version: $displayVersion; package version: $packageVersion"
           "display=$displayVersion" >> $env:GITHUB_OUTPUT
