@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Text;
 using System.Text.Json;
 
@@ -94,20 +96,14 @@ internal static class Program
 
     private static async Task RunPipeServerAsync(CancellationToken cancellationToken)
     {
+        bool firstPipeInstance = true;
         while (!cancellationToken.IsCancellationRequested)
         {
-            var pipe = new NamedPipeServerStream(
-                PipeName,
-                PipeDirection.InOut,
-                MaxConcurrentClients,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous,
-                4096,
-                4096);
-
+            NamedPipeServerStream pipe;
             try
             {
-                ApplyPipeAccessPolicy(pipe);
+                pipe = CreateSecurePipe(firstPipeInstance);
+                firstPipeInstance = false;
                 await pipe.WaitForConnectionAsync(cancellationToken);
 
                 if (!ClientSlots.Wait(0))
@@ -216,24 +212,53 @@ internal static class Program
                 Agents.TryRemove(entry.Key, out _);
     }
 
-    private static void ApplyPipeAccessPolicy(NamedPipeServerStream pipe)
+    private static NamedPipeServerStream CreateSecurePipe(bool firstPipeInstance)
     {
         const string sddl = "D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;LS)(A;;GRGW;;;AU)";
+        const uint pipeAccessDuplex = 0x00000003;
+        const uint fileFlagFirstPipeInstance = 0x00080000;
+        const uint fileFlagOverlapped = 0x40000000;
+        const uint pipeTypeByte = 0x00000000;
+        const uint pipeReadModeByte = 0x00000000;
+        const uint pipeWait = 0x00000000;
+        const uint pipeRejectRemoteClients = 0x00000008;
+
         if (!ConvertStringSecurityDescriptorToSecurityDescriptor(sddl, 1, out nint descriptor, out _))
-            throw new InvalidOperationException("Impossible de créer la politique d'accès du canal local.");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Impossible de créer la politique d'accès du canal local.");
 
         try
         {
-            if (!GetSecurityDescriptorDacl(descriptor, out bool present, out nint dacl, out _) || !present)
-                throw new InvalidOperationException("La liste de contrôle d'accès du canal est invalide.");
+            var security = new SecurityAttributes
+            {
+                Length = Marshal.SizeOf<SecurityAttributes>(),
+                SecurityDescriptor = descriptor,
+                InheritHandle = false
+            };
 
-            uint result = SetSecurityInfo(
-                pipe.SafePipeHandle.DangerousGetHandle(), 1, 0x80000004u,
-                0, 0, dacl, 0);
-            if (result != 0)
-                throw new InvalidOperationException($"Impossible de sécuriser le canal local (code {result}).");
+            uint openMode = pipeAccessDuplex | fileFlagOverlapped;
+            if (firstPipeInstance)
+                openMode |= fileFlagFirstPipeInstance;
+
+            nint rawHandle = CreateNamedPipe(
+                @"\\.\pipe\\" + PipeName,
+                openMode,
+                pipeTypeByte | pipeReadModeByte | pipeWait | pipeRejectRemoteClients,
+                MaxConcurrentClients,
+                4096,
+                4096,
+                0,
+                ref security);
+
+            if (rawHandle == new nint(-1))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "La création sécurisée du canal local a échoué.");
+
+            var safeHandle = new SafePipeHandle(rawHandle, ownsHandle: true);
+            return new NamedPipeServerStream(PipeDirection.InOut, isAsync: true, isConnected: false, safeHandle);
         }
-        finally { LocalFree(descriptor); }
+        finally
+        {
+            LocalFree(descriptor);
+        }
     }
 
     private sealed record AgentPresence(uint SessionId, DateTimeOffset LastHeartbeat);
@@ -313,11 +338,16 @@ internal static class Program
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool ConvertStringSecurityDescriptorToSecurityDescriptor(string sddl, uint revision, out nint descriptor, out uint size);
 
-    [DllImport("advapi32.dll", SetLastError = true)]
-    private static extern bool GetSecurityDescriptorDacl(nint descriptor, out bool present, out nint dacl, out bool defaulted);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint CreateNamedPipe(string pipeName, uint openMode, uint pipeMode, uint maxInstances, uint outBufferSize, uint inBufferSize, uint defaultTimeout, ref SecurityAttributes securityAttributes);
 
-    [DllImport("advapi32.dll", SetLastError = true)]
-    private static extern uint SetSecurityInfo(nint handle, uint objectType, uint securityInformation, nint owner, nint group, nint dacl, nint sacl);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SecurityAttributes
+    {
+        public int Length;
+        public nint SecurityDescriptor;
+        [MarshalAs(UnmanagedType.Bool)] public bool InheritHandle;
+    }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetNamedPipeClientProcessId(nint pipe, out uint clientProcessId);
