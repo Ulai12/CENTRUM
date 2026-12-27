@@ -1,0 +1,6 @@
+{
+  "purpose": "CENTRUM Mods pipeline smoke test",
+  "status": "inert_payload",
+  "message": "Ce fichier confirme l’import et l’intégrité du package. Il n’est pas exécuté par CENTRUM.",
+  "generatedFor": "CENTRUM"
+}
