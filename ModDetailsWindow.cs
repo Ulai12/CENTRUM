@@ -47,7 +47,7 @@ public sealed class ModDetailsWindow : Window
             ("Licence", _manifest.License), ("Texte de licence", _manifest.LicenseUrl),
             ("Distribution", _manifest.DistributionSummary)));
         content.Children.Add(Section("Exécution et permissions", null,
-            ("Type d’exécution", _manifest.ExecutionModel), ("Comportement", _manifest.RuntimeBehavior),
+            ("Type d’exécution", _manifest.ExecutionModel.ToDisplayText()), ("Comportement", _manifest.RuntimeBehavior),
             ("Permissions", _manifest.PermissionSummary), ("Compatibilité", _manifest.SupportedSystems)));
         content.Children.Add(Section("Vérification CENTRUM", _manifest.VerificationSummary));
         content.Children.Add(Section("Capacités", string.Join(Environment.NewLine, _manifest.Capabilities.Select(x => "• " + x))));

@@ -1,0 +1,17 @@
+[package]
+name = "centrum-mod-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "CENTRUM native core for validating extension manifests"
+authors = ["JULAI LABS"]
+
+[lib]
+name = "centrum_mod_core"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+zip = { version = "2.4", default-features = false, features = ["deflate"] }

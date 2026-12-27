@@ -5,11 +5,19 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Centrum</RootNamespace>
     <AssemblyName>CENTRUM</AssemblyName>
-    <Version>1.0.16</Version>
+    <Version>1.17.0</Version>
     <AssemblyTitle>CENTRUM</AssemblyTitle>
     <Product>CENTRUM</Product>
-    <FileDescription>CENTRUM</FileDescription>
-    <Company>Ulai12</Company>
+    <FileDescription>CENTRUM — Windows window management</FileDescription>
+    <Company>JULAI LABS</Company>
+    <Authors>JULAI LABS</Authors>
+    <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
+    <Description>CENTRUM is a Windows productivity application by JULAI LABS.</Description>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">local</BuildNumber>
+    <BuildCommit Condition="'$(BuildCommit)' == ''">working-tree</BuildCommit>
+    <InformationalVersion>$(Version)+build.$(BuildNumber).sha.$(BuildCommit)</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Centrum.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
@@ -25,6 +33,12 @@
   <ItemGroup>
     <Compile Remove="ModService/**/*.cs" />
     <Compile Remove="ModAgent/**/*.cs" />
+    <Compile Remove="ModContracts/**/*.cs" />
+    <Compile Remove="ModContracts.Tests/**/*.cs" />
+    <Compile Remove="ModToolRunner.Tests/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="ModContracts\Centrum.ModContracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
@@ -39,5 +53,24 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+  </ItemGroup>
+
+  <!-- Les composants Mods doivent être embarqués dans le package applicatif aux chemins attendus par l'installateur et le launcher. -->
+  <Target Name="PublishModsComponents" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <PropertyGroup>
+      <ModsServicePublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Service'))\</ModsServicePublishDir>
+      <ModsAgentPublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Agent'))\</ModsAgentPublishDir>
+    </PropertyGroup>
+    <Exec
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -p:Version=$(Version) -p:BuildNumber=$(BuildNumber) -p:BuildCommit=$(BuildCommit) -o &quot;$(ModsServicePublishDir)&quot;" />
+    <Exec
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -p:Version=$(Version) -p:BuildNumber=$(BuildNumber) -p:BuildCommit=$(BuildCommit) -o &quot;$(ModsAgentPublishDir)&quot;" />
+  </Target>
+  <!-- Le catalogue JSON accompagne le package publié. -->
+  <ItemGroup>
+    <None Update="Mods\Catalog\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
   </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 
 namespace Centrum.Mods;
 
@@ -18,28 +19,35 @@ public static class ModServiceInstaller
             return new(false, "Service : exécutable absent du package. Réinstalle une version contenant CENTRUM Mods.");
 
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
-        string escapedSource = sourceDirectory.Replace("'", "''");
-        string escapedSc = sc.Replace("'", "''");
+        string encodedSource = Convert.ToBase64String(Encoding.UTF8.GetBytes(sourceDirectory));
+        string encodedSc = Convert.ToBase64String(Encoding.UTF8.GetBytes(sc));
         string installLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "ModService-install.log");
-        string escapedLogPath = installLogPath.Replace("'", "''");
+        string encodedLogPath = Convert.ToBase64String(Encoding.UTF8.GetBytes(installLogPath));
+        string serviceLogDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "Mods");
+        string encodedServiceLogDirectory = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceLogDirectory));
         string serviceName = ModServiceProtocol.ServiceName;
 
         string script = $$"""
 $ErrorActionPreference = 'Stop'
-$logPath = '{{escapedLogPath}}'
+$logPath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedLogPath}}'))
 $logDirectory = Split-Path -Parent $logPath
+$serviceLogDirectory = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedServiceLogDirectory}}'))
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+New-Item -ItemType Directory -Path $serviceLogDirectory -Force | Out-Null
+$logAclOutput = @(& icacls.exe $serviceLogDirectory /grant '*S-1-5-19:(OI)(CI)M' /T /C 2>&1)
+$logAclExitCode = $LASTEXITCODE
+if ($logAclExitCode -ne 0) { throw "ACL du journal du service impossible (code $logAclExitCode) : $($logAclOutput -join ' | ')" }
 function Write-InstallLog([string]$Message) {
     Add-Content -LiteralPath $logPath -Value ("{0:o} {1}" -f (Get-Date), $Message) -Encoding UTF8
 }
 $stage = 'Initialize'
 Write-InstallLog 'BEGIN service installation transaction'
-$source = '{{escapedSource}}'
+$source = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSource}}'))
 $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
 $markerToken = '{{ServiceOwnerToken}}'
 $serviceName = '{{serviceName}}'
-$sc = '{{escapedSc}}'
+$sc = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))
 $parent = Split-Path -Parent $destination
 $transactionId = [Guid]::NewGuid().ToString('N')
 $staging = Join-Path $parent ('.Service.staging-' + $transactionId)
@@ -291,17 +299,19 @@ catch {
 
         try
         {
-            string escapedSc = sc.Replace("'", "''");
-            string escapedServiceDirectory = serviceDirectory.Replace("'", "''");
-            string expectedBinary = Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName).Replace("'", "''");
-            string expectedAgent = Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName).Replace("'", "''");
+            string encodedSc = Convert.ToBase64String(Encoding.UTF8.GetBytes(sc));
+            string encodedServiceDirectory = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceDirectory));
+            string expectedBinary = Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName);
+            string expectedAgent = Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName);
+            string encodedExpectedBinary = Convert.ToBase64String(Encoding.UTF8.GetBytes(expectedBinary));
+            string encodedExpectedAgent = Convert.ToBase64String(Encoding.UTF8.GetBytes(expectedAgent));
             string serviceName = ModServiceProtocol.ServiceName;
 
             string script = $$"""
 $ErrorActionPreference = 'Stop'
-$destination = '{{escapedServiceDirectory}}'
-$expectedBinary = [IO.Path]::GetFullPath('{{expectedBinary}}')
-$expectedAgent = [IO.Path]::GetFullPath('{{expectedAgent}}')
+$destination = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedServiceDirectory}}'))
+$expectedBinary = [IO.Path]::GetFullPath([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedExpectedBinary}}')))
+$expectedAgent = [IO.Path]::GetFullPath([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedExpectedAgent}}')))
 $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
 $marker = Join-Path $destination '.centrum-owner'
 $markerValid = (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq '{{ServiceOwnerToken}}')
@@ -327,7 +337,7 @@ Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutabl
 
 if ($service) {
     if ($service.State -ne 'Stopped') {
-        & '{{escapedSc}}' stop '{{serviceName}}'
+        & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))) stop '{{serviceName}}'
         if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
         $stopped = $false
         for ($i = 0; $i -lt 32; $i++) {
@@ -338,7 +348,7 @@ if ($service) {
         if (-not $stopped) { exit 53 }
     }
 
-    & '{{escapedSc}}' delete '{{serviceName}}'
+    & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))) delete '{{serviceName}}'
     if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1072) { exit $LASTEXITCODE }
     $deleted = $false
     for ($i = 0; $i -lt 24; $i++) {

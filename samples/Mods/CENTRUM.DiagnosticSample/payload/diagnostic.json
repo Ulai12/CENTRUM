@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "type": "show_message",
+      "title": "CENTRUM · Diagnostic Sample",
+      "message": "Le moteur Tool déclaratif fonctionne. Le package a été installé, son manifeste revalidé et son point d’entrée contrôlé par SHA-256. Aucun script ni binaire tiers n’a été lancé."
+    }
+  ]
+}

@@ -2,7 +2,7 @@ name: Build validation
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'FRONTEND-iA' ]
   pull_request:
     branches: [ main ]
 
@@ -11,16 +11,47 @@ jobs:
     name: Build WinUI 3 (x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: actions/setup-dotnet@v6
+      - name: Installer Rust stable
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+
+      - name: Vérifier la cohérence des versions
+        shell: pwsh
+        run: ./scripts/Test-VersionMetadata.ps1
+
+      - name: Tester le mapping des versions de release
+        shell: pwsh
+        run: ./scripts/Test-ReleaseVersionMapping.ps1
+
+      - name: Tester le cœur Rust Mods
+        shell: pwsh
+        run: cargo test --manifest-path native/Centrum.ModCore/Cargo.toml
+
+      - name: Compiler le cœur Rust Mods
+        shell: pwsh
+        run: cargo build --release --manifest-path native/Centrum.ModCore/Cargo.toml
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: 11.0.x
 
       - name: Compiler et publier pour validation
         shell: pwsh
         run: |
-          dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
+          $buildNumber = "$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
+          dotnet publish Centrum.csproj -c Release -p:Platform=x64 -p:BuildNumber=$buildNumber -p:BuildCommit=$env:GITHUB_SHA -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
+
+      - name: Intégrer la bibliothèque Rust au package de validation
+        shell: pwsh
+        run: |
+          $native = New-Item -ItemType Directory -Force -Path 'artifacts/publish/native'
+          $library = 'target/release/centrum_mod_core.dll'
+          if (-not (Test-Path $library -PathType Leaf)) {
+            throw "Bibliothèque Rust CENTRUM ModCore absente : $library"
+          }
+          Copy-Item -LiteralPath $library -Destination (Join-Path $native.FullName 'centrum_mod_core.dll') -Force
+          Write-Host "CENTRUM ModCore Rust intégré au package de validation."
 
       - name: Compiler le service Mods
         shell: pwsh
@@ -29,6 +60,18 @@ jobs:
       - name: Compiler l’agent de session Mods
         shell: pwsh
         run: dotnet publish ModAgent/Centrum.ModAgent.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/mod-agent
+
+      - name: Tester les contrats IPC Mods
+        shell: pwsh
+        run: dotnet run --project ModContracts.Tests/Centrum.ModContracts.Tests.csproj -c Release
+
+      - name: Tester le runner Tool déclaratif
+        shell: pwsh
+        run: dotnet run --project ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj -c Release
+
+      - name: Vérifier les invariants d’architecture Mods
+        shell: pwsh
+        run: ./scripts/Test-ModsArchitecture.ps1
 
       - name: Vérifier la syntaxe des scripts PowerShell du service
         shell: pwsh
@@ -56,6 +99,20 @@ jobs:
             throw 'Le script de récupération MSI contient une erreur de syntaxe.'
           }
           Write-Host "Scripts PowerShell d'installation, de desinstallation et de recuperation : syntaxe valide."
+      - name: Vérifier l’intégration des composants Mods dans le package
+        shell: pwsh
+        run: |
+          $publish = Resolve-Path 'artifacts/publish'
+          $service = Join-Path $publish 'Mods/Service/CENTRUM.ModService.exe'
+          $agent = Join-Path $publish 'Mods/Agent/CENTRUM.ModAgent.exe'
+          if (-not (Test-Path $service -PathType Leaf)) {
+            throw "Service Mods absent du package applicatif : $service"
+          }
+          if (-not (Test-Path $agent -PathType Leaf)) {
+            throw "Agent Mods absent du package applicatif : $agent"
+          }
+          Write-Host "Service et agent Mods présents dans le package applicatif."
+
       - name: Vérifier la ressource PRI de CENTRUM
         shell: pwsh
         run: |
@@ -70,8 +127,12 @@ jobs:
           }
           Write-Host "PRI présent : $pri"
 
+      - name: Générer le package du mod de diagnostic
+        shell: pwsh
+        run: ./scripts/New-SampleModPackage.ps1
+
       - name: Conserver le build de validation
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Centrum-validation-win-x64
           path: artifacts/

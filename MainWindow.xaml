@@ -19,7 +19,7 @@
         </Border>
         <TextBlock Text="CENTRUM" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" VerticalAlignment="Center" />
         <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
-          <TextBlock x:Name="AppVersionBadge" Text="0.016" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+          <TextBlock x:Name="AppVersionBadge" Text="0.017" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
         </Border>
       </StackPanel>
     </Grid>
@@ -795,9 +795,9 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
                       <TextBlock Text="Délai du centrage automatique" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
-                      <TextBlock x:Name="AutoDelayDescription" Text="220 ms · Laisse aux nouvelles fenêtres le temps de se stabiliser." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      <TextBlock x:Name="AutoDelayDescription" Text="0 ms · Centrage immédiat, sans animation." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Slider x:Name="AutoDelaySlider" Grid.Column="1" Minimum="50" Maximum="1000" StepFrequency="10" SnapsTo="StepValues" VerticalAlignment="Center" ValueChanged="AutoDelaySlider_ValueChanged" />
+                    <Slider x:Name="AutoDelaySlider" Grid.Column="1" Minimum="0" Maximum="1000" StepFrequency="10" SnapsTo="StepValues" VerticalAlignment="Center" ValueChanged="AutoDelaySlider_ValueChanged" />
                   </Grid>
                 </StackPanel>
               </Border>
@@ -932,6 +932,7 @@
                     <TextBlock Text="Le service Windows supervisera les modules en arrière-plan. Un agent dédié restera dans votre session pour les fenêtres, les interactions et les extensions de bureau." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     <StackPanel Spacing="5">
                       <TextBlock x:Name="ModServiceStatusText" Text="Service : fondation en préparation" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock x:Name="ModCoreStatusText" Text="Moteur Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Agent utilisateur : architecture séparée" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                       <TextBlock Text="Isolation : un processus distinct selon le type de mod" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                     </StackPanel>
@@ -955,52 +956,24 @@
                 <StackPanel Spacing="3">
                   <TextBlock Text="CATALOGUE" Style="{StaticResource SectionLabelStyle}" />
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                  <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Attention : SHA-256 vérifie l’intégrité des fichiers, pas l’identité de l’éditeur. Seuls les mods Tool déclaratifs limités peuvent être interprétés ; les autres modèles ne sont pas exécutés." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Les mods Tool sont interprétés par un moteur déclaratif limité à l’affichage de messages. Aucun script, binaire ou module natif tiers n’est chargé. Les autres modèles ne sont pas encore exécutables. Retirer déplace le package dans .removed sans le supprimer définitivement." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Border Grid.Column="1" Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" VerticalAlignment="Center">
-                  <TextBlock Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
-                </Border>
+                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                  <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" HorizontalAlignment="Right">
+                    <TextBlock x:Name="ModsCatalogCountText" Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  </Border>
+                  <Button x:Name="ModPackageInstallButton" Content="Importer un package ZIP" Click="InstallModPackage_Click" />
+                </StackPanel>
               </Grid>
 
-              <Border Style="{StaticResource CentrumCardStyle}">
-                <Grid ColumnSpacing="16" RowSpacing="12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <Border Width="52" Height="52" CornerRadius="12" Background="{ThemeResource BrandSoftBrush}" VerticalAlignment="Top">
-                    <FontIcon Glyph="&#xE8A7;" FontSize="24" Foreground="{ThemeResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                  <StackPanel Grid.Column="1" Spacing="7">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="DragDropNormalizer" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="5" Padding="6,2">
-                        <TextBlock Text="Startup task" FontSize="10" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      </Border>
-                    </StackPanel>
-                    <TextBlock Text="Ajuste l’apparence de l’overlay de glisser-déposer de Windows 11 en modifiant une ressource graphique du thème en mémoire." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                    <Grid ColumnSpacing="14" RowSpacing="5">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock Text="Version" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock Grid.Column="1" Text="1.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <TextBlock Grid.Column="2" Text="Licence" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock Grid.Column="3" Text="GPL-3.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                    </Grid>
-                    <TextBlock Text="Source : krlvm · Dernière release upstream connue : 08/06/2022 · Binaire non fourni par CENTRUM" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
-                    <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="8,5">
-                      <TextBlock Text="Non installé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
-                    </Border>
-                    <Button Content="Détails du mod" Click="OpenDragDropNormalizerDetails_Click" />
-                  </StackPanel>
-                </Grid>
-              </Border>
+              <StackPanel x:Name="ModsCatalogList" Spacing="12" />
+
+              <StackPanel Spacing="8">
+                <TextBlock Text="PACKAGES INSTALLÉS" Style="{StaticResource SectionLabelStyle}" />
+                <StackPanel x:Name="InstalledModsList" Spacing="10" />
+              </StackPanel>
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="8">

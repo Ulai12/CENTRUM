@@ -1,6 +1,7 @@
 using Centrum.Mods;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Text.Json;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
@@ -25,7 +26,9 @@ namespace Centrum;
 public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunRegistryValueName = "Centrum";
+    private const string RunRegistryValueName = "CENTRUM";
+    private const string LegacyRunRegistryValueName = "Centrum";
+    private const string StartupApprovedRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
@@ -47,6 +50,7 @@ public sealed partial class MainWindow : Window
     private EventWaitHandle? _activateEvent;
     private RegisteredWaitHandle? _activateWaitHandle;
     private nint _trayIcon;
+    private bool _trayIconAdded;
     private bool _auto;
     private bool _allowExit;
     private bool _hasHandledLaunch;
@@ -70,6 +74,10 @@ public sealed partial class MainWindow : Window
         _themeSettings = ThemeSettings.CreateForWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
         _themeSettings.Changed += ThemeSettings_Changed;
         _engine = new WindowEngine(_hwnd, SetStatus);
+        BuildModsCatalog();
+        ModPackageInstallButton.IsEnabled = ModCoreBridge.IsAvailable;
+        if (!ModCoreBridge.IsAvailable)
+            ModPackageStatusText.Text = $"Import indisponible : {ModCoreBridge.UnavailableReason}";
 
         InitializeWindowSize();
         // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
@@ -726,9 +734,444 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OpenDragDropNormalizerDetails_Click(object sender, RoutedEventArgs e)
+    private void BuildModsCatalog()
     {
-        OpenModDetails(ModCatalog.DragDropNormalizer);
+        ModsCatalogList.Children.Clear();
+        ModCoreStatusText.Text = ModCoreBridge.IsAvailable
+            ? "Moteur Rust : bibliothèque chargée · ABI compatible"
+            : "Moteur Rust : bibliothèque native absente ou incompatible";
+        IReadOnlyList<ModManifest> manifests = ModCatalog.All;
+        if (ModCatalog.LoadErrors.Count > 0)
+            ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) de catalogue ignorée(s)";
+        ModsCatalogCountText.Text = manifests.Count == 1
+            ? "1 mod référencé"
+            : $"{manifests.Count} mods référencés";
+
+        foreach (ModManifest manifest in manifests)
+        {
+            var grid = new Grid { ColumnSpacing = 16, RowSpacing = 12 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var icon = new Border
+            {
+                Width = 52,
+                Height = 52,
+                CornerRadius = new CornerRadius(12),
+                Background = ResolveThemeBrush("BrandSoftBrush"),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = new FontIcon
+                {
+                    Glyph = "\uE8A7",
+                    FontSize = 24,
+                    Foreground = ResolveThemeBrush("AccentTextBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            grid.Children.Add(icon);
+
+            var details = new StackPanel { Spacing = 7 };
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            titleRow.Children.Add(new TextBlock
+            {
+                Text = manifest.Name,
+                FontSize = 17,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ResolveThemeBrush("PageTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+            titleRow.Children.Add(new Border
+            {
+                Background = ResolveThemeBrush("StatusSurfaceBrush"),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = manifest.ExecutionModel.ToDisplayText(),
+                    FontSize = 10,
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
+                }
+            });
+            details.Children.Add(titleRow);
+            details.Children.Add(new TextBlock
+            {
+                Text = manifest.Summary,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            var metadata = new Grid { ColumnSpacing = 14, RowSpacing = 4 };
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.Children.Add(new TextBlock
+            {
+                Text = "Version",
+                FontSize = 11,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
+            });
+            var version = new TextBlock
+            {
+                Text = manifest.Version,
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ResolveThemeBrush("PageTextBrush")
+            };
+            Grid.SetColumn(version, 1);
+            metadata.Children.Add(version);
+            var licenseLabel = new TextBlock
+            {
+                Text = "Licence",
+                FontSize = 11,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
+            };
+            Grid.SetColumn(licenseLabel, 2);
+            metadata.Children.Add(licenseLabel);
+            var license = new TextBlock
+            {
+                Text = manifest.License,
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ResolveThemeBrush("PageTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetColumn(license, 3);
+            metadata.Children.Add(license);
+            details.Children.Add(metadata);
+            details.Children.Add(new TextBlock
+            {
+                Text = $"Source : {manifest.Publisher} · {manifest.DistributionSummary}",
+                FontSize = 11,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+            Grid.SetColumn(details, 1);
+            grid.Children.Add(details);
+
+            var actions = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            actions.Children.Add(new Border
+            {
+                Background = ResolveThemeBrush("StatusSurfaceBrush"),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(8, 5, 8, 5),
+                Child = new TextBlock
+                {
+                    Text = "Catalogue",
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
+                }
+            });
+            var detailsButton = new Button { Content = "Détails du mod" };
+            detailsButton.Click += (_, _) => OpenModDetails(manifest);
+            actions.Children.Add(detailsButton);
+            Grid.SetColumn(actions, 2);
+            grid.Children.Add(actions);
+
+            ModsCatalogList.Children.Add(new Border
+            {
+                Style = Application.Current.Resources["CentrumCardStyle"] as Style,
+                Child = grid
+            });
+        }
+
+        RefreshInstalledMods();
+    }
+
+
+    private void RefreshInstalledMods()
+    {
+        InstalledModsList.Children.Clear();
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        if (!Directory.Exists(installRoot))
+        {
+            InstalledModsList.Children.Add(new TextBlock
+            {
+                Text = "Aucun package installé.",
+                FontSize = 12,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
+            });
+            return;
+        }
+
+        int displayed = 0;
+        foreach (string directory in Directory.EnumerateDirectories(installRoot))
+        {
+            try
+            {
+                FileAttributes attributes = File.GetAttributes(directory);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    continue;
+
+                string manifestPath = Path.Combine(directory, "manifest.json");
+                var manifestInfo = new FileInfo(manifestPath);
+                if (!manifestInfo.Exists || manifestInfo.Length is <= 0 or > 1_048_576)
+                    continue;
+
+                string json = File.ReadAllText(manifestPath);
+                ModCoreValidationResult validation = ModCoreBridge.ValidateManifestJson(json);
+                if (!validation.IsAvailable || !validation.IsValid)
+                    continue;
+
+                using JsonDocument document = JsonDocument.Parse(json);
+                JsonElement root = document.RootElement;
+                string id = root.GetProperty("id").GetString() ?? string.Empty;
+                string name = root.GetProperty("name").GetString() ?? id;
+                string version = root.GetProperty("version").GetString() ?? "Version inconnue";
+                string executionModel = root.GetProperty("executionModel").GetString() ?? string.Empty;
+                bool isTool = string.Equals(executionModel, "tool", StringComparison.Ordinal);
+
+                if (!string.Equals(id, Path.GetFileName(directory), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                bool isEnabled = false;
+                try
+                {
+                    isEnabled = ModLifecycleStore.IsEnabled(id);
+                }
+                catch (InvalidDataException exception)
+                {
+                    ModPackageStatusText.Text = $"État local des mods illisible : {exception.Message}";
+                }
+
+                var packageContent = new StackPanel { Spacing = 10 };
+                packageContent.Children.Add(new StackPanel
+                {
+                    Spacing = 3,
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = name,
+                            FontSize = 15,
+                            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                            Foreground = ResolveThemeBrush("PageTextBrush")
+                        },
+                        new TextBlock
+                        {
+                            Text = $"{id} · {version}",
+                            FontSize = 11,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                            TextWrapping = TextWrapping.Wrap
+                        },
+                        new TextBlock
+                        {
+                            Text = isEnabled ? "Autorisé" : "En pause",
+                            FontSize = 11,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush")
+                        },
+                        new TextBlock
+                        {
+                            Text = isTool
+                                ? "Tool déclaratif : seules les actions show_message validées par CENTRUM sont interprétées."
+                                : $"Modèle {executionModel} : exécution non prise en charge dans cette version.",
+                            FontSize = 10,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                            TextWrapping = TextWrapping.Wrap
+                        }
+                    }
+                });
+
+                var actions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8
+                };
+
+                if (isTool)
+                {
+                    var toggleButton = new Button
+                    {
+                        Content = isEnabled ? "Mettre en pause" : "Autoriser"
+                    };
+                    toggleButton.Click += (_, _) =>
+                    {
+                        try
+                        {
+                            ModLifecycleStore.SetEnabled(id, !isEnabled);
+                            ModPackageStatusText.Text = !isEnabled
+                                ? $"Autorisation enregistrée pour {name}."
+                                : $"Tool mis en pause : {name}.";
+                            RefreshInstalledMods();
+                        }
+                        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                            or InvalidDataException or ArgumentException)
+                        {
+                            ModPackageStatusText.Text = $"Impossible d’enregistrer l’état de {name} : {exception.Message}";
+                        }
+                    };
+                    actions.Children.Add(toggleButton);
+
+                    var runButton = new Button
+                    {
+                        Content = "Exécuter",
+                        IsEnabled = isEnabled
+                    };
+                    runButton.Click += async (_, _) => await RunInstalledToolAsync(id, name);
+                    actions.Children.Add(runButton);
+                }
+                else
+                {
+                    actions.Children.Add(new TextBlock
+                    {
+                        Text = "Commandes indisponibles pour ce modèle.",
+                        FontSize = 11,
+                        Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                }
+
+                var removeButton = new Button { Content = "Retirer" };
+                removeButton.Click += async (_, _) => await RemoveInstalledModAsync(id, name);
+
+                actions.Children.Add(removeButton);
+                packageContent.Children.Add(actions);
+
+                var card = new Border
+                {
+                    Style = Application.Current.Resources["CentrumCardStyle"] as Style,
+                    Padding = new Thickness(14),
+                    Child = packageContent
+                };
+                InstalledModsList.Children.Add(card);
+                displayed++;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException)
+            {
+                // Un dossier incomplet ou un manifeste illisible ne doit pas bloquer les autres packages.
+            }
+        }
+
+        if (displayed == 0)
+        {
+            InstalledModsList.Children.Add(new TextBlock
+            {
+                Text = "Aucun package valide détecté. Les dossiers incomplets ou manifestes invalides sont ignorés.",
+                FontSize = 12,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+    }
+
+    private async Task RunInstalledToolAsync(string id, string name)
+    {
+        try
+        {
+            if (!ModLifecycleStore.IsEnabled(id))
+            {
+                ModPackageStatusText.Text = $"Le package {name} est en pause. Autorise-le avant de l’exécuter.";
+                return;
+            }
+
+            string installRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CENTRUM",
+                "Mods");
+
+            ModPackageStatusText.Text = $"Vérification et préparation du Tool {name}…";
+            IReadOnlyList<ModToolRunner.ModToolAction> actions = await Task.Run(
+                () => ModToolRunner.LoadActions(installRoot, id));
+
+            foreach (ModToolRunner.ModToolAction action in actions)
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = action.Title,
+                    Content = action.Message,
+                    CloseButtonText = "Fermer",
+                    XamlRoot = Root.XamlRoot
+                };
+                await dialog.ShowAsync();
+            }
+
+            ModPackageStatusText.Text = $"Tool exécuté par le moteur déclaratif CENTRUM : {name}.";
+        }
+        catch (Exception exception)
+        {
+            ModPackageStatusText.Text = $"Exécution Tool refusée ou interrompue : {exception.Message}";
+        }
+    }
+
+    private async Task RemoveInstalledModAsync(string id, string name)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Retirer ce package ?",
+            Content = $"« {name} » sera déplacé hors du dossier actif vers le dossier .removed. Les fichiers ne seront pas supprimés définitivement et aucun code ne sera exécuté.",
+            PrimaryButtonText = "Retirer",
+            CloseButtonText = "Annuler",
+            XamlRoot = Root.XamlRoot
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            return;
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        try
+        {
+            ModPackageInstallButton.IsEnabled = false;
+            ModPackageStatusText.Text = $"Retrait sécurisé de {name}…";
+            string archivePath = await Task.Run(() => ModLifecycleStore.RemovePackage(installRoot, id));
+            ModPackageStatusText.Text = $"Package retiré du dossier actif. Copie conservée dans : {archivePath}";
+            RefreshInstalledMods();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or InvalidDataException or ArgumentException or InvalidOperationException)
+        {
+            ModPackageStatusText.Text = $"Retrait refusé ou interrompu : {exception.Message}";
+        }
+        finally
+        {
+            ModPackageInstallButton.IsEnabled = ModCoreBridge.IsAvailable;
+        }
+    }
+
+    private async void InstallModPackage_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Downloads,
+            ViewMode = Windows.Storage.Pickers.PickerViewMode.List
+        };
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, _hwnd);
+
+        var file = await picker.PickSingleFileAsync();
+        if (file is null)
+            return;
+
+        ModPackageInstallButton.IsEnabled = false;
+        ModPackageStatusText.Text = "Vérification du manifeste, des chemins et des empreintes SHA-256…";
+
+        try
+        {
+            ModCoreInstallResult result = await Task.Run(() => ModCoreBridge.InstallPackage(file.Path));
+            ModPackageStatusText.Text = result.Message;
+            if (result.Succeeded)
+                RefreshInstalledMods();
+        }
+        catch (Exception exception)
+        {
+            ModPackageStatusText.Text = $"Installation interrompue : {exception.Message}";
+        }
+        finally
+        {
+            ModPackageInstallButton.IsEnabled = true;
+        }
     }
 
     private void OpenModDetails(ModManifest manifest)
@@ -1360,7 +1803,9 @@ public sealed partial class MainWindow : Window
 
     private void UpdateAutoDelayText(int ms)
     {
-        AutoDelayDescription.Text = $"{ms} ms · Laisse aux nouvelles fenêtres le temps de se stabiliser.";
+        AutoDelayDescription.Text = ms == 0
+            ? "0 ms · Centrage immédiat, sans animation."
+            : $"{ms} ms · Attend la stabilisation de la nouvelle fenêtre.";
     }
 
     private void StartWithWindowsToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1406,12 +1851,39 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: false);
-            return key?.GetValue(RunRegistryValueName) is string value && !string.IsNullOrWhiteSpace(value);
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: true);
+            if (key is null) return false;
+            NormalizeStartupRegistrationName(key);
+            return key.GetValue(RunRegistryValueName) is string value && !string.IsNullOrWhiteSpace(value);
         }
         catch
         {
             return false;
+        }
+    }
+
+    private static void NormalizeStartupRegistrationName(RegistryKey runKey)
+    {
+        // Recréer la valeur force Windows à conserver la casse canonique dans le Gestionnaire des tâches.
+        string? storedName = runKey.GetValueNames().FirstOrDefault(name =>
+            string.Equals(name, LegacyRunRegistryValueName, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(name, RunRegistryValueName, StringComparison.Ordinal));
+        if (storedName is null) return;
+
+        object? command = runKey.GetValue(storedName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        byte[]? approvalState = null;
+        using (var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedRegistryPath, writable: true))
+            approvalState = approved?.GetValue(storedName) as byte[];
+
+        runKey.DeleteValue(storedName, throwOnMissingValue: false);
+        if (command is string commandLine && !string.IsNullOrWhiteSpace(commandLine))
+            runKey.SetValue(RunRegistryValueName, commandLine, RegistryValueKind.String);
+
+        if (approvalState is not null)
+        {
+            using var approved = Registry.CurrentUser.CreateSubKey(StartupApprovedRegistryPath, writable: true);
+            approved?.DeleteValue(storedName, throwOnMissingValue: false);
+            approved?.SetValue(RunRegistryValueName, approvalState, RegistryValueKind.Binary);
         }
     }
 
@@ -1423,11 +1895,13 @@ public sealed partial class MainWindow : Window
                 ?? Registry.CurrentUser.CreateSubKey(RunRegistryPath, writable: true);
             if (key is null) return false;
 
+            NormalizeStartupRegistrationName(key);
             if (enabled)
             {
                 string? exePath = Environment.ProcessPath;
                 if (string.IsNullOrWhiteSpace(exePath)) return false;
-                key.SetValue(RunRegistryValueName, $"\"{exePath}\"");
+                key.DeleteValue(RunRegistryValueName, throwOnMissingValue: false);
+                key.SetValue(RunRegistryValueName, $"\"{exePath}\"", RegistryValueKind.String);
             }
             else
             {
@@ -1511,6 +1985,14 @@ public sealed partial class MainWindow : Window
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
         await CheckForUpdatesAsync(manual: true);
 
+    internal async Task CheckForUpdatesAfterStartupAsync()
+    {
+        // Éviter le réseau pendant la fenêtre de mesure du démarrage Windows.
+        await Task.Delay(TimeSpan.FromSeconds(45));
+        if (!_isClosing)
+            await CheckForUpdatesAsync();
+    }
+
     internal async Task CheckForUpdatesAsync(bool manual = false)
     {
         if (_updateInProgress) return;
@@ -1581,8 +2063,17 @@ public sealed partial class MainWindow : Window
 
     private static string FormatDisplayVersion(string packageVersion)
     {
-        if (Version.TryParse(packageVersion, out var version) && version.Major == 1 && version.Minor == 0 && version.Build > 0)
-            return $"0.{version.Build:000}";
+        if (!Version.TryParse(packageVersion, out var version))
+            return packageVersion;
+
+        // Compatibilité avec l'ancien mapping public 0.NNN -> package 1.0.NNN.
+        if (version.Major == 1 && version.Minor == 0 && version.Build > 0)
+            return $"0.{version.Build}.0";
+
+        // Mapping général : le major du package est décalé de +1 par rapport au SemVer public.
+        if (version.Major >= 1)
+            return $"{version.Major - 1}.{version.Minor}.{Math.Max(0, version.Build)}";
+
         return packageVersion;
     }
 
@@ -1674,6 +2165,8 @@ public sealed partial class MainWindow : Window
 
     private void AddTrayIcon()
     {
+        if (_trayIconAdded) return;
+
         if (_trayIcon == 0 && !string.IsNullOrWhiteSpace(Environment.ProcessPath))
             _trayIcon = Native.ExtractIcon(0, Environment.ProcessPath, 0);
 
@@ -1687,11 +2180,18 @@ public sealed partial class MainWindow : Window
             Icon = _trayIcon,
             Tip = GetTrayTooltip(_auto)
         };
-        Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+
+        // Nettoyer uniquement l'identité HWND/ID de cette instance avant son inscription.
+        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+        _trayIconAdded = Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+        if (!_trayIconAdded)
+            _trayIconAdded = Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref data);
     }
 
     private void UpdateTrayTooltip()
     {
+        if (!_trayIconAdded) return;
+
         var data = new Native.NOTIFYICONDATA
         {
             Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(),
@@ -1703,13 +2203,18 @@ public sealed partial class MainWindow : Window
         Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref data);
     }
 
-    private static string GetTrayTooltip(bool autoEnabled) =>
-        autoEnabled ? "CENTRUM — Centrage automatique actif" : "CENTRUM — En pause";
+    // Un libellé invariant évite de faire varier l'identité historique de l'icône.
+    private static string GetTrayTooltip(bool autoEnabled) => "CENTRUM";
 
     private void RemoveTrayIcon()
     {
-        var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
-        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+        if (_trayIconAdded)
+        {
+            var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
+            Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+            _trayIconAdded = false;
+        }
+
         if (_trayIcon != 0)
         {
             Native.DestroyIcon(_trayIcon);

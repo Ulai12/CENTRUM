@@ -31,7 +31,7 @@ public partial class App : Application
         _window = new MainWindow();
         _window.Activate();
         Log("Main window activated.");
-        _ = ((MainWindow)_window).CheckForUpdatesAsync();
+        _ = ((MainWindow)_window).CheckForUpdatesAfterStartupAsync();
     }
 
     private static void LogException(string source, Exception? exception)

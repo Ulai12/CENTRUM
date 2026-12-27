@@ -1,7 +1,7 @@
 # CENTRUM — Mémoire du projet
 
 > Document de continuité destiné aux futures sessions de développement, corrections, améliorations et implémentations.
-> Dernière mise à jour : 25 décembre 2026.
+> Dernière mise à jour : 27 décembre 2026.
 > Dépôt de référence : https://github.com/Ulai12/CENTRUM
 
 ## 1. Identité et objectif
@@ -10,8 +10,8 @@ CENTRUM est une application Windows native qui centre, redimensionne et position
 
 - Nom officiel : **CENTRUM**.
 - Dépôt public : `Ulai12/CENTRUM`.
-- Branche de référence actuelle : `main`.
-- Branche de travail complémentaire existante : `feature/motion-system-foundation`. Ne pas supposer qu'elle est la branche active sans vérifier.
+- Branche de travail obligatoire pour les modifications de code : `FRONTEND-iA` (vérifier la branche avant toute modification et avant chaque push).
+- Ne pas modifier `main`, `Frontend-IA` ou une autre branche sans demande explicite.
 - Langue de l'interface et des commentaires/documents destinés au projet : français, sauf nécessité technique.
 - Priorités : fiabilité du positionnement, expérience Windows moderne, performances, accessibilité et stabilité des mises à jour.
 
@@ -539,3 +539,369 @@ Fin de la mémoire de référence CENTRUM.
 - Prochaine validation : contrôler la CI sur le HEAD complet de cette branche ; demander ensuite le journal exact d'une tentative qui échoue si le code 90 persiste ; corriger la cause précise identifiée. Tester première installation, mise à jour, service Running/Stopped, refus UAC, échec de démarrage, rollback, désinstallation Velopack et absence de service orphelin.
 - PR de préparation : #12 (brouillon), https://github.com/Ulai12/CENTRUM/pull/12 ; branche `feature/centrum-v016-service-reliability`, base `main`. Aucun merge ni tag n'a été créé.
 - Notes de version préparées dans `docs/releases/0.016.md`. Ne pas annoncer la version comme prête à publier avant CI et tests runtime Windows.
+
+
+## 25. Durcissement P1 Mods — préparation 0.017 — 27/12/2026
+
+- Demande utilisateur : intégrer le plan de l'audit statique Mods et travailler exclusivement sur la branche `FRONTEND-iA` (nom exact confirmé dans GitHub).
+- La branche `FRONTEND-iA` était un ancêtre direct de `main`, avec 135 commits de retard et aucun commit divergent. Elle a été avancée en fast-forward jusqu'au HEAD `3ba7e90c94c98e11b7d333277431d1b8ecb19477` avant les changements. Aucun commit n'a été poussé sur `main`.
+- Version préparée : application, service et agent `1.0.17`, badge `0.017`. .NET 11, WinUI 3 et Windows App SDK 2.7.2 conservés.
+- F2 — chemins PowerShell élevés : les chemins source, journal, dossier de service, exécutable attendu, agent et chemin de `sc.exe` sont désormais encodés en Base64 UTF-8 côté C#, puis décodés dans les scripts. Ils ne sont plus insérés comme littéraux de chaîne PowerShell. Cela neutralise l'interprétation des caractères du chemin par le parseur ; ce n'est ni une signature ni une validation d'intégrité.
+- F5 — identité du serveur IPC : l'application et l'agent obtiennent le PID réel du serveur via `GetNamedPipeServerProcessId`, ouvrent le processus avec `PROCESS_QUERY_LIMITED_INFORMATION`, lisent son chemin avec `QueryFullProcessImageName` et comparent ce chemin au binaire attendu dans ProgramData. Un serveur homonyme depuis un autre chemin est refusé.
+- F6 — DACL du canal : le service utilise désormais `CreateNamedPipe` avec un `SECURITY_ATTRIBUTES` et la DACL dès la création, plus `FILE_FLAG_FIRST_PIPE_INSTANCE` sur la première instance et `PIPE_REJECT_REMOTE_CLIENTS`. La modification tardive de l'ACL via `SetSecurityInfo` a été retirée.
+- F7 — délais IPC : l'application et l'agent bornent à trois secondes l'attente de la réponse du service. L'agent traite l'expiration comme une indisponibilité transitoire et reprend sa boucle.
+- CI : `.github/workflows/build.yml` inclut désormais les pushes sur `FRONTEND-iA` afin que cette branche reçoive son propre contrôle.
+- Documentation : `docs/MODS_ARCHITECTURE.md`, `docs/SERVICE_INSTALLATION_DIAGNOSTICS.md` et `docs/releases/0.017.md` mis à jour.
+- **F1 et F3 non résolus** : aucun binaire n'est signé. Un hash comparant uniquement source et copie n'est pas une racine de confiance si le package utilisateur peut être remplacé. L'élévation PowerShell construite à l'exécution reste présente. Leur résolution exige une chaîne de signature Authenticode vérifiable et un mécanisme privilégié signé à opérations fixes ; aucun certificat de signature n'est actuellement configuré. Ne pas présenter l'audit P1 comme entièrement clos.
+- **Validation non encore attestée** : les modifications doivent passer la CI sur le HEAD final. La création du canal natif, la vérification d'identité du serveur, les scénarios d'installation/rollback et les tests multi-session doivent encore être testés sur Windows réel. Ne pas déclarer la version publiable avant ces contrôles.
+- Règle : rester sur `FRONTEND-iA` pour la suite, ne pas fusionner vers `main`, ne pas créer de tag ou release sans demande explicite.
+
+
+## 26. Remédiation complète de l'audit CENTRUM Mods — 27/12/2026
+
+- Contrainte utilisateur réaffirmée : toutes les modifications futures de CENTRUM doivent être réalisées exclusivement sur `FRONTEND-iA`. Ne pas travailler sur `main` ni créer d'autre branche de travail. La PR #13 peut rester brouillon vers main, sans merge.
+- CI sur le HEAD précédent du chantier : deux jobs WinUI 3 (x64) en cours au dernier contrôle ; les nouveaux commits ont ajouté un test runner IPC et des contrôles statiques, à confirmer sur le HEAD final.
+- Créé le projet `ModContracts` partagé par l'application, le service et l'agent. DTO IPC unifiés, version de protocole centralisée et méthode `SupportsProtocolVersion`.
+- Service : vérification du protocole, du PID/session, contrôle du nom de l'image agent, limitation des heartbeats, quotas de connexions/messages, journal rotatif sous `%ProgramData%\\CENTRUM\\Logs\\Mods`, gestion d'erreurs IPC et attente de disponibilité du canal avant état SCM Running.
+- Installateur : crée `%ProgramData%\\CENTRUM\\Logs\\Mods` et accorde l'écriture au SID LocalService pour le journal du service.
+- Tests ajoutés : `ModContracts.Tests` (sérialisation, versions et limites) ; `scripts/Test-ModsArchitecture.ps1` ajouté à la CI.
+- Documentation : `docs/MODS_AUDIT_REMEDIATION.md` est le suivi central. P1 F1/F3 restent ouverts faute de certificat Authenticode et de helper privilégié signé. F2 est atténué mais le PowerShell dynamique demeure. F5 et l'authentification agent sont partiels sans signature cryptographique. F6/F7 implémentés dans le code, runtime à valider.
+- P3 : contrat partagé/versionné implémenté ; catalogue unique/dynamique et matrice de compatibilité mods restent ouverts.
+- P4 : gestion complète du cycle de vie (installer, mettre à jour, activer, désactiver, désinstaller) reste ouverte ; l'UI actuelle expose un catalogue statique et des commandes service/agent seulement.
+- L'historique accessible ne restitue pas le libellé exact de F4 ni toutes les descriptions détaillées du rapport d'audit. Ne pas inventer ce constat ; demander à l'utilisateur de renvoyer le rapport source pour confirmer que le tracker n'omet aucun critère.
+- .NET 11, WinUI 3, Windows App SDK 2.7.2 et x64 restent inchangés. Pas de release publiée.
+
+- Catalogue Mods : `ModCatalog.All` est désormais la source de vérité des fiches et la page Mods génère ses cartes depuis cette collection ; les métadonnées n'ont plus une copie distincte dans le XAML. Le catalogue reste statique et le registre d'installation/activation n'existe pas encore.
+- Modèle de tests : le workflow exécute `ModContracts.Tests` et `scripts/Test-ModsArchitecture.ps1` ; ces contrôles doivent être confirmés sur le dernier HEAD et ne remplacent pas les tests Windows runtime.
+
+- Packaging : `Centrum.csproj` exécute maintenant le publish du service et de l'agent dans `Mods/Service` et `Mods/Agent` sous le dossier de publication principal. Le workflow vérifie la présence des deux exécutables ; les chemins de publish sont normalisés en chemins absolus.
+- PR #13 mise à jour pour refléter le périmètre P1-P4, les travaux réellement intégrés et les points encore ouverts. Elle reste en brouillon, head `FRONTEND-iA`, base `main`, sans merge.
+- Comparaison au dernier contrôle : `FRONTEND-iA` est 64 commits en avance sur `main`, 0 commit en retard ; aucun changement n'a été envoyé sur `main`.
+
+
+## 27. Réception de l'audit complet F1-F20 — 27/12/2026
+
+- Le rapport source complet a été reçu dans la conversation. Il couvre F1 à F20 et les tests Windows T1 à T10. Toute mention antérieure disant que F4 ou le libellé exact de l'audit étaient inconnus est obsolète.
+- F4 = absence de signature de code pour CENTRUM.exe, le service, l'agent et l'installeur Velopack. F1 = racine de confiance/empreinte de référence du service élevé ; F3 = remplacement de PowerShell élevé par un helper signé à opérations fixes.
+- Le suivi exhaustif est dans docs/MODS_AUDIT_REMEDIATION.md. Les états sont distingués entre implémenté en code, partiel, ouvert, prérequis externe et tests runtime non exécutés.
+- Le CI a révélé sur le HEAD a53dd2b une erreur NETSDK1004 : les projets service/agent lancés par le target de publish imbriqué n'avaient pas encore de project.assets.json. Correction sur FRONTEND-iA : MSBuild lance désormais Restore puis Publish pour chaque composant.
+- Correction supplémentaire : ModContracts.Tests/**/*.cs est exclu de la compilation principale pour éviter d'inclure le Program.cs du test runner dans CENTRUM.
+- Commits de correction : d29481d9a79ff6a99d3f1d6c937f2720711cd5bb et 012ab0ee85cd4a7cba588c0d0398496826d57d15. Le registre complet a été ajouté dans docs/MODS_AUDIT_REMEDIATION.md au commit 959564a321a44a64803dce68fa276a7a73032da2.
+- CI sur le HEAD 959564a321a44a64803dce68fa276a7a73032da2 encore en cours au dernier contrôle ; ne pas annoncer de réussite avant le résultat final.
+- La PR #13 reste brouillon, head FRONTEND-iA, base main, non fusionnée. Aucun tag ni release publiée.
+- F11 (mutex agent), F12 (agent.bye/arrêt propre), F15 (JSON catalogue réellement chargé/validé), F16 (enum ExecutionModel), F18 (checksums et actions épinglées), F19 (licence du dépôt) restent à traiter ou à décider. F20 impose de respecter GPL-3.0 en cas de redistribution.
+- F1/F3/F4 exigent certificat/service de signature fourni par le propriétaire ; ne jamais fabriquer ou commiter des secrets/certificats. F19 nécessite aussi un choix explicite du propriétaire.
+- T1 à T10 nécessitent des validations sur Windows réel ; la CI ne remplace pas les scénarios UAC, SCM, Velopack et multi-session.
+- Règle permanente : travailler exclusivement sur FRONTEND-iA, ne pas modifier main, ne pas créer de branche parallèle, ne pas fusionner ni publier sans demande explicite.
+
+
+## 28. Windows Shell / démarrage — 27/12/2026
+
+- L'utilisateur a rappelé deux problèmes distincts de l'audit Mods : entrées CENTRUM dupliquées dans la personnalisation de la zone de notification, et nom de démarrage affiché avec casse `Centrum` ainsi qu'un impact de démarrage élevé.
+- Récupération de l'échange du 27/12 : les solutions précédemment mentionnées étaient des pistes, pas des modifications attestées. Ne pas déclarer ces problèmes résolus rétroactivement.
+- `MainWindow.xaml.cs` : valeur Run canonique passée à `CENTRUM`. Au lancement, migration de l'ancien nom `Centrum` avec conservation de la ligne de commande et du binaire StartupApproved associé ; aucune autre entrée Run n'est touchée.
+- Zone de notification : tooltip désormais invariant `CENTRUM`, inscription idempotente par instance, suppression de la paire HWND/ID avant ajout, fallback NIM_MODIFY et suppression à la fermeture seulement si l'icône a été inscrite.
+- `Program.cs` définit l'AppUserModelID stable `Ulai12.CENTRUM` pour éviter les identités shell différentes entre versions.
+- `App.xaml.cs` et `MainWindow.xaml.cs` : recherche automatique de mises à jour reportée de 45 secondes pour éviter le travail réseau dans la fenêtre de mesure initiale.
+- Ajout de `docs/WINDOWS_SHELL_STARTUP.md` avec les limites et tests manuels. Les anciennes lignes déjà conservées par le cache de notification Windows ne sont pas effacées automatiquement : ne jamais supprimer globalement IconStreams/PastIconsStream car cela toucherait les autres applications.
+- Le libellé « impact élevé » est une mesure Windows, non pilotable par le code. Une comparaison avant/après sur plusieurs démarrages à froid est nécessaire.
+- CI précédente sur HEAD ef307304 : échec CS5001 pendant le publish imbriqué du service Mods. Le target de packaging a été isolé en commandes `dotnet publish` séparées et ne s'exécute plus qu'après le publish principal. Résultat de validation du nouveau HEAD à surveiller.
+- Le script Test-ModsArchitecture.ps1 vérifie désormais l'AppUserModelID, le nom Run en majuscules, le tooltip constant, l'idempotence de l'icône et le contrôle de mise à jour différé.
+- Toujours travailler exclusivement sur `FRONTEND-iA`. Ne pas modifier `main`, ne pas fusionner ni publier sans instruction explicite.
+
+
+## 29. Correctif du script d'architecture CI — 27/12/2026
+
+- Le run #422 (HEAD `c5da7064`) échouait uniquement à l'étape `Vérifier les invariants d’architecture Mods` : PowerShell signalait une erreur de parsing sur l'appel `Assert-Contains` autour de `IsTrustedServiceServer(pipe)` (ligne 35). Les builds WinUI 3, service, agent et les tests de contrats étaient passés.
+- Deux corrections ponctuelles de guillemets n'ont pas résolu le problème ; la syntaxe restait fragile selon les arguments.
+- Sur `FRONTEND-iA`, toutes les invocations `Assert-Contains` et `Assert-NotContains` ont été normalisées en paramètres nommés `-Path`, `-Text`, `-Description`, avec chaînes PowerShell à apostrophes simples et apostrophes internes doublées.
+- Commit de normalisation : `bd2655f5b8f82f60c6c84117d14233e3c4506ed1`. Le script doit encore être validé par un nouveau run CI ; ne pas annoncer la réussite avant conclusion `success`.
+- Une première tentative intermédiaire `2c85828f7c41f3bd02226f1d2a6a10598e6a5c28` a été immédiatement corrigée par `bd2655f`; ne pas considérer son contenu comme final.
+- Règle inchangée : exclusivement `FRONTEND-iA`, pas de merge, tag ou release sans demande explicite.
+
+
+## 30. Refonte robuste du contrôle PowerShell CI — 27/12/2026
+
+- Contrôle des runs #427 (ID 52090918251) et #428 (ID 52090938358) : les deux échouaient encore à l'étape du script statique, avec ParserError à la ligne 32. Les compilations .NET 11 de l'application, du service et de l'agent ainsi que les tests ModContracts passaient.
+- Cause observée : les appels d'assertion du script restaient fragiles malgré la normalisation des paramètres nommés ; le parseur échouait sur la description de la vérification de journalisation.
+- Correction structurelle poussée sur FRONTEND-iA : remplacement des appels d'assertion dispersés par une collection de contrôles structurés ($checks) puis une boucle unique. Les descriptions ont été simplifiées pour éviter les ambiguïtés de quoting. Les vérifications existantes sont conservées.
+- Commit : 61b764857ddb2463b064e501cebe183359802a1b — fix: replace fragile architecture assertions.
+- Le workflow déclenché par ce commit doit être vérifié ; aucune réussite CI n'est encore attestée à ce stade.
+- Aucun merge, tag ou release effectué. .NET 11 et WinUI 3 restent inchangés.
+
+
+## 31. Centrage automatique immédiat — 27/12/2026
+
+- Sur `FRONTEND-iA`, le délai de centrage automatique accepte désormais `0 ms` (plage 0–1500 ms) et sa valeur par défaut est immédiate. Le curseur de réglage expose explicitement le mode `0 ms · Centrage immédiat, sans animation`.
+- Le chemin de centrage automatique saute l'attente artificielle lorsque le délai vaut zéro et force un déplacement natif en une seule opération, même si Window Motion est activé. Les centrages manuels gardent leur comportement configurable.
+- La fenêtre principale CENTRUM est déjà centrée par `CenterMainWindow()` avant `Activate()` lorsque `CenterMainOnLaunch` est activé ; cela évite de montrer un déplacement initial de CENTRUM elle-même. Le lancement réduit dans la zone de notification reste volontairement distinct.
+- Limite technique : `EVENT_OBJECT_SHOW` est émis au moment où une fenêtre tierce devient visible. Le mode immédiat supprime le délai ajouté par CENTRUM et l'animation de déplacement, mais ne peut garantir l'absence absolue d'une première frame flashée par l'application cible avant le rappel Windows.
+- CI et essais Windows réels à contrôler sur le HEAD final ; ne pas présenter le comportement sans flash comme universellement garanti. Aucun tag ni release publié.
+
+
+## 32. Refonte du moteur Mods inspirée de Windhawk — 27/12/2026
+
+- Diagnostic confirmé sur FRONTEND-iA : `ModCatalog.All` est statique et ne contient qu'une fiche d'exemple ; `ModService` ne fait que la supervision IPC/heartbeats ; `ModAgent` ne télécharge, n'installe ni n'exécute de mod ; `ModDetailsWindow` affiche les métadonnées. Il n'existe pas encore de cycle de vie opérationnel complet.
+- La CI du HEAD initial `fd3ce1323aa15eff2bd6f5ebd508d001045cd92d` a été contrôlée : le run #445 / ID 52094395192 est terminé avec conclusion `success`. Cela valide les étapes CI présentes, pas les scénarios d'exécution de mods sur Windows.
+- L'utilisateur souhaite atteindre un niveau de capacités comparable à Windhawk et intégrer Rust et les langages natifs nécessaires.
+- Architecture cible documentée dans `docs/MODS_ENGINE_ROADMAP.md` : WinUI 3/C# pour l'interface ; .NET 11 pour service et agent ; Rust pour le cœur de gestion (catalogue, validation, installation, versions, rollback, état) ; C++/Clang pour SDK et runtime natif ciblé.
+- Les types de mods sont explicitement distingués : Tool, StartupTask, ResidentProcess, WindowExtension, NativeProcessMod. Le service privilégié ne doit jamais charger les modules natifs tiers.
+- La roadmap prévoit des phases A à E : gestionnaire et contrats ; runtime out-of-process ; SDK C++ ; intégration native ciblée ; distribution et confiance. Les critères d'acceptation incluent install/enable/disable/configure/update/rollback/remove, logs et absence d'orphelins.
+- Aucune implémentation Rust/C++ runtime n'est encore déclarée opérationnelle. Le commit de cette étape ajoute uniquement le document de conception : `7b197a4eca1fc1c1e3c4c89dba7fceaf8e07083c`.
+- Windhawk est GPL-3.0 ; aucune copie de code ne doit être importée avant revue de compatibilité des licences et décision explicite sur la licence de CENTRUM. L'approche par défaut est une implémentation indépendante des concepts.
+- HEAD actuel après ajout du document : `7b197a4eca1fc1c1e3c4c89dba7fceaf8e07083c`. Branche exclusive `FRONTEND-iA`. Ne pas modifier main, ne pas fusionner, taguer ni publier sans instruction.
+- Prochaine étape technique : implémenter le contrat de manifeste et le gestionnaire de cycle de vie réellement relié à la page Mods, puis introduire le crate Rust avec tests et CI. Ne pas commencer par une injection globale ; établir d'abord la chaîne d'installation, d'état, de confiance et de récupération.
+
+
+## 33. Première brique Rust du moteur Mods — 27/12/2026
+
+- L'utilisateur a confirmé de poursuivre la refonte Mods vers un niveau de capacités comparable à Windhawk, en ajoutant Rust et les langages natifs utiles.
+- Création de `native/Centrum.ModCore` (Rust, crate `rlib` + `cdylib`) : parsing JSON strict via serde, schéma versionné, identifiant stable, version SemVer, allowlist d'architectures, permissions déclaratives allowlistées, validation des cibles de processus, chemins relatifs sûrs, détection des doublons et validation de la forme SHA-256.
+- Exposition d'une ABI C `centrum_mod_validate_manifest_json` avec buffer borné, aucune conservation du pointeur, codes d'erreur et protection `catch_unwind`.
+- Tests unitaires Rust ajoutés pour cas valides, schéma inconnu, path traversal, chemins drive/UNC, doublons case-insensitive, hash incorrect, permission inconnue, absence de cibles natives et version invalide.
+- CI Windows modifiée : installation de Rust stable, `cargo test`, `cargo build --release`, puis copie de `centrum_mod_core.dll` vers `artifacts/publish/native` du package de validation.
+- Script `scripts/Test-ModsArchitecture.ps1` enrichi pour vérifier la présence du crate, l'ABI, les contrôles FFI et l'intégration CI.
+- Roadmap mise à jour dans `docs/MODS_ENGINE_ROADMAP.md`, section 10.
+- Limites explicites : le cœur Rust n'est pas encore appelé par l'application C# ; le hash n'est que contrôlé en forme et n'est pas encore recalculé depuis les fichiers ; aucun package n'est encore installé/activé/exécuté ; le runtime C++ n'a pas commencé. Ne pas prétendre que le système Mods est déjà opérationnel.
+- Le conteneur de travail n'a pas Rust/Cargo installé ; la validation de compilation doit donc être confirmée par GitHub Actions. Les workflows déclenchés par ces changements doivent être vérifiés sur leur SHA final avant de déclarer le succès.
+- Pas de version de l'application, tag ou release publié. .NET 11 et WinUI 3 conservés. Branche exclusive `FRONTEND-iA`.
+
+
+## 34. Pont Rust/.NET ModCore — 27/12/2026
+
+- Branche de travail vérifiée avant cette étape : `FRONTEND-iA`. HEAD initial : `84136666055b0d28755e7bd82f072008a6c90e82`.
+- Ajout de `Mods/ModCoreBridge.cs` dans le processus de l'application WinUI. Le chargement est explicite depuis `AppContext.BaseDirectory/native/centrum_mod_core.dll` ; aucun recours à PATH.
+- Le pont contrôle `centrum_mod_core_abi_version` avant d'utiliser `centrum_mod_validate_manifest_json`, convertit le JSON en UTF-8, limite le buffer à 1 Mio et libère la mémoire native dans un bloc `finally`.
+- Si la DLL est absente ou ABI-incompatible, le pont renvoie un état structuré « indisponible » plutôt que de bloquer le lancement de CENTRUM.
+- Le crate Rust expose désormais une version ABI constante et un test unitaire correspondant.
+- Le service Windows privilégié ne charge pas ModCore et n'exécute aucun mod. Le pont ne doit pas être appelé depuis `ModService`.
+- Le script `Test-ModsArchitecture.ps1` vérifie la présence du pont, le chemin explicite, la validation ABI, la libération du buffer et l'absence de référence depuis le service.
+- Limites : aucun installateur ZIP, calcul réel de SHA-256, installation transactionnelle, activation/désactivation, rollback, UI connectée ou runtime C++ n'est encore implémenté. Le pont n'est qu'une liaison de validation.
+
+
+## 35. État ModCore visible dans la page Mods — 27/12/2026
+
+- La page Mods affiche désormais l'état de chargement du validateur Rust et la compatibilité ABI.
+- Le statut est renseigné au moment de la construction du catalogue via `ModCoreBridge.IsAvailable`.
+- L'absence de la DLL en développement reste non bloquante ; l'interface affiche un état indisponible plutôt que de faire échouer le démarrage.
+- Le script d'architecture vérifie la présence du statut XAML et son raccordement au pont Rust.
+- Cette UI ne donne pas encore accès à des opérations d'installation, d'activation ou de suppression : elle expose uniquement l'état du validateur.
+
+
+## 36. Gestionnaire ZIP Rust — 27/12/2026
+
+- Ajout de `native/Centrum.ModCore/src/package.rs`, dépendances `sha2` 0.10 et `zip` 2.4, puis export de `install_package` dans le crate.
+- Le gestionnaire valide le manifeste avant extraction, limite les entrées (4096), le manifeste (1 Mio), chaque fichier (128 Mio) et la taille totale extraite (256 Mio).
+- Il refuse les chemins dangereux, les liens symboliques, les entrées dupliquées, les fichiers non déclarés, les fichiers manquants et les tailles réelles différentes des tailles ZIP annoncées.
+- Il calcule SHA-256 sur les octets écrits et compare chaque fichier à la valeur du manifeste.
+- L'extraction se fait dans `.staging`; la mise à jour déplace l'ancienne installation dans `.backup`, publie la nouvelle par renommage puis restaure l'ancienne si la publication échoue.
+- Tests Rust ajoutés : package valide, SHA-256 altéré, traversal, fichier supplémentaire, remplacement d'une version et nettoyage des dossiers temporaires.
+- Le script d'architecture vérifie ces invariants.
+- Limites : API d'installation encore non exposée en FFI et non connectée à C# / UI ; pas de téléchargement réseau, signature éditeur, état installé persistant, enable/disable/remove ou runtime C++.
+
+
+## 37. API d'installation FFI et pont .NET — 27/12/2026
+
+- Correction CI précédente : le test de remplacement gardait une variable `first` inutilisée ; elle est maintenant utilisée dans une assertion sur l'identifiant du package.
+- Ajout de `centrum_mod_install_package` dans `native/Centrum.ModCore/src/lib.rs`. L'API accepte des chemins UTF-8 bornés, vérifie les pointeurs, appelle `install_package` et convertit les erreurs en codes FFI. Les paniques sont interceptées.
+- Ajout de `ModCoreBridge.InstallPackage(string packagePath)` dans le processus utilisateur. Le chemin de destination est imposé à `%LOCALAPPDATA%/CENTRUM/Mods`, et non fourni librement par la page UI.
+- Les chemins sont transmis en UTF-8 et les buffers CoTaskMem sont toujours libérés dans `finally`.
+- Le test Rust `ffi_installs_verified_package_from_utf8_paths` couvre l'appel de l'API C et vérifie le payload installé.
+- Le pont ne charge toujours pas le code du mod ; il ne fait que vérifier et installer des fichiers.
+- Limites : le bouton/choix de fichier n'est pas encore raccordé à la page Mods ; aucun état persistant installé, activation/désactivation/suppression, signature éditeur ou runtime C++ n'est livré.
+
+
+## 38. Import de packages depuis la page Mods — 27/12/2026
+
+- Ajout d'un bouton `Importer un package ZIP` et d'un sélecteur Windows `FileOpenPicker` initialisé avec le HWND WinUI.
+- L'interface appelle `ModCoreBridge.InstallPackage` via `Task.Run`, affiche l'état et désactive le bouton pendant l'opération.
+- Après succès, `RefreshInstalledMods` inspecte `%LOCALAPPDATA%/CENTRUM/Mods`, refuse les dossiers reparse, limite la taille des manifestes, valide chaque manifeste avec ModCore et vérifie que le nom du dossier correspond à l'identifiant.
+- Les packages détectés sont présentés séparément du catalogue statique. L'entrée catalogue n'est plus étiquetée à tort « Non installé ».
+- La page n'exécute toujours aucun code des packages.
+- Limites : pas de désinstallation, activation/désactivation, mise à jour, persistance d'état au-delà des manifestes, signature éditeur ni runtime C++.
+
+
+## 39. Corrections CI du pont d'installation — 27/12/2026
+
+- Le premier workflow après l'ajout du test FFI a révélé que le test appelait le symbole via `super::` (module parent incorrect). Corrigé en `crate::centrum_mod_install_package`.
+- L'action de configuration Rust ne trouvait pas de manifeste Cargo à la racine. Ajout de `Cargo.toml` workspace avec `native/Centrum.ModCore` comme membre et resolver 2.
+- Dans le run `52100550564`, `cargo test` et `cargo build --release` ont réussi. La publication WinUI/.NET 11 restait en cours au dernier contrôle.
+- Les commits correctifs sont sur `FRONTEND-iA`. Pas de PR, merge, tag ou release.
+
+
+## 40. CI Rust corrigée et package de mod de diagnostic — 27/12/2026
+
+- Vérification de la branche : `FRONTEND-iA`, HEAD initial `0b7344672f39e5d392048fdb463994c989bcbe02`.
+- Le run CI `52100860280` a échoué après les tests Rust, le build Rust Release et le publish .NET 11 réussis. Cause exacte : le workflow cherchait `native/Centrum.ModCore/target/release/centrum_mod_core.dll`, alors que le workspace Cargo racine produit `target/release/centrum_mod_core.dll`.
+- Le chemin du workflow a été corrigé. Ne pas considérer le nouveau pipeline réussi avant son résultat sur le HEAD final.
+- La page Mods affiche maintenant une note de confiance : SHA-256 valide l'intégrité du contenu, mais ne prouve pas l'identité de l'éditeur ; les packages ne sont pas exécutés à ce stade.
+- Le bouton d'import est désactivé lorsque ModCore est indisponible, avec la raison d'indisponibilité affichée.
+- Ajout du mod de démonstration inoffensif `centrum.sample.diagnostic` : modèle `tool`, permission vide, architecture x64, payload JSON inerte, aucune exécution.
+- Ajout de `scripts/New-SampleModPackage.ps1` : calcule le SHA-256 du payload, génère le manifeste, construit un ZIP sans dossier parent et relit le ZIP pour vérifier les entrées et l'empreinte déclarée.
+- Le workflow génère le ZIP sous `artifacts/sample-mod/CENTRUM-Diagnostic-Sample.zip`, qui sera inclus dans l'artefact de validation. Ce package est destiné à tester import, validation, intégrité et installation, pas l'activation fonctionnelle d'un runtime.
+- Le cycle de vie enable/disable/remove/rollback, la confiance éditeur/signature, la défense complète contre les chemins Windows ambigus et le runtime restent ouverts. Aucun test runtime sur le PC utilisateur n'a été effectué.
+- Aucun merge, tag ou release. Branche exclusive `FRONTEND-iA`.
+
+
+## 41. Renforcement des chemins de packages Windows — 27/12/2026
+
+- ModCore rejette désormais les segments de chemins correspondant aux noms de périphériques Windows réservés (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9 et variantes superscriptées), ainsi que les segments terminés par un point ou une espace et les caractères de contrôle / caractères interdits par Windows.
+- Tests ajoutés pour les noms réservés, les extensions, les caractères interdits, les segments ambigus et les chemins Unicode valides.
+- Le contrôle reste une défense de validation des noms d'archive ; il ne constitue pas à lui seul une preuve contre toutes les conditions de course ou les jonctions/reparse points dans les ancêtres du dossier d'installation. Ces aspects restent à auditer avant de qualifier l'installateur de durci.
+- Les runs CI sur les commits de correction du chemin DLL et des règles de chemins sont encore à contrôler. Aucun succès global ne doit être annoncé avant conclusion finale.
+
+
+## 42. Cycle de vie local des packages Mods — 27/12/2026
+
+- La CI du commit `6e386db5daacfd07ad23cba3df9c6e2a885d8e79` (run #541) a réussi intégralement : tests et build Rust, publication WinUI/.NET 11, service, agent, contrats IPC, invariants d'architecture, ressource PRI et génération du ZIP de diagnostic.
+- Ajout de `Mods/ModLifecycleStore.cs` pour persister les préférences par identifiant dans `%LOCALAPPDATA%/CENTRUM/ModState/installed.json`, avec schéma versionné, validation des IDs, limite de taille, détection des doublons, écriture via fichier temporaire puis remplacement.
+- Les états activé/désactivé sont des préférences de gestion uniquement : ils ne démarrent aucun processus, n'exécutent aucun entry point et ne chargent aucun module.
+- La page Mods expose maintenant « Autoriser (état) » / « Mettre en pause » avec explication explicite de cette limite.
+- Le retrait contrôle que le package est un dossier direct du répertoire géré, refuse les liens/reparse points dans l'arborescence et déplace le dossier vers `Mods/.removed` au lieu de supprimer définitivement ses fichiers.
+- Le fichier d'état local et son dossier refusent également les reparse points.
+- Ajout de contrôles statiques dans `scripts/Test-ModsArchitecture.ps1`.
+- CI à vérifier sur le dernier HEAD après les ajouts du cycle de vie. Aucune activation réelle, exécution de mod, test runtime sur le PC utilisateur, signature éditeur ou sandbox n'est disponible à ce stade.
+
+
+## 43. Premier moteur Tool déclaratif — 27/12/2026
+
+- Ajout de `Mods/ModToolRunner.cs`, premier exécuteur limité pour les packages dont `executionModel = "tool"`.
+- Contrat d'action JSON version 1 : un à trois objets `show_message` avec titre et message bornés. Les propriétés inconnues ou dupliquées, types d'action inconnus, tailles invalides et documents JSON non conformes sont refusés.
+- Avant interprétation, le runner revalide le manifeste via ModCore, confirme l'identifiant et le modèle Tool, refuse les permissions non vides, vérifie que le point d'entrée reste dans le package, refuse les reparse points et recalcule SHA-256 du point d'entrée à partir des octets installés.
+- L'interface n'affiche « Exécuter » que pour les modèles Tool et désactive la commande lorsque le package est en pause. L'autorisation persistante devient donc un vrai verrou pour cette action déclarative.
+- Le mod `centrum.sample.diagnostic` a été transformé en premier mod Tool fonctionnel : après import et autorisation, son action `show_message` doit afficher un message de diagnostic dans CENTRUM.
+- Aucun script PowerShell, exécutable, processus enfant, module natif, accès réseau ou injection de processus n'est chargé par ce runner.
+- Les modèles StartupTask, ResidentProcess, WindowExtension et NativeProcessMod restent non exécutables. Le runner Tool ne constitue pas un sandbox général et son action unique doit rester strictement allowlistée.
+- CI à contrôler sur le HEAD final après ajout du runner, de l'interface et des contrôles statiques. Aucun test runtime sur le PC utilisateur n'a été effectué.
+
+
+## 44. Tests automatisés du runner Tool — 27/12/2026
+
+- Ajout du projet autonome `ModToolRunner.Tests` ciblant .NET 11, qui compile le même fichier `Mods/ModToolRunner.cs` que l'application avec un stub de validation ModCore réservé aux tests.
+- Cas couverts : action `show_message` valide, action inconnue refusée, point d'entrée modifié après installation (SHA-256), propriété JSON inconnue, traversal de chemin et permissions non vides.
+- Le workflow Windows CI exécute maintenant ces tests avant les invariants d'architecture.
+- Ces tests isolent la logique du runner ; le stub ne remplace pas les tests Rust ni une validation intégrée avec la DLL native. Le workflow principal publie aussi l'application et le cœur Rust séparément.
+- Le mod de diagnostic utilise désormais ce modèle Tool déclaratif et le script de génération vérifie aussi l'empreinte SHA-256 des octets relus depuis le ZIP produit.
+- Le dernier HEAD doit encore passer la CI avant de déclarer ces ajouts validés. Aucun test runtime sur le PC de l'utilisateur n'a été réalisé.
+
+
+## 45. Projet de tests autonome et CI Tool — 27/12/2026
+
+- Ajout de `ModToolRunner.Tests`, projet console .NET 11 qui compile le fichier réel `Mods/ModToolRunner.cs` avec un stub ModCore uniquement pour isoler la logique du runner.
+- Tests automatisés : action `show_message` valide, action inconnue, point d'entrée altéré après installation, propriété JSON inconnue, traversal et permissions non vides.
+- Le workflow exécute `dotnet run --project ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj -c Release`.
+- `Centrum.csproj` exclut explicitement les sources du projet de test afin que le stub ModCore et le programme de test ne soient pas compilés dans l'application WinUI.
+- Le générateur du ZIP recalcule le SHA-256 du payload relu depuis l'archive finale.
+- Le dernier HEAD et le nouveau workflow restent à valider par la CI. Les tests isolés utilisent un stub pour la validation de manifeste ; ils ne remplacent pas les tests Rust ni un essai d'intégration complet sur Windows.
+
+
+## 46. Correction CI du runner Tool — 27/12/2026
+
+- Le run #599 a confirmé les tests Rust et la compilation Rust Release, puis a échoué pendant la publication WinUI/.NET 11.
+- Cause exacte : une ancienne ligne `actions.Children.Add(toggleButton)` subsistait après le déplacement de la déclaration du bouton dans la branche `if (isTool)`. Le compilateur signalait `CS0103` dans `MainWindow.xaml.cs`.
+- La référence résiduelle a été supprimée dans le commit `a136608a516eecf790297d3949eca057f6970c18`.
+- Nouveau run de validation : #606, URL `https://github.com/Ulai12/CENTRUM/actions/runs/52103966141`, encore en cours au moment de cette note. Ne pas annoncer le build final réussi avant son résultat.
+
+
+## 47. Correction du test ModToolRunner — 27/12/2026
+
+- Le run Windows #606 (52103966141) a confirmé les étapes Rust, publication WinUI/.NET 11, intégration de ModCore, compilation du service et de l'agent, puis tests IPC réussis.
+- L'étape ModToolRunner.Tests a échoué car le nom ModToolRunner était résolu comme namespace dans le projet de test, et non comme le type statique Centrum.Mods.ModToolRunner.
+- Correction appliquée dans ModToolRunner.Tests/Program.cs : les appels et le type ModToolAction utilisent maintenant le nom pleinement qualifié global::Centrum.Mods.ModToolRunner.
+- Commit correctif : beb9bd16e3292b69396715118531da3bae83f41a.
+- Le workflow du commit correctif doit encore être observé. Les tests du runner ne sont pas encore validés.
+- Le run #606 était déclenché par une fusion de test de PR #13 ; cette note ne demande aucune action sur cette PR.
+
+
+## 48. Identité officielle de l'éditeur — JULAI LABS (27/12/2026)
+
+Décision confirmée par l'utilisateur :
+- Éditeur / studio logiciel officiel : **JULAI LABS**.
+- Produit : **CENTRUM**.
+- Attribution produit : **A JULAI LABS product**.
+- Copyright : **© 2026 JULAI LABS. All rights reserved.**
+- Ne pas utiliser `Ulai12` comme nom d'éditeur dans les métadonnées Windows ; il reste le compte propriétaire du dépôt GitHub.
+
+Standardisation appliquée sur `FRONTEND-iA` :
+- Métadonnées Windows de l'application, du service Mods, de l'agent Mods et des contrats : Company/Authors = JULAI LABS ; Product = CENTRUM.
+- Métadonnées de version informative alignées sur la version package existante.
+- Métadonnées du crate Rust ModCore : auteur JULAI LABS.
+- README et textes d'installation attribuent officiellement CENTRUM à JULAI LABS.
+- Politique détaillée ajoutée dans `docs/PUBLISHER_IDENTITY.md`.
+
+Important — signature numérique :
+- Les métadonnées de société ne constituent PAS une signature Authenticode.
+- Aucun certificat de signature ni secret CI n'est actuellement configuré ou revendiqué.
+- Ne jamais annoncer un binaire « signé JULAI LABS » avant acquisition/validation d'un certificat de signature de code, stockage protégé de la clé et activation d'une étape CI de signature + horodatage + vérification.
+- Ne jamais committer un certificat PFX, une clé privée ou un mot de passe.
+- La mise en place Authenticode est une étape distincte, à planifier lorsque le certificat est disponible.
+
+Versionnement :
+- Ne pas changer à la légère le mapping historique Velopack (version publique `0.NNN` vers package `1.0.N`) : une migration de schéma peut être interprétée comme un downgrade par l'updater existant.
+- Concevoir une migration SemVer complète avec compatibilité updater avant de modifier les tags ou la version des packages.
+- La numérotation CI doit rester indépendante de la version produit.
+
+Validation du contexte :
+- Branche vérifiée : `FRONTEND-iA`.
+- HEAD de départ : `eabb0a1a0a0c892f4bda1b1fb7d47c56b5bf0b85`.
+- GitHub Actions build validation run #619 (ID `52105501487`) : **success** pour ce HEAD.
+- Après les modifications d'identité, un nouveau run CI est requis ; ne pas confondre la réussite du run #619 avec la validation des nouveaux changements.
+
+## 49. Versionnement SemVer et identité des builds — 27/12/2026
+
+- Audit réalisé sur FRONTEND-iA : l'ancien schéma Velopack utilisait 0.NNN côté public et 1.0.N côté package ; l'application lit la version d'assembly pour l'affichage et utilise GithubSource avec prerelease=false.
+- Le schéma public évolue vers SemVer MAJOR.MINOR.PATCH. Le pont Velopack est package major = public major + 1, en conservant MINOR et PATCH : 0.17.0 devient 1.17.0, tag v1.17.0.
+- Le package 1.17.0 est supérieur au dernier package historique 1.0.17. Les anciens tags v1.0.N sont conservés ; le formateur comprend l'ancien mapping et le nouveau.
+- L'application, le service Mods, l'agent Mods et ModContracts alignent leurs versions package sur 1.17.0. AssemblyVersion et FileVersion sont dérivées de Version.
+- Les builds CI/release ajoutent une identité informative indépendante : +build.<run-number>.<attempt>.sha.<commit>. Cette métadonnée n'influence pas l'ordre des versions Velopack.
+- Le workflow de release accepte une version publique SemVer stable et dérive le package/tag correspondant. Les anciennes releases ne sont pas réécrites.
+- Les canaux alpha/beta/rc restent non activés : l'updater actuel interroge explicitement le flux stable.
+- Documentation de référence : docs/VERSIONING.md. README mis à jour.
+- Aucun tag, GitHub Release, PR ou merge n'est créé par cette modification. La CI doit encore valider les changements ; un test d'upgrade Velopack depuis le dernier installateur public reste requis avant de revendiquer la compatibilité runtime.
+## 50. Manifeste de provenance des releases — 27/12/2026
+
+- Le workflow de publication génère maintenant CENTRUM-release-manifest.json après Velopack : version publique, package, canal stable, build/run/attempt, commit, ref, workflow, cible Windows x64/.NET 11/WinUI 3.
+- Chaque asset Velopack est listé avec taille en octets et SHA-256 calculé avant l'écriture du manifeste ; le manifeste est ajouté aux assets de la GitHub Release.
+- Le manifeste améliore la traçabilité, mais ne remplace ni une signature Authenticode, ni une attestation de build signée, ni un test d'installation/mise à jour.
+## 51. Ordre d'évaluation des métadonnées de version — 27/12/2026
+
+- Le run de validation #647 a compilé et publié l'application WinUI, puis a révélé que ModService échouait avec CS7034 : la propriété AssemblyVersion était évaluée alors que Version n'était pas encore définie dans le PropertyGroup.
+- Correction : Version est maintenant déclarée avant les propriétés AssemblyVersion/FileVersion/InformationalVersion dans ModService et ModAgent.
+- Le run #647 est un run antérieur à cette correction et reste en échec ; le run #653 utilise également un commit antérieur à cette correction. Seul un run déclenché sur le HEAD corrigé pourra valider ce point.
+- Ne pas annoncer le versionnement entièrement validé avant la conclusion du nouveau build et un test réel d'upgrade Velopack.
+## 52. Validation automatisée du versionnement — 27/12/2026
+
+- Ajout de scripts/Test-VersionMetadata.ps1 et branchement dans le workflow Build validation : les quatre projets (application, service, agent, contrats) doivent déclarer la même version SemVer stable et dériver AssemblyVersion/FileVersion de Version.
+- Le parseur de version du workflow de release et le script de contrôle rejettent désormais les numéros SemVer avec zéros initiaux.
+- Run CI #666 (ID 52108454091), déclenché sur le commit du workflow de validation, était encore en cours lors de cette mise à jour. Il inclut le correctif d'ordre des propriétés Version dans ModService/ModAgent.
+- Les runs #647 et #653 portent sur des commits antérieurs à la correction de cet ordre et ne valident donc pas le HEAD corrigé. Le run #647 a échoué avec CS7034 sur la version d'assembly du service ; ce défaut a été corrigé.
+- Le workflow de publication YAML a été réécrit puis corrigé pour les expressions GitHub Actions ; il n'a pas encore été exécuté sur une vraie publication. Ne pas lancer de release avant validation CI et revue du mapping.
+
+## 53. Correction du validateur de métadonnées de version — 27/12/2026
+
+- Le run CI #676 (ID `52109249680`) a échoué avant compilation : `scripts/Test-VersionMetadata.ps1` contenait une expression régulière mal fermée, une erreur de parsing PowerShell et un fragment de script dupliqué en fin de fichier.
+- Le script a été entièrement nettoyé : expression régulière SemVer stable ancrée, contrôles cohérents des quatre projets, suppression du fragment dupliqué.
+- Commit correctif sur `FRONTEND-iA` : `4d7d41200f19ff16e7663f278822b4534dacc185`.
+- Nouveau run CI push #678 (ID `52110162356`) déclenché ; état encore en cours au moment de cette note. Ne pas annoncer le build validé avant sa conclusion.
+- Aucun tag ni GitHub Release créé. Le test réel de migration Velopack depuis l'ancien installateur reste obligatoire avant publication.
+
+## 54. Nettoyage des avertissements des tests ModContracts — 27/12/2026
+
+- GitHub a signalé deux avertissements CS8794 dans `ModContracts.Tests/Program.cs` : les motifs relationnels sur les constantes `MaximumConcurrentClients` et `ClientResponseTimeoutSeconds` étaient toujours vrais à la compilation.
+- Les assertions ont été conservées mais déplacées vers un helper `IsWithinRange(int value, int minimum, int maximum)`, afin de vérifier les bornes à l'exécution sans comparaison constante simplifiable par le compilateur.
+- Commit : `ad80c4e4e4aa8d17cf41385dcbb279a8e5ca2367`, branche `FRONTEND-iA`.
+- CI Build #682 (ID `52110990312`) déclenchée, en attente au moment de cette note. Ne pas annoncer les avertissements éliminés dans le build final avant vérification de ses annotations.
+- Aucun tag ou release créé.
+
+
+## 55. Portage des correctifs d'audit Mods F11/F12/F15/F16/F18 — 27/12/2026
+
+- Le patch local Claude `093ae089` a été contrôlé et porté sur le HEAD distant courant de `FRONTEND-iA` (`b301e9dc87110019332e382c7302a8b4f3530a93`) ; aucun reset ni force-push.
+- F11 : mutex nommé `Local\\CENTRUM.ModAgent.<sessionId>` détenu par l'agent ; le launcher ne parcourt plus les processus par nom.
+- F12 : notification `agent.bye` avec connexion limitée à une seconde ; le heartbeat/expiration reste le mécanisme de secours.
+- F15 : catalogue lu depuis `Mods/Catalog/*.json`, avec limites de taille/nombre, validation des champs, URL HTTPS, identifiant et modèle d'exécution ; JSON copié via `None Update` pour éviter un doublon d'élément SDK.
+- F16 : `ModExecutionModel` enum et libellés d'affichage ; lecture JSON validée pour la valeur de l'enum.
+- F18 : workflow release ramené à un seul job valide ; actions épinglées par SHA ; `target_commitish` utilise `${{ github.sha }}` ; `SHA256SUMS.txt` est généré après le manifeste et couvre les fichiers de release dont le manifeste.
+- Limite : SHA-256 vérifie l'intégrité après publication, pas l'identité de l'éditeur. La signature Authenticode (F4) reste non configurée.
+- Le schéma JSON n'a pas réintroduit les anciens champs `verification` (objet) et `requiresElevationToRun` ; leur retour est requis dans la phase A du schéma catalogue avant validation finale.
+- Statut : code préparé pour CI ; tests build/Rust/contrats et tests runtime Windows T10 restent à exécuter. Aucun tag ou GitHub Release créé.

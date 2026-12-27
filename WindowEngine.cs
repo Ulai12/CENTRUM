@@ -107,7 +107,7 @@ internal sealed class WindowEngine : IDisposable
     private bool _minimizeToTrayOnClose = true;
     private bool _restoreMaximizedOnManualCenter;
     private bool _skipFullscreenWindows = true;
-    private int _autoDelayMs = 220;
+    private int _autoDelayMs = 0;
     private int _sessionCenteredCount;
 
     internal delegate nint SubclassProc(nint hwnd, uint msg, nuint wParam, nint lParam, nuint id, nuint data);
@@ -203,7 +203,7 @@ internal sealed class WindowEngine : IDisposable
     internal int AutoDelayMs
     {
         get { lock (_stateGate) return _autoDelayMs; }
-        set { lock (_stateGate) { _autoDelayMs = Math.Clamp(value, 50, 1500); SettingsSaved = SaveSettingsLocked(); } }
+        set { lock (_stateGate) { _autoDelayMs = Math.Clamp(value, 0, 1500); SettingsSaved = SaveSettingsLocked(); } }
     }
 
     internal IReadOnlyList<AppRule> AppRules
@@ -932,14 +932,17 @@ internal sealed class WindowEngine : IDisposable
     {
         try
         {
-            await Task.Delay(AutoDelayMs).ConfigureAwait(false);
+            int delayMs = AutoDelayMs;
+            if (delayMs > 0)
+                await Task.Delay(delayMs).ConfigureAwait(false);
             if (!_disposed && _automatic && CanMove(hwnd, allowMaximized: false, allowFullscreen: !SkipFullscreenWindows) && ShouldCenterAutomatically(hwnd))
             {
                 string processName = Process.GetProcessById((int)ProcessId(hwnd)).ProcessName;
                 WindowSizeRule? customSize = GetWindowSizeRule(processName);
                 Center(hwnd, allowRestoreMaximized: false, scaleFraction: null, monitorOverride: 0,
                     actionLabel: customSize is null ? "Automatique" : "Automatique · profil personnalisé",
-                    customWidth: customSize?.Width, customHeight: customSize?.Height);
+                    customWidth: customSize?.Width, customHeight: customSize?.Height,
+                    forceInstant: true);
             }
         }
         catch
@@ -1017,7 +1020,7 @@ internal sealed class WindowEngine : IDisposable
                outer.Bottom >= info.Monitor.Bottom;
     }
 
-    private CenterResult Center(nint hwnd, bool allowRestoreMaximized, double? scaleFraction, nint monitorOverride, string actionLabel, int? customWidth = null, int? customHeight = null)
+    private CenterResult Center(nint hwnd, bool allowRestoreMaximized, double? scaleFraction, nint monitorOverride, string actionLabel, int? customWidth = null, int? customHeight = null, bool forceInstant = false)
     {
         if (_disposed) return CenterResult.Unavailable;
 
@@ -1036,7 +1039,7 @@ internal sealed class WindowEngine : IDisposable
         }
 
         nint targetMonitor = monitorOverride != 0 ? monitorOverride : ResolveTargetMonitor(hwnd, MonitorMode);
-        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction, customWidth, customHeight, ShouldAnimateWindowMotion())) return CenterResult.Unavailable;
+        if (!MoveToMonitorCenter(hwnd, targetMonitor, scaleFraction, customWidth, customHeight, forceInstant ? false : ShouldAnimateWindowMotion())) return CenterResult.Unavailable;
 
         Interlocked.Increment(ref _sessionCenteredCount);
         RecordHistory(hwnd, actionLabel);
@@ -1328,7 +1331,7 @@ internal sealed class WindowEngine : IDisposable
             if (settings.MinimizeToTrayOnClose.HasValue) _minimizeToTrayOnClose = settings.MinimizeToTrayOnClose.Value;
             if (settings.RestoreMaximizedOnManualCenter.HasValue) _restoreMaximizedOnManualCenter = settings.RestoreMaximizedOnManualCenter.Value;
             if (settings.SkipFullscreenWindows.HasValue) _skipFullscreenWindows = settings.SkipFullscreenWindows.Value;
-            if (settings.AutoDelayMs.HasValue) _autoDelayMs = Math.Clamp(settings.AutoDelayMs.Value, 50, 1500);
+            if (settings.AutoDelayMs.HasValue) _autoDelayMs = Math.Clamp(settings.AutoDelayMs.Value, 0, 1500);
         }
         catch
         {

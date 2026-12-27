@@ -1,0 +1,320 @@
+//! Cœur natif de validation des manifestes CENTRUM.
+//! Ce module ne charge et n'exécute aucun code de mod.
+
+use serde::Deserialize;
+use std::collections::HashSet;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
+
+/// Version de l'ABI C exposée à l'application .NET.
+#[no_mangle]
+pub extern "C" fn centrum_mod_core_abi_version() -> u32 {
+    1
+}
+
+mod package;
+pub use package::{install_package, InstallReceipt, PackageInstallError};
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModManifest {
+    pub schema_version: u32,
+    pub id: String,
+    pub name: String,
+    pub publisher: String,
+    pub version: String,
+    pub description: String,
+    pub execution_model: ExecutionModel,
+    pub entry_point: String,
+    pub architectures: Vec<String>,
+    #[serde(default)]
+    pub permissions: Vec<String>,
+    #[serde(default)]
+    pub process_targets: Vec<String>,
+    pub files: Vec<PackageFile>,
+}
+
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExecutionModel {
+    Tool,
+    StartupTask,
+    ResidentProcess,
+    WindowExtension,
+    NativeProcessMod,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackageFile {
+    pub path: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ValidationError {
+    InvalidJson, UnsupportedSchema, InvalidId, InvalidName, InvalidPublisher,
+    InvalidVersion, InvalidDescription, InvalidEntryPoint, InvalidArchitecture,
+    InvalidPermission, InvalidProcessTarget, InvalidFilePath, InvalidHash,
+    DuplicateFile, MissingEntryPoint, MissingNativeTargets,
+}
+
+fn is_windows_reserved_segment(segment: &str) -> bool {
+    if segment.ends_with('.') || segment.ends_with(' ')
+        || segment.chars().any(|character| {
+            character.is_control() || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+        })
+    {
+        return true;
+    }
+
+    let stem = segment.split('.').next().unwrap_or("").to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$")
+        || ["COM", "LPT"].iter().any(|prefix| {
+            let suffix = stem.strip_prefix(prefix).unwrap_or("");
+            matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+        })
+}
+
+fn is_safe_relative_path(value: &str) -> bool {
+    if value.is_empty() || value.contains('\0') || value.starts_with('/') || value.starts_with('\\') {
+        return false;
+    }
+    if value.contains(':') || value.contains('\\') {
+        return false;
+    }
+    value.split('/').all(|part| {
+        !part.is_empty()
+            && part != "."
+            && part != ".."
+            && !is_windows_reserved_segment(part)
+    })
+}
+
+fn is_semver(value: &str) -> bool {
+    let core = value.split_once('-').map_or(value, |(head, _)| head);
+    let mut parts = core.split('.');
+    let numeric = (0..3).all(|_| parts.next().is_some_and(|part| {
+        !part.is_empty()
+            && part.bytes().all(|b| b.is_ascii_digit())
+            && (part == "0" || !part.starts_with('0'))
+    }));
+    numeric && parts.next().is_none() && !value.ends_with('-') && !value.contains('+')
+}
+
+fn is_valid_id(value: &str) -> bool {
+    (3..=96).contains(&value.len())
+        && value.split('.').count() >= 2
+        && value.split('.').all(|segment| {
+            !segment.is_empty()
+                && segment.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+                && segment.as_bytes()[0].is_ascii_alphanumeric()
+                && segment.as_bytes()[segment.len() - 1].is_ascii_alphanumeric()
+        })
+}
+
+fn is_sha256(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+pub fn validate_manifest(manifest: &ModManifest) -> Result<(), ValidationError> {
+    if manifest.schema_version != MANIFEST_SCHEMA_VERSION { return Err(ValidationError::UnsupportedSchema); }
+    if !is_valid_id(&manifest.id) { return Err(ValidationError::InvalidId); }
+    if manifest.name.trim().is_empty() || manifest.name.len() > 128 { return Err(ValidationError::InvalidName); }
+    if manifest.publisher.trim().is_empty() || manifest.publisher.len() > 128 { return Err(ValidationError::InvalidPublisher); }
+    if !is_semver(&manifest.version) { return Err(ValidationError::InvalidVersion); }
+    if manifest.description.trim().is_empty() || manifest.description.len() > 4096 { return Err(ValidationError::InvalidDescription); }
+    if !is_safe_relative_path(&manifest.entry_point) { return Err(ValidationError::InvalidEntryPoint); }
+    if manifest.architectures.is_empty()
+        || manifest.architectures.iter().any(|arch| !matches!(arch.as_str(), "x64" | "x86" | "arm64"))
+    { return Err(ValidationError::InvalidArchitecture); }
+
+    const ALLOWED_PERMISSIONS: &[&str] = &[
+        "filesystem.read", "filesystem.write", "network.client",
+        "process.observe", "window.manage", "startup.register",
+    ];
+    if manifest.permissions.iter().any(|permission| !ALLOWED_PERMISSIONS.contains(&permission.as_str())) {
+        return Err(ValidationError::InvalidPermission);
+    }
+    if manifest.process_targets.iter().any(|target| {
+        target.trim().is_empty() || target.len() > 260
+            || target.contains('/') || target.contains('\\') || target.contains("..")
+    }) { return Err(ValidationError::InvalidProcessTarget); }
+    if manifest.execution_model == ExecutionModel::NativeProcessMod && manifest.process_targets.is_empty() {
+        return Err(ValidationError::MissingNativeTargets);
+    }
+    if manifest.files.is_empty() || manifest.files.len() > 2048 { return Err(ValidationError::InvalidFilePath); }
+
+    let mut seen = HashSet::with_capacity(manifest.files.len());
+    let mut entry_point_found = false;
+    for file in &manifest.files {
+        if !is_safe_relative_path(&file.path) { return Err(ValidationError::InvalidFilePath); }
+        if !seen.insert(file.path.to_ascii_lowercase()) { return Err(ValidationError::DuplicateFile); }
+        if !is_sha256(&file.sha256) { return Err(ValidationError::InvalidHash); }
+        if file.path.eq_ignore_ascii_case(&manifest.entry_point) { entry_point_found = true; }
+    }
+    if !entry_point_found { return Err(ValidationError::MissingEntryPoint); }
+    Ok(())
+}
+
+pub fn validate_manifest_json(json: &str) -> Result<(), ValidationError> {
+    let manifest: ModManifest = serde_json::from_str(json).map_err(|_| ValidationError::InvalidJson)?;
+    validate_manifest(&manifest)
+}
+
+/// ABI C stable : 0 = valide, codes négatifs = rejet. Le pointeur n'est jamais conservé.
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_validate_manifest_json(data: *const u8, length: usize) -> i32 {
+    if data.is_null() || length == 0 || length > 1_048_576 { return -1; }
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: l'appelant garantit un buffer lisible de longueur donnée pendant cet appel.
+        let bytes = unsafe { std::slice::from_raw_parts(data, length) };
+        let json = std::str::from_utf8(bytes).map_err(|_| ValidationError::InvalidJson)?;
+        validate_manifest_json(json)
+    }));
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(error)) => match error {
+            ValidationError::InvalidJson => -2,
+            ValidationError::UnsupportedSchema => -3,
+            ValidationError::InvalidId => -4,
+            ValidationError::InvalidName => -5,
+            ValidationError::InvalidPublisher => -6,
+            ValidationError::InvalidVersion => -7,
+            ValidationError::InvalidDescription => -8,
+            ValidationError::InvalidEntryPoint => -9,
+            ValidationError::InvalidArchitecture => -10,
+            ValidationError::InvalidPermission => -11,
+            ValidationError::InvalidProcessTarget => -12,
+            ValidationError::InvalidFilePath => -13,
+            ValidationError::InvalidHash => -14,
+            ValidationError::DuplicateFile => -15,
+            ValidationError::MissingEntryPoint => -16,
+            ValidationError::MissingNativeTargets => -17,
+        },
+        Err(_) => -127,
+    }
+}
+
+
+/// Installe un package ZIP vérifié depuis l'application utilisateur.
+/// Les chemins sont des chaînes UTF-8 fournies par l'appelant et ne sont pas conservés.
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_install_package(
+    archive_path: *const u8,
+    archive_path_length: usize,
+    install_root: *const u8,
+    install_root_length: usize,
+) -> i32 {
+    if archive_path.is_null()
+        || install_root.is_null()
+        || archive_path_length == 0
+        || install_root_length == 0
+        || archive_path_length > 32_768
+        || install_root_length > 32_768
+    {
+        return -30;
+    }
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: l'appelant garantit deux buffers lisibles pendant la durée de cet appel.
+        let archive_bytes = unsafe { std::slice::from_raw_parts(archive_path, archive_path_length) };
+        // SAFETY: même contrat de durée de vie que pour archive_path.
+        let root_bytes = unsafe { std::slice::from_raw_parts(install_root, install_root_length) };
+        let archive_text = std::str::from_utf8(archive_bytes).map_err(|_| -31)?;
+        let root_text = std::str::from_utf8(root_bytes).map_err(|_| -31)?;
+        if archive_text.trim().is_empty() || root_text.trim().is_empty() {
+            return Err(-30);
+        }
+
+        let receipt = install_package(
+            std::path::Path::new(archive_text),
+            std::path::Path::new(root_text),
+        ).map_err(|error| match error {
+            package::PackageInstallError::HashMismatch(_) => -32,
+            package::PackageInstallError::InvalidManifest(_) => -33,
+            package::PackageInstallError::UnsafeArchiveEntry
+            | package::PackageInstallError::DuplicateArchiveEntry
+            | package::PackageInstallError::UnexpectedArchiveFile
+            | package::PackageInstallError::MissingArchiveFile
+            | package::PackageInstallError::InvalidArchive => -34,
+            package::PackageInstallError::SizeLimitExceeded => -35,
+            package::PackageInstallError::InvalidInstallTarget => -36,
+            package::PackageInstallError::TransactionFailed(_) => -37,
+            package::PackageInstallError::Io(_) => -38,
+        })?;
+        let _ = receipt;
+        Ok::<(), i32>(())
+    }));
+
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(code)) => code,
+        Err(_) => -127,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const VALID: &str = r#"{
+      "schemaVersion":1,"id":"centrum.example","name":"Example mod",
+      "publisher":"CENTRUM tests","version":"1.2.3",
+      "description":"A harmless validation fixture.","executionModel":"tool",
+      "entryPoint":"bin/example.exe","architectures":["x64"],
+      "permissions":["window.manage"],"processTargets":[],
+      "files":[{"path":"bin/example.exe","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+    }"#;
+
+    #[test] fn exposes_expected_abi_version() { assert_eq!(centrum_mod_core_abi_version(), 1); }
+    #[test] fn accepts_valid_manifest() { assert_eq!(validate_manifest_json(VALID), Ok(())); }
+    #[test] fn rejects_unknown_schema() {
+        let json = VALID.replace("\"schemaVersion\":1", "\"schemaVersion\":99");
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::UnsupportedSchema));
+    }
+    #[test] fn rejects_path_traversal() {
+        let json = VALID.replace("bin/example.exe", "../example.exe");
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::InvalidEntryPoint));
+    }
+    #[test] fn rejects_drive_and_unc_paths() {
+        assert!(!is_safe_relative_path("C:/Windows/file.exe"));
+        assert!(!is_safe_relative_path("//server/share/file.exe"));
+        assert!(!is_safe_relative_path("folder\\file.exe"));
+    }
+    #[test] fn rejects_windows_reserved_and_ambiguous_segments() {
+        for path in [
+            "CON", "con.txt", "folder/NUL.json", "AUX.log", "COM1/device.bin",
+            "LPT9.txt", "COM¹.txt", "folder/trailing.", "folder/trailing ",
+            "folder/name?.json", "folder/control\u{0007}.txt",
+        ] {
+            assert!(!is_safe_relative_path(path), "accepted unsafe path: {path}");
+        }
+        assert!(is_safe_relative_path("payload/diagnostic.json"));
+        assert!(is_safe_relative_path("資料/診断.json"));
+    }
+    #[test] fn rejects_duplicate_paths_case_insensitively() {
+        let json = VALID.replace(
+            "\"files\":[{\"path\":\"bin/example.exe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]",
+            "\"files\":[{\"path\":\"bin/example.exe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"BIN/EXAMPLE.EXE\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}]"
+        );
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::DuplicateFile));
+    }
+    #[test] fn rejects_invalid_hash() {
+        let json = VALID.replace("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "not-a-hash");
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::InvalidHash));
+    }
+    #[test] fn rejects_unknown_permissions() {
+        let json = VALID.replace("window.manage", "system.admin");
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::InvalidPermission));
+    }
+    #[test] fn native_mod_requires_explicit_targets() {
+        let json = VALID.replace("\"tool\"", "\"native_process_mod\"");
+        assert_eq!(validate_manifest_json(&json), Err(ValidationError::MissingNativeTargets));
+    }
+    #[test] fn rejects_non_semver_versions() {
+        assert!(!is_semver("1.0")); assert!(!is_semver("01.2.3"));
+        assert!(!is_semver("1.2.3.4")); assert!(is_semver("1.2.3"));
+        assert!(is_semver("1.2.3-beta.1"));
+    }
+}

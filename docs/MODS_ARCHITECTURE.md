@@ -94,3 +94,36 @@ La CI doit être exécutée sur le HEAD final après ces changements. Les tests 
 - Pour les anciennes installations MSI, `scripts/Remove-CentrumModService.ps1` et `docs/MODS_RECOVERY.md` fournissent une récupération manuelle avec contrôle du chemin, du nom d'affichage, du compte LocalService et du marqueur de propriété. Le script refuse les services homonymes non vérifiés.
 - La CI parse désormais les deux scripts PowerShell embarqués et le script de récupération ; cela valide leur syntaxe, pas leur comportement sur le Service Control Manager.
 - Les tests de désinstallation Setup, de récupération MSI historique, de refus UAC, de service homonyme non-CENTRUM, de mise à jour réussie/échouée et de plusieurs sessions Windows restent obligatoires sur une machine Windows réelle.
+
+
+## Durcissement P1 — branche FRONTEND-iA / 0.017
+
+- Les chemins locaux transmis au script élevé d'installation et de désinstallation ne sont plus insérés comme chaînes PowerShell. Ils sont encodés en Base64 UTF-8 côté C#, puis décodés dans le script. Cela supprime l'interprétation des caractères du chemin comme syntaxe PowerShell ; ce mécanisme n'est pas une signature ni une preuve d'intégrité du binaire.
+- Le service crée désormais son canal avec une DACL fournie dès l'appel natif `CreateNamedPipe`. La première instance utilise `FILE_FLAG_FIRST_PIPE_INSTANCE`, et les clients distants sont rejetés. L'ACL n'est plus appliquée après l'ouverture du canal.
+- L'application et l'agent vérifient le PID du serveur du canal, puis le chemin de son image avec `GetNamedPipeServerProcessId` et `QueryFullProcessImageName`. Un serveur homonyme lancé depuis un autre emplacement est refusé.
+- Les lectures de réponse de l'application et de l'agent sont limitées à trois secondes. Une réponse absente ne doit plus immobiliser l'interface ni interrompre durablement la boucle de heartbeat.
+- **Non résolu avant publication :** les exécutables ne sont pas signés. L'empreinte SHA-256 calculée uniquement entre une source et sa copie ne constitue pas une racine de confiance contre le remplacement du package utilisateur. F1 et F3 nécessitent un certificat de signature de code et une chaîne de build/distribution signée, ou un installateur privilégié signé à opérations fixes. Ne pas présenter ces points comme corrigés.
+- Validation CI : compilation .NET 11 et parsing PowerShell. Les tests Windows runtime de création de canal, identité serveur, installation/rollback et désinstallation restent requis.
+
+
+## Remédiation P2/P3 — préparation 0.017 (en cours)
+
+- **Contrat IPC partagé :** le projet `ModContracts` est référencé par l'application, le service et l'agent. Les DTO de requête/réponse ne sont plus redéfinis localement dans le service. La version de protocole est explicite et vérifiée par les trois composants.
+- **Authentification de l'agent (renforcement partiel) :** le service compare le PID annoncé au PID obtenu depuis le canal, contrôle la session Windows, vérifie que l'image du processus porte le nom exact de l'agent et limite les heartbeats. Ce contrôle n'est pas une preuve cryptographique ; la signature et la validation Authenticode restent nécessaires.
+- **Quotas :** au plus 8 clients IPC simultanés, messages de 4096 caractères maximum, 32 messages par connexion, délai d'inactivité de 15 secondes et limitation de fréquence des heartbeats.
+- **Journalisation :** journal du service dans `%ProgramData%\\CENTRUM\\Logs\\Mods\\ModService.log`, rotation à 1 Mio avec un fichier précédent. Le programme ne doit pas tomber en panne si le journal n'est pas accessible.
+- **Démarrage SCM :** le service n'annonce `Running` qu'après la création du canal IPC. Un délai de démarrage de 10 secondes est appliqué.
+- **Tests automatisés :** projet de tests sans dépendance externe pour la sérialisation/version du contrat ; script CI de vérification des invariants d'architecture et de sécurité.
+- **Encore ouvert :** authentification cryptographique de l'agent, signature Authenticode, helper d'installation privilégié signé, tests d'intégration SCM réels, catalogue dynamique unique, cycle de vie des mods et tests multi-session.
+
+
+## Catalogue unique — première étape
+
+- `ModCatalog.All` est désormais la source de vérité des fiches connues.
+- La page Mods construit ses cartes depuis cette collection ; les métadonnées de nom, résumé, version, licence, éditeur et distribution ne sont plus recopiées dans le XAML.
+- Le catalogue reste local et statique. Il n'existe pas encore de catalogue distant signé ni de registre central de l'état installé/activé. Ces deux capacités restent dans le périmètre P3/P4.
+
+
+## Packaging des composants
+
+Le publish de `Centrum.csproj` appelle maintenant le publish .NET 11 du service et de l'agent et les place dans les chemins attendus par le runtime : `Mods/Service/CENTRUM.ModService.exe` et `Mods/Agent/CENTRUM.ModAgent.exe`. La CI vérifie leur présence dans le dossier publié principal. Cela corrige le décalage entre les chemins attendus par `ModServiceInstaller` / `ModAgentLauncher` et les sorties séparées du workflow de build.
