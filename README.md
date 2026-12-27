@@ -4,7 +4,8 @@
 
 <p align="center">
   <strong>A more intentional Windows workspace.</strong><br>
-  A native desktop utility for positioning, sizing, and organizing application windows.
+  A native desktop utility for positioning, sizing, and organizing application windows.<br>
+  <sub>A JULAI LABS product</sub>
 </p>
 
 <p align="center">
@@ -17,6 +18,20 @@
 CENTRUM helps keep a Windows desktop consistent. Center compatible windows, apply custom dimensions, define per-application rules, and manage windows across displays from one focused interface.
 
 > **Development status:** CENTRUM is actively developed. Check the release notes and known limitations before installing a new version.
+
+## Publisher identity
+
+**JULAI LABS** is the official software publisher of CENTRUM.
+
+- Publisher: **JULAI LABS**
+- Product: **CENTRUM**
+- Product attribution: **A JULAI LABS product**
+- Copyright: **© 2026 JULAI LABS. All rights reserved.**
+- Official source repository: [Ulai12/CENTRUM](https://github.com/Ulai12/CENTRUM)
+
+The publisher name is embedded in the Windows application and component metadata. This metadata identifies the declared publisher but is **not** a cryptographic code signature. Authenticode signing will be enabled only after JULAI LABS obtains a suitable code-signing certificate and configures protected signing secrets and timestamping in the release pipeline. No private signing key or certificate is stored in this repository.
+
+See [the publisher identity and signing policy](docs/PUBLISHER_IDENTITY.md).
 
 ## Features
 
@@ -171,5 +186,5 @@ No open-source license has been specified in this repository. Until a license is
 ---
 
 <p align="center">
-  <strong>CENTRUM</strong> · Take control of your desktop layout.
+  <strong>CENTRUM</strong> · A JULAI LABS product · Take control of your desktop layout.
 </p>
