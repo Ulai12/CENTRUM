@@ -61,7 +61,6 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        BuildModsCatalog();
         Root.Loaded += (_, _) => AttachButtonMotion(Root);
         AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
@@ -71,6 +70,7 @@ public sealed partial class MainWindow : Window
         _themeSettings = ThemeSettings.CreateForWindowId(Win32Interop.GetWindowIdFromWindow(_hwnd));
         _themeSettings.Changed += ThemeSettings_Changed;
         _engine = new WindowEngine(_hwnd, SetStatus);
+        BuildModsCatalog();
 
         InitializeWindowSize();
         // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
@@ -747,13 +747,13 @@ public sealed partial class MainWindow : Window
                 Width = 52,
                 Height = 52,
                 CornerRadius = new CornerRadius(12),
-                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["BrandSoftBrush"],
+                Background = ResolveThemeBrush("BrandSoftBrush"),
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = new FontIcon
                 {
                     Glyph = "\uE8A7",
                     FontSize = 24,
-                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentTextBrush"],
+                    Foreground = ResolveThemeBrush("AccentTextBrush"),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
@@ -767,26 +767,26 @@ public sealed partial class MainWindow : Window
                 Text = manifest.Name,
                 FontSize = 17,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"],
+                Foreground = ResolveThemeBrush("PageTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
             titleRow.Children.Add(new Border
             {
-                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StatusSurfaceBrush"],
+                Background = ResolveThemeBrush("StatusSurfaceBrush"),
                 CornerRadius = new CornerRadius(5),
                 Padding = new Thickness(6, 2, 6, 2),
                 Child = new TextBlock
                 {
                     Text = manifest.ExecutionModel,
                     FontSize = 10,
-                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
                 }
             });
             details.Children.Add(titleRow);
             details.Children.Add(new TextBlock
             {
                 Text = manifest.Summary,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"],
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
 
@@ -799,14 +799,14 @@ public sealed partial class MainWindow : Window
             {
                 Text = "Version",
                 FontSize = 11,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
             });
             var version = new TextBlock
             {
                 Text = manifest.Version,
                 FontSize = 11,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"]
+                Foreground = ResolveThemeBrush("PageTextBrush")
             };
             Grid.SetColumn(version, 1);
             metadata.Children.Add(version);
@@ -814,7 +814,7 @@ public sealed partial class MainWindow : Window
             {
                 Text = "Licence",
                 FontSize = 11,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
             };
             Grid.SetColumn(licenseLabel, 2);
             metadata.Children.Add(licenseLabel);
@@ -823,7 +823,7 @@ public sealed partial class MainWindow : Window
                 Text = manifest.License,
                 FontSize = 11,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"],
+                Foreground = ResolveThemeBrush("PageTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             };
             Grid.SetColumn(license, 3);
@@ -833,7 +833,7 @@ public sealed partial class MainWindow : Window
             {
                 Text = $"Source : {manifest.Publisher} · {manifest.DistributionSummary}",
                 FontSize = 11,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"],
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
             Grid.SetColumn(details, 1);
@@ -842,7 +842,7 @@ public sealed partial class MainWindow : Window
             var actions = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             actions.Children.Add(new Border
             {
-                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StatusSurfaceBrush"],
+                Background = ResolveThemeBrush("StatusSurfaceBrush"),
                 CornerRadius = new CornerRadius(7),
                 Padding = new Thickness(8, 5, 8, 5),
                 Child = new TextBlock
@@ -850,7 +850,7 @@ public sealed partial class MainWindow : Window
                     Text = "Non installé",
                     FontSize = 11,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
                 }
             });
             var detailsButton = new Button { Content = "Détails du mod" };
