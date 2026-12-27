@@ -48,8 +48,8 @@
   <!-- Les composants Mods doivent être embarqués dans le package applicatif aux chemins attendus par l'installateur et le launcher. -->
   <Target Name="PublishModsComponents" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
     <PropertyGroup>
-      <ModsServicePublishDir>$(PublishDir)Mods\Service\</ModsServicePublishDir>
-      <ModsAgentPublishDir>$(PublishDir)Mods\Agent\</ModsAgentPublishDir>
+      <ModsServicePublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Service'))\</ModsServicePublishDir>
+      <ModsAgentPublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Agent'))\</ModsAgentPublishDir>
     </PropertyGroup>
     <MSBuild
       Projects="$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj"
