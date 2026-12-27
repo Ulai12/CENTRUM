@@ -573,3 +573,7 @@ Fin de la mémoire de référence CENTRUM.
 
 - Catalogue Mods : `ModCatalog.All` est désormais la source de vérité des fiches et la page Mods génère ses cartes depuis cette collection ; les métadonnées n'ont plus une copie distincte dans le XAML. Le catalogue reste statique et le registre d'installation/activation n'existe pas encore.
 - Modèle de tests : le workflow exécute `ModContracts.Tests` et `scripts/Test-ModsArchitecture.ps1` ; ces contrôles doivent être confirmés sur le dernier HEAD et ne remplacent pas les tests Windows runtime.
+
+- Packaging : `Centrum.csproj` exécute maintenant le publish du service et de l'agent dans `Mods/Service` et `Mods/Agent` sous le dossier de publication principal. Le workflow vérifie la présence des deux exécutables ; les chemins de publish sont normalisés en chemins absolus.
+- PR #13 mise à jour pour refléter le périmètre P1-P4, les travaux réellement intégrés et les points encore ouverts. Elle reste en brouillon, head `FRONTEND-iA`, base `main`, sans merge.
+- Comparaison au dernier contrôle : `FRONTEND-iA` est 64 commits en avance sur `main`, 0 commit en retard ; aucun changement n'a été envoyé sur `main`.
