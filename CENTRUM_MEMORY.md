@@ -801,3 +801,13 @@ Fin de la mémoire de référence CENTRUM.
 - Cause exacte : une ancienne ligne `actions.Children.Add(toggleButton)` subsistait après le déplacement de la déclaration du bouton dans la branche `if (isTool)`. Le compilateur signalait `CS0103` dans `MainWindow.xaml.cs`.
 - La référence résiduelle a été supprimée dans le commit `a136608a516eecf790297d3949eca057f6970c18`.
 - Nouveau run de validation : #606, URL `https://github.com/Ulai12/CENTRUM/actions/runs/52103966141`, encore en cours au moment de cette note. Ne pas annoncer le build final réussi avant son résultat.
+
+
+## 47. Correction du test ModToolRunner — 27/12/2026
+
+- Le run Windows #606 (52103966141) a confirmé les étapes Rust, publication WinUI/.NET 11, intégration de ModCore, compilation du service et de l'agent, puis tests IPC réussis.
+- L'étape ModToolRunner.Tests a échoué car le nom ModToolRunner était résolu comme namespace dans le projet de test, et non comme le type statique Centrum.Mods.ModToolRunner.
+- Correction appliquée dans ModToolRunner.Tests/Program.cs : les appels et le type ModToolAction utilisent maintenant le nom pleinement qualifié global::Centrum.Mods.ModToolRunner.
+- Commit correctif : beb9bd16e3292b69396715118531da3bae83f41a.
+- Le workflow du commit correctif doit encore être observé. Les tests du runner ne sont pas encore validés.
+- Le run #606 était déclenché par une fusion de test de PR #13 ; cette note ne demande aucune action sur cette PR.
