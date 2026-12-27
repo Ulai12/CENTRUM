@@ -219,3 +219,15 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Déclaration d'un workspace Cargo à la racine pour permettre à l'action de configuration Rust et à son cache de détecter le crate imbriqué.
 - Correction du test FFI : l'appel depuis le sous-module de test utilise désormais le chemin absolu de crate `crate::centrum_mod_install_package`.
 - Le run GitHub Actions `52100550564` confirme les tests Rust et le build Release Rust réussis. Au dernier contrôle, la publication WinUI/.NET 11 était encore en cours ; aucun succès global n'est annoncé avant la fin du workflow.
+
+
+## 17. Package de diagnostic et correction CI — 27/12/2026
+
+- Le workflow cherchait la DLL sous le répertoire local du crate, mais le workspace Cargo racine place le binaire compilé dans `target/release/centrum_mod_core.dll`. Le chemin de copie a été corrigé.
+- L'interface désactive le bouton d'import lorsque le pont ModCore est indisponible et affiche le motif d'indisponibilité.
+- La page Mods indique explicitement que SHA-256 confirme l'intégrité du package, pas l'identité de son éditeur, et qu'aucun code de mod n'est exécuté actuellement.
+- Ajout de `samples/Mods/CENTRUM.DiagnosticSample` : payload JSON inerte, sans permission ni exécution.
+- Le script `scripts/New-SampleModPackage.ps1` calcule l'empreinte du payload, produit un manifeste conforme au schéma 1, crée le ZIP et relit les entrées pour vérifier la cohérence du package.
+- La CI génère `artifacts/sample-mod/CENTRUM-Diagnostic-Sample.zip` avant de publier l'artefact de validation.
+- Ce mod sert à tester l'import, la validation du manifeste, la vérification SHA-256 et l'installation transactionnelle. Il ne valide pas encore enable/disable/remove ni l'exécution d'un mod.
+- Le nouveau run CI doit être contrôlé sur le HEAD final avant de déclarer la réussite.
