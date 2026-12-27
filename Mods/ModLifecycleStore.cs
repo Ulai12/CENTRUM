@@ -16,6 +16,8 @@ public static class ModLifecycleStore
 
     private sealed class StateDocument
     {
+        public StateDocument() { }
+
         public int SchemaVersion { get; set; } = StateSchemaVersion;
         public List<ModLifecycleEntry> Mods { get; set; } = new();
     }
@@ -91,9 +93,9 @@ public static class ModLifecycleStore
                 id + "-" + DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmssfff") + "-" +
                 Guid.NewGuid().ToString("N"));
 
+            StateDocument state = LoadState();
             Directory.Move(packagePath, destination);
 
-            StateDocument state = LoadState();
             state.Mods.RemoveAll(
                 entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase));
             SaveState(state);
