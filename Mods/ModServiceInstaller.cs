@@ -104,10 +104,26 @@ try {
     $sourceFiles = @(Get-ChildItem -LiteralPath $source -File -Recurse -Force)
     if ($sourceFiles.Count -eq 0) { throw 'Le package du service est vide.' }
 
+    # Windows PowerShell 5.1 runs on .NET Framework, which has no Path.GetRelativePath().
+    # Build a canonical relative path using APIs available on both .NET Framework and modern .NET.
+    function Get-SafeRelativePath([string]$Root, [string]$Candidate) {
+        $rootFull = [IO.Path]::GetFullPath($Root)
+        $rootPrefix = $rootFull.TrimEnd([char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)) + [IO.Path]::DirectorySeparatorChar
+        $candidateFull = [IO.Path]::GetFullPath($Candidate)
+        if (-not $candidateFull.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Le fichier source sort du dossier du service : $Candidate"
+        }
+        $relativePath = $candidateFull.Substring($rootPrefix.Length)
+        if ([string]::IsNullOrWhiteSpace($relativePath)) {
+            throw "Chemin relatif vide pour le fichier source : $Candidate"
+        }
+        return $relativePath
+    }
+
     $stage = 'CopyAndVerifyPayload'
     Write-InstallLog "Payload files: $($sourceFiles.Count)"
     foreach ($file in $sourceFiles) {
-        $relative = [IO.Path]::GetRelativePath($source, $file.FullName)
+        $relative = Get-SafeRelativePath -Root $source -Candidate $file.FullName
         $target = Join-Path $staging $relative
         $targetDirectory = Split-Path -Parent $target
         New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
