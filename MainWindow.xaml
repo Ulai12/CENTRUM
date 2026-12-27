@@ -795,9 +795,9 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
                       <TextBlock Text="Délai du centrage automatique" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
-                      <TextBlock x:Name="AutoDelayDescription" Text="220 ms · Laisse aux nouvelles fenêtres le temps de se stabiliser." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      <TextBlock x:Name="AutoDelayDescription" Text="0 ms · Centrage immédiat, sans animation." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Slider x:Name="AutoDelaySlider" Grid.Column="1" Minimum="50" Maximum="1000" StepFrequency="10" SnapsTo="StepValues" VerticalAlignment="Center" ValueChanged="AutoDelaySlider_ValueChanged" />
+                    <Slider x:Name="AutoDelaySlider" Grid.Column="1" Minimum="0" Maximum="1000" StepFrequency="10" SnapsTo="StepValues" VerticalAlignment="Center" ValueChanged="AutoDelaySlider_ValueChanged" />
                   </Grid>
                 </StackPanel>
               </Border>
