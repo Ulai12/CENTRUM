@@ -72,8 +72,8 @@ Do not publish prerelease packages until the updater, release feed selection, do
 
 1. Validate the public SemVer input.
 2. Derive the package version using the compatibility mapping.
-3. Build the app, Mods service, and Mods agent with identical package/build metadata.
-4. Run CI validation before publishing.
+3. Build the app, Mods service, Mods agent, and Rust ModCore library with identical package/build metadata; copy the native DLL into the application package and verify all required files.
+4. Run version mapping, Rust, IPC, Tool runner, and architecture validation in the release workflow before packaging.
 5. Package with Velopack using the derived package version.
 6. Publish the matching Git tag and GitHub Release.
 7. Record artifact hashes and release provenance.
