@@ -14,6 +14,7 @@ public static class ModCoreBridge
     private const int MaximumManifestBytes = 1_048_576;
     private static IntPtr _libraryHandle;
     private static ValidateManifestDelegate? _validateManifest;
+    private static InstallPackageDelegate? _installPackage;
     private static string? _unavailableReason;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -21,6 +22,9 @@ public static class ModCoreBridge
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int ValidateManifestDelegate(IntPtr data, nuint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int InstallPackageDelegate(IntPtr archivePath, nuint archivePathLength, IntPtr installRoot, nuint installRootLength);
 
     static ModCoreBridge()
     {
@@ -38,6 +42,7 @@ public static class ModCoreBridge
             {
                 IntPtr versionExport = NativeLibrary.GetExport(handle, "centrum_mod_core_abi_version");
                 IntPtr validateExport = NativeLibrary.GetExport(handle, "centrum_mod_validate_manifest_json");
+                IntPtr installExport = NativeLibrary.GetExport(handle, "centrum_mod_install_package");
                 var getVersion = Marshal.GetDelegateForFunctionPointer<GetAbiVersionDelegate>(versionExport);
                 uint actualVersion = getVersion();
                 if (actualVersion != ExpectedAbiVersion)
@@ -47,6 +52,7 @@ public static class ModCoreBridge
                 }
 
                 _validateManifest = Marshal.GetDelegateForFunctionPointer<ValidateManifestDelegate>(validateExport);
+                _installPackage = Marshal.GetDelegateForFunctionPointer<InstallPackageDelegate>(installExport);
                 _libraryHandle = handle;
             }
             catch
@@ -58,6 +64,7 @@ public static class ModCoreBridge
         catch (Exception exception)
         {
             _validateManifest = null;
+            _installPackage = null;
             _unavailableReason = $"ModCore indisponible : {exception.Message}";
         }
     }
@@ -105,6 +112,89 @@ public static class ModCoreBridge
         }
     }
 
+    /// <summary>
+    /// Installe un package ZIP dans le répertoire utilisateur géré par CENTRUM.
+    /// La bibliothèque vérifie le manifeste, les chemins et les SHA-256 avant publication.
+    /// Aucun code du package n'est exécuté.
+    /// </summary>
+    public static ModCoreInstallResult InstallPackage(string packagePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
+
+        InstallPackageDelegate? installer = _installPackage;
+        if (installer is null)
+        {
+            return new ModCoreInstallResult(false, false, -1000,
+                _unavailableReason ?? "Le cœur Rust ModCore n'est pas chargé.");
+        }
+
+        string fullPackagePath;
+        try
+        {
+            fullPackagePath = Path.GetFullPath(packagePath);
+            if (!File.Exists(fullPackagePath) ||
+                !string.Equals(Path.GetExtension(fullPackagePath), ".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return new ModCoreInstallResult(true, false, -1003,
+                    "Sélectionne une archive ZIP existante.");
+            }
+        }
+        catch (Exception exception)
+        {
+            return new ModCoreInstallResult(true, false, -1004,
+                $"Chemin du package invalide : {exception.Message}");
+        }
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        IntPtr archiveBuffer = IntPtr.Zero;
+        IntPtr rootBuffer = IntPtr.Zero;
+        try
+        {
+            archiveBuffer = Marshal.StringToCoTaskMemUTF8(fullPackagePath);
+            rootBuffer = Marshal.StringToCoTaskMemUTF8(installRoot);
+            int result = installer(
+                archiveBuffer,
+                (nuint)Encoding.UTF8.GetByteCount(fullPackagePath),
+                rootBuffer,
+                (nuint)Encoding.UTF8.GetByteCount(installRoot));
+
+            return result == 0
+                ? new ModCoreInstallResult(true, true, 0, $"Package installé dans : {installRoot}")
+                : new ModCoreInstallResult(true, false, result, DescribeInstallError(result));
+        }
+        catch (Exception exception)
+        {
+            return new ModCoreInstallResult(true, false, -1005,
+                $"Échec de l'installation ModCore : {exception.Message}");
+        }
+        finally
+        {
+            if (archiveBuffer != IntPtr.Zero)
+                Marshal.FreeCoTaskMem(archiveBuffer);
+            if (rootBuffer != IntPtr.Zero)
+                Marshal.FreeCoTaskMem(rootBuffer);
+        }
+    }
+
+    private static string DescribeInstallError(int code) => code switch
+    {
+        -30 => "Chemin d'archive ou dossier d'installation invalide.",
+        -31 => "Un chemin contient un encodage UTF-8 invalide.",
+        -32 => "L'empreinte SHA-256 d'un fichier ne correspond pas au manifeste.",
+        -33 => "Le manifeste du package est invalide.",
+        -34 => "L'archive contient un chemin ou un fichier interdit, manquant ou inattendu.",
+        -35 => "Les limites de taille ou de nombre d'entrées sont dépassées.",
+        -36 => "Le dossier cible n'est pas un dossier d'installation CENTRUM valide.",
+        -37 => "La transaction a échoué ; consulte le dossier de sauvegarde avant toute nouvelle tentative.",
+        -38 => "Erreur d'accès au fichier ou au dossier pendant l'installation.",
+        -127 => "Le cœur Rust a intercepté une panique pendant l'installation.",
+        _ => $"Erreur d'installation ModCore inconnue ({code})."
+    };
+
     private static string DescribeError(int code) => code switch
     {
         -1 => "Paramètres du buffer invalides ou manifeste vide/trop volumineux.",
@@ -129,4 +219,4 @@ public static class ModCoreBridge
     };
 }
 
-public sealed record ModCoreValidationResult(bool IsAvailable, bool IsValid, int ErrorCode, string Message);
+public sealed record ModCoreValidationResult(bool IsAvailable, bool IsValid, int ErrorCode, string Message);\n\npublic sealed record ModCoreInstallResult(bool IsAvailable, bool Succeeded, int ErrorCode, string Message);
