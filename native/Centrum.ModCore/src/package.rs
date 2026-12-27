@@ -414,7 +414,7 @@ mod tests {
         let install_root = mods.to_string_lossy().as_bytes().to_vec();
         // SAFETY: les deux vecteurs restent vivants et immobiles pendant l'appel FFI.
         let result = unsafe {
-            super::centrum_mod_install_package(
+            crate::centrum_mod_install_package(
                 archive_path.as_ptr(),
                 archive_path.len(),
                 install_root.as_ptr(),
