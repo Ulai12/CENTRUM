@@ -26,6 +26,8 @@ internal static class Program
     private const uint ControlShutdown = 0x00000005;
     private const int ErrorFailedServiceControllerConnect = 1063;
     private static readonly ConcurrentDictionary<uint, AgentPresence> Agents = new();
+    private static readonly object LogLock = new();
+    private static readonly string LogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "Mods", "ModService.log");
     private static readonly SemaphoreSlim ClientSlots = new(MaxConcurrentClients, MaxConcurrentClients);
     private static readonly ServiceMainDelegate ServiceMainCallback = ServiceMain;
     private static readonly HandlerDelegate HandlerCallback = HandleControl;
@@ -55,6 +57,7 @@ internal static class Program
         if (_statusHandle == 0) return;
 
         _cancellation = new CancellationTokenSource();
+        Log($"ServiceMain entered. PID={Environment.ProcessId}.");
         ReportStatus(ServiceStartPending, 0, 3000);
         ReportStatus(ServiceRunning, AcceptStop | AcceptShutdown, 0);
 
@@ -67,12 +70,14 @@ internal static class Program
         catch (IOException) { }
 
         ReportStatus(ServiceStopped, 0, 0);
+        Log("Service stopped cleanly.");
     }
 
     private static uint HandleControl(uint control, uint eventType, nint eventData, nint context)
     {
         if (control is ControlStop or ControlShutdown)
         {
+            Log($"SCM stop/shutdown control received: {control}.");
             ReportStatus(ServiceStopPending, 0, 3000);
             StopSignal.Set();
         }
@@ -106,8 +111,9 @@ internal static class Program
                 pipe = CreateSecurePipe(firstPipeInstance);
                 firstPipeInstance = false;
             }
-            catch
+            catch (Exception ex)
             {
+                Log($"Named pipe creation failed: {ex}");
                 if (cancellationToken.IsCancellationRequested) break;
                 await Task.Delay(500, cancellationToken);
                 continue;
@@ -130,9 +136,10 @@ internal static class Program
                 pipe.Dispose();
                 break;
             }
-            catch
+            catch (Exception ex)
             {
                 pipe.Dispose();
+                Log($"Named pipe accept failed: {ex}");
                 if (cancellationToken.IsCancellationRequested) break;
                 await Task.Delay(500, cancellationToken);
             }
@@ -177,12 +184,16 @@ internal static class Program
                         if (request is null
                             || request.ProcessId != clientProcessId
                             || request.SessionId != clientSessionId\n                            || request.ProtocolVersion != ModServiceContract.ProtocolVersion)
+                        {
+                            Log($"Rejected IPC identity/protocol mismatch. ClientPID={clientProcessId}; Session={clientSessionId}.");
                             break;
+                        }
 
                         if (request.Type == "agent.heartbeat")
                         {
                             if (clientSessionId == 0 || !IsTrustedAgentProcess(clientProcessId, clientSessionId))
                             {
+                                Log($"Rejected untrusted agent heartbeat. PID={clientProcessId}; Session={clientSessionId}.");
                                 await writer.WriteLineAsync(JsonSerializer.Serialize(
                                     new ModServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
                                         "Identité ou session de l'agent non autorisée.")));
@@ -225,6 +236,7 @@ internal static class Program
                 catch (JsonException) { }
                 catch (InvalidDataException) { }
                 catch (OperationCanceledException) { }
+                catch (Exception ex) { Log($"Unhandled IPC client error: {ex}"); }
             }
         }
         finally
@@ -267,8 +279,8 @@ internal static class Program
     {
         DateTimeOffset cutoff = DateTimeOffset.UtcNow.AddSeconds(-35);
         foreach (var entry in Agents)
-            if (entry.Value.LastHeartbeat < cutoff)
-                Agents.TryRemove(entry.Key, out _);
+            if (entry.Value.LastHeartbeat < cutoff && Agents.TryRemove(entry.Key, out _))
+                Log($"Expired inactive agent registration. PID={entry.Key}; Session={entry.Value.SessionId}.");
     }
 
     private static NamedPipeServerStream CreateSecurePipe(bool firstPipeInstance)
@@ -317,6 +329,36 @@ internal static class Program
         finally
         {
             LocalFree(descriptor);
+        }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            lock (LogLock)
+            {
+                string? directory = Path.GetDirectoryName(LogPath);
+                if (string.IsNullOrWhiteSpace(directory)) return;
+                Directory.CreateDirectory(directory);
+
+                var current = new FileInfo(LogPath);
+                if (current.Exists && current.Length > 1_048_576)
+                {
+                    string previous = LogPath + ".1";
+                    if (File.Exists(previous)) File.Delete(previous);
+                    File.Move(LogPath, previous);
+                }
+
+                File.AppendAllText(
+                    LogPath,
+                    $"{DateTimeOffset.UtcNow:O} {message}{Environment.NewLine}",
+                    Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // La journalisation ne doit jamais empêcher le service de répondre au SCM.
         }
     }
 
