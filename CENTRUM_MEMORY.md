@@ -570,3 +570,6 @@ Fin de la mémoire de référence CENTRUM.
 - P4 : gestion complète du cycle de vie (installer, mettre à jour, activer, désactiver, désinstaller) reste ouverte ; l'UI actuelle expose un catalogue statique et des commandes service/agent seulement.
 - L'historique accessible ne restitue pas le libellé exact de F4 ni toutes les descriptions détaillées du rapport d'audit. Ne pas inventer ce constat ; demander à l'utilisateur de renvoyer le rapport source pour confirmer que le tracker n'omet aucun critère.
 - .NET 11, WinUI 3, Windows App SDK 2.7.2 et x64 restent inchangés. Pas de release publiée.
+
+- Catalogue Mods : `ModCatalog.All` est désormais la source de vérité des fiches et la page Mods génère ses cartes depuis cette collection ; les métadonnées n'ont plus une copie distincte dans le XAML. Le catalogue reste statique et le registre d'installation/activation n'existe pas encore.
+- Modèle de tests : le workflow exécute `ModContracts.Tests` et `scripts/Test-ModsArchitecture.ps1` ; ces contrôles doivent être confirmés sur le dernier HEAD et ne remplacent pas les tests Windows runtime.
