@@ -34,7 +34,7 @@ Ce suivi consolide les constats récupérables de l'audit partagé et les travau
 |---|---|---|
 | Contrats IPC partagés | Projet `ModContracts` référencé par application, service et agent ; DTO uniques | **Implémenté** |
 | Version du protocole | Version explicite et validation centralisée | **Implémenté** |
-| Catalogue unique | Une source de vérité pour fiches, état installé et capacités | **Ouvert** — catalogue encore statique et UI partiellement codée en dur |
+| Catalogue unique | Une source de vérité pour les fiches et rendu de l'interface | **Partiel** — `ModCatalog.All` alimente maintenant les cartes UI ; le catalogue reste statique et l'état installé n'est pas encore centralisé |
 | Compatibilité | Définir les versions Windows, architectures et versions de protocole acceptées | **Partiel** — version IPC vérifiée, matrice de compatibilité mods à faire |
 | Tests | Tests de sérialisation/version et invariants statiques dans la CI | **Débuté** — tests d'intégration Windows, multi-session et cycle de vie manquants |
 
