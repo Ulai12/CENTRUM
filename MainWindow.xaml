@@ -956,13 +956,22 @@
                 <StackPanel Spacing="3">
                   <TextBlock Text="CATALOGUE" Style="{StaticResource SectionLabelStyle}" />
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                  <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Border Grid.Column="1" Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" VerticalAlignment="Center">
-                  <TextBlock x:Name="ModsCatalogCountText" Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
-                </Border>
+                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                  <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" HorizontalAlignment="Right">
+                    <TextBlock x:Name="ModsCatalogCountText" Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  </Border>
+                  <Button x:Name="ModPackageInstallButton" Content="Importer un package ZIP" Click="InstallModPackage_Click" />
+                </StackPanel>
               </Grid>
 
               <StackPanel x:Name="ModsCatalogList" Spacing="12" />
+
+              <StackPanel Spacing="8">
+                <TextBlock Text="PACKAGES INSTALLÉS" Style="{StaticResource SectionLabelStyle}" />
+                <StackPanel x:Name="InstalledModsList" Spacing="10" />
+              </StackPanel>
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="8">
