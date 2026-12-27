@@ -37,4 +37,10 @@ public static class ModCatalog
             "La modification n'est pas persistée dans les fichiers système et peut disparaître au redémarrage.",
             "CENTRUM devra conserver l'attribution, la licence GPL-3.0 et les notices requises si le code ou un binaire est redistribué."
         });
+
+    /// <summary>Source de vérité unique des extensions connues par CENTRUM.</summary>
+    public static IReadOnlyList<ModManifest> All { get; } = Array.AsReadOnly(new[] { DragDropNormalizer });
+
+    public static ModManifest? FindById(string id) =>
+        All.FirstOrDefault(mod => string.Equals(mod.Id, id, StringComparison.OrdinalIgnoreCase));
 }
