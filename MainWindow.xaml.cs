@@ -61,6 +61,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        BuildModsCatalog();
         Root.Loaded += (_, _) => AttachButtonMotion(Root);
         AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
@@ -726,10 +727,146 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OpenDragDropNormalizerDetails_Click(object sender, RoutedEventArgs e)
+    private void BuildModsCatalog()
     {
-        OpenModDetails(ModCatalog.DragDropNormalizer);
+        ModsCatalogList.Children.Clear();
+        IReadOnlyList<ModManifest> manifests = ModCatalog.All;
+        ModsCatalogCountText.Text = manifests.Count == 1
+            ? "1 mod référencé"
+            : $"{manifests.Count} mods référencés";
+
+        foreach (ModManifest manifest in manifests)
+        {
+            var grid = new Grid { ColumnSpacing = 16, RowSpacing = 12 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var icon = new Border
+            {
+                Width = 52,
+                Height = 52,
+                CornerRadius = new CornerRadius(12),
+                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["BrandSoftBrush"],
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = new FontIcon
+                {
+                    Glyph = "\\uE8A7",
+                    FontSize = 24,
+                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["AccentTextBrush"],
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            grid.Children.Add(icon);
+
+            var details = new StackPanel { Spacing = 7 };
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            titleRow.Children.Add(new TextBlock
+            {
+                Text = manifest.Name,
+                FontSize = 17,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"],
+                TextWrapping = TextWrapping.Wrap
+            });
+            titleRow.Children.Add(new Border
+            {
+                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StatusSurfaceBrush"],
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 2, 6, 2),
+                Child = new TextBlock
+                {
+                    Text = manifest.ExecutionModel,
+                    FontSize = 10,
+                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                }
+            });
+            details.Children.Add(titleRow);
+            details.Children.Add(new TextBlock
+            {
+                Text = manifest.Summary,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"],
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            var metadata = new Grid { ColumnSpacing = 14, RowSpacing = 4 };
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            metadata.Children.Add(new TextBlock
+            {
+                Text = "Version",
+                FontSize = 11,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+            });
+            var version = new TextBlock
+            {
+                Text = manifest.Version,
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"]
+            };
+            Grid.SetColumn(version, 1);
+            metadata.Children.Add(version);
+            var licenseLabel = new TextBlock
+            {
+                Text = "Licence",
+                FontSize = 11,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+            };
+            Grid.SetColumn(licenseLabel, 2);
+            metadata.Children.Add(licenseLabel);
+            var license = new TextBlock
+            {
+                Text = manifest.License,
+                FontSize = 11,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["PageTextBrush"],
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetColumn(license, 3);
+            metadata.Children.Add(license);
+            details.Children.Add(metadata);
+            details.Children.Add(new TextBlock
+            {
+                Text = $"Source : {manifest.Publisher} · {manifest.DistributionSummary}",
+                FontSize = 11,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"],
+                TextWrapping = TextWrapping.Wrap
+            });
+            Grid.SetColumn(details, 1);
+            grid.Children.Add(details);
+
+            var actions = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            actions.Children.Add(new Border
+            {
+                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["StatusSurfaceBrush"],
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(8, 5, 8, 5),
+                Child = new TextBlock
+                {
+                    Text = "Non installé",
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SecondaryTextBrush"]
+                }
+            });
+            var detailsButton = new Button { Content = "Détails du mod" };
+            detailsButton.Click += (_, _) => OpenModDetails(manifest);
+            actions.Children.Add(detailsButton);
+            Grid.SetColumn(actions, 2);
+            grid.Children.Add(actions);
+
+            ModsCatalogList.Children.Add(new Border
+            {
+                Style = Application.Current.Resources["CentrumCardStyle"] as Style,
+                Child = grid
+            });
+        }
     }
+
 
     private void OpenModDetails(ModManifest manifest)
     {
