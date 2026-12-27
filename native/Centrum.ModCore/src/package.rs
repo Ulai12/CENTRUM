@@ -80,7 +80,7 @@ fn read_package_manifest(
     }
 
     let index = manifest_index.ok_or(PackageInstallError::InvalidArchive)?;
-    let mut entry = archive.by_index(index).map_err(map_zip_error)?;
+    let entry = archive.by_index(index).map_err(map_zip_error)?;
     if entry.size() > MAX_MANIFEST_BYTES {
         return Err(PackageInstallError::SizeLimitExceeded);
     }
@@ -304,7 +304,6 @@ pub fn install_package(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
     use std::time::{SystemTime, UNIX_EPOCH};
     use zip::write::SimpleFileOptions;
     use zip::ZipWriter;
