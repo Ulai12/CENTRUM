@@ -9,6 +9,10 @@
     <AssemblyName>CENTRUM.ModAgent</AssemblyName>
     <AssemblyTitle>CENTRUM Mod Agent</AssemblyTitle>
     <Product>CENTRUM</Product>
+    <Company>JULAI LABS</Company>
+    <Authors>JULAI LABS</Authors>
+    <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
+    <InformationalVersion>$(Version)</InformationalVersion>
     <FileDescription>CENTRUM Mod Agent</FileDescription>
     <Version>1.0.17</Version>
   </PropertyGroup>
