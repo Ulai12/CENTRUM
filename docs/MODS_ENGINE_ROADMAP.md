@@ -191,3 +191,13 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - L'installation est préparée dans `.staging`. Le remplacement d'une version existante passe par `.backup` et des renommages sur le même volume ; en cas d'échec de publication, la version précédente est restaurée.
 - Des tests Rust couvrent l'installation valide, les empreintes incorrectes, la traversée de chemin, les fichiers inattendus et le remplacement d'une version.
 - Limites : ce gestionnaire Rust n'est pas encore exposé au pont C# ni appelé par l'interface ; il n'effectue aucun téléchargement, aucune signature éditeur et aucune exécution de mod. La restauration après coupure brutale de courant et la défense contre un acteur local ayant les mêmes droits restent à compléter avant distribution large.
+
+
+## 14. Quatrième implémentation — API d'installation C ABI et C#
+
+- Ajout de `centrum_mod_install_package` : reçoit deux buffers UTF-8 bornés, appelle le gestionnaire ZIP Rust, ne conserve aucun pointeur et intercepte les paniques.
+- Codes d'erreur FFI documentés côté pont : intégrité, manifeste, contenu interdit, limites, cible, transaction et accès disque.
+- `ModCoreBridge.InstallPackage` appelle cette API depuis le processus utilisateur, vérifie que le fichier choisi existe et porte l'extension ZIP, et installe dans `%LOCALAPPDATA%/CENTRUM/Mods`.
+- Les buffers UTF-8 alloués par .NET sont libérés dans `finally`. Le service Windows privilégié n'est pas impliqué.
+- Un test Rust appelle le contrat FFI avec des chemins UTF-8 et vérifie le fichier installé.
+- Cette étape ne fournit pas encore de sélecteur de fichier ou de bouton dans l'interface, ni de registre persistant, enable/disable/remove, signature éditeur ou runtime natif.
