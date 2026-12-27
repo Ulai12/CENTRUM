@@ -31,7 +31,7 @@ try {
         name = 'CENTRUM Diagnostic Sample'
         publisher = 'CENTRUM'
         version = '1.0.0'
-        description = 'Package inerte pour valider le pipeline Mods de CENTRUM.'
+        description = 'Mod Tool declaratif de diagnostic pour valider le moteur Mods de CENTRUM.'
         executionModel = 'tool'
         entryPoint = 'payload/diagnostic.json'
         architectures = @('x64')
