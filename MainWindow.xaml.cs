@@ -733,6 +733,9 @@ public sealed partial class MainWindow : Window
     private void BuildModsCatalog()
     {
         ModsCatalogList.Children.Clear();
+        ModCoreStatusText.Text = ModCoreBridge.IsAvailable
+            ? "Moteur Rust : bibliothèque chargée · ABI compatible"
+            : "Moteur Rust : bibliothèque native absente ou incompatible";
         IReadOnlyList<ModManifest> manifests = ModCatalog.All;
         ModsCatalogCountText.Text = manifests.Count == 1
             ? "1 mod référencé"
