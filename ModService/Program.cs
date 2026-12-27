@@ -104,6 +104,16 @@ internal static class Program
             {
                 pipe = CreateSecurePipe(firstPipeInstance);
                 firstPipeInstance = false;
+            }
+            catch
+            {
+                if (cancellationToken.IsCancellationRequested) break;
+                await Task.Delay(500, cancellationToken);
+                continue;
+            }
+
+            try
+            {
                 await pipe.WaitForConnectionAsync(cancellationToken);
 
                 if (!ClientSlots.Wait(0))
@@ -240,7 +250,7 @@ internal static class Program
                 openMode |= fileFlagFirstPipeInstance;
 
             nint rawHandle = CreateNamedPipe(
-                @"\\.\pipe\\" + PipeName,
+                @"\\.\pipe\" + PipeName,
                 openMode,
                 pipeTypeByte | pipeReadModeByte | pipeWait | pipeRejectRemoteClients,
                 MaxConcurrentClients,
