@@ -957,50 +957,11 @@
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                 </StackPanel>
                 <Border Grid.Column="1" Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" VerticalAlignment="Center">
-                  <TextBlock Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock x:Name="ModsCatalogCountText" Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
                 </Border>
               </Grid>
 
-              <Border Style="{StaticResource CentrumCardStyle}">
-                <Grid ColumnSpacing="16" RowSpacing="12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <Border Width="52" Height="52" CornerRadius="12" Background="{ThemeResource BrandSoftBrush}" VerticalAlignment="Top">
-                    <FontIcon Glyph="&#xE8A7;" FontSize="24" Foreground="{ThemeResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                  <StackPanel Grid.Column="1" Spacing="7">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="DragDropNormalizer" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="5" Padding="6,2">
-                        <TextBlock Text="Startup task" FontSize="10" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      </Border>
-                    </StackPanel>
-                    <TextBlock Text="Ajuste l’apparence de l’overlay de glisser-déposer de Windows 11 en modifiant une ressource graphique du thème en mémoire." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                    <Grid ColumnSpacing="14" RowSpacing="5">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock Text="Version" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock Grid.Column="1" Text="1.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                      <TextBlock Grid.Column="2" Text="Licence" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock Grid.Column="3" Text="GPL-3.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
-                    </Grid>
-                    <TextBlock Text="Source : krlvm · Dernière release upstream connue : 08/06/2022 · Binaire non fourni par CENTRUM" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
-                    <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="8,5">
-                      <TextBlock Text="Non installé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
-                    </Border>
-                    <Button Content="Détails du mod" Click="OpenDragDropNormalizerDetails_Click" />
-                  </StackPanel>
-                </Grid>
-              </Border>
+              <StackPanel x:Name="ModsCatalogList" Spacing="12" />
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="8">
