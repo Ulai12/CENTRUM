@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
 description = "CENTRUM native core for validating extension manifests"
+authors = ["JULAI LABS"]
 
 [lib]
 name = "centrum_mod_core"
