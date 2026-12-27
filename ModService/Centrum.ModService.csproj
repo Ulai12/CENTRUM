@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>CENTRUM.ModService</AssemblyName>
+    <Version>1.17.0</Version>
     <AssemblyTitle>CENTRUM Mod Service</AssemblyTitle>
     <Product>CENTRUM</Product>
     <Company>JULAI LABS</Company>
@@ -18,7 +19,6 @@
     <BuildCommit Condition="'$(BuildCommit)' == ''">working-tree</BuildCommit>
     <InformationalVersion>$(Version)+build.$(BuildNumber).sha.$(BuildCommit)</InformationalVersion>
     <FileDescription>CENTRUM Mod Service</FileDescription>
-    <Version>1.17.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ModContracts\Centrum.ModContracts.csproj" />
