@@ -115,3 +115,10 @@ La CI doit être exécutée sur le HEAD final après ces changements. Les tests 
 - **Démarrage SCM :** le service n'annonce `Running` qu'après la création du canal IPC. Un délai de démarrage de 10 secondes est appliqué.
 - **Tests automatisés :** projet de tests sans dépendance externe pour la sérialisation/version du contrat ; script CI de vérification des invariants d'architecture et de sécurité.
 - **Encore ouvert :** authentification cryptographique de l'agent, signature Authenticode, helper d'installation privilégié signé, tests d'intégration SCM réels, catalogue dynamique unique, cycle de vie des mods et tests multi-session.
+
+
+## Catalogue unique — première étape
+
+- `ModCatalog.All` est désormais la source de vérité des fiches connues.
+- La page Mods construit ses cartes depuis cette collection ; les métadonnées de nom, résumé, version, licence, éditeur et distribution ne sont plus recopiées dans le XAML.
+- Le catalogue reste local et statique. Il n'existe pas encore de catalogue distant signé ni de registre central de l'état installé/activé. Ces deux capacités restent dans le périmètre P3/P4.
