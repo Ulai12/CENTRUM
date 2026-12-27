@@ -104,3 +104,14 @@ La CI doit être exécutée sur le HEAD final après ces changements. Les tests 
 - Les lectures de réponse de l'application et de l'agent sont limitées à trois secondes. Une réponse absente ne doit plus immobiliser l'interface ni interrompre durablement la boucle de heartbeat.
 - **Non résolu avant publication :** les exécutables ne sont pas signés. L'empreinte SHA-256 calculée uniquement entre une source et sa copie ne constitue pas une racine de confiance contre le remplacement du package utilisateur. F1 et F3 nécessitent un certificat de signature de code et une chaîne de build/distribution signée, ou un installateur privilégié signé à opérations fixes. Ne pas présenter ces points comme corrigés.
 - Validation CI : compilation .NET 11 et parsing PowerShell. Les tests Windows runtime de création de canal, identité serveur, installation/rollback et désinstallation restent requis.
+
+
+## Remédiation P2/P3 — préparation 0.017 (en cours)
+
+- **Contrat IPC partagé :** le projet `ModContracts` est référencé par l'application, le service et l'agent. Les DTO de requête/réponse ne sont plus redéfinis localement dans le service. La version de protocole est explicite et vérifiée par les trois composants.
+- **Authentification de l'agent (renforcement partiel) :** le service compare le PID annoncé au PID obtenu depuis le canal, contrôle la session Windows, vérifie que l'image du processus porte le nom exact de l'agent et limite les heartbeats. Ce contrôle n'est pas une preuve cryptographique ; la signature et la validation Authenticode restent nécessaires.
+- **Quotas :** au plus 8 clients IPC simultanés, messages de 4096 caractères maximum, 32 messages par connexion, délai d'inactivité de 15 secondes et limitation de fréquence des heartbeats.
+- **Journalisation :** journal du service dans `%ProgramData%\\CENTRUM\\Logs\\Mods\\ModService.log`, rotation à 1 Mio avec un fichier précédent. Le programme ne doit pas tomber en panne si le journal n'est pas accessible.
+- **Démarrage SCM :** le service n'annonce `Running` qu'après la création du canal IPC. Un délai de démarrage de 10 secondes est appliqué.
+- **Tests automatisés :** projet de tests sans dépendance externe pour la sérialisation/version du contrat ; script CI de vérification des invariants d'architecture et de sécurité.
+- **Encore ouvert :** authentification cryptographique de l'agent, signature Authenticode, helper d'installation privilégié signé, tests d'intégration SCM réels, catalogue dynamique unique, cycle de vie des mods et tests multi-session.
