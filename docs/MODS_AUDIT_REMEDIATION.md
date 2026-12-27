@@ -26,6 +26,7 @@ Ce suivi consolide les constats récupérables de l'audit partagé et les travau
 | Quotas | 8 clients simultanés, 4096 caractères/message, 32 messages/connexion, idle timeout 15 s | **Implémenté dans le code** |
 | Journalisation | Journal rotatif sous ProgramData, erreurs IPC/pipe et expirations tracées | **Implémenté dans le code** |
 | Gestion des erreurs | Exceptions IPC capturées, erreurs de création/acceptation du canal tracées, démarrage SCM conditionné à la disponibilité du canal | **Implémenté dans le code** |
+| Packaging | Le publish principal embarque maintenant le service et l'agent dans `Mods/Service` et `Mods/Agent`, avec vérification CI des exécutables | **Implémenté dans le code/CI** — validation du package final encore requise |
 | Récupération | Installation transactionnelle, rollback, nettoyage du service et des fichiers | **À tester sur Windows** — aucune validation runtime ne doit être supposée |
 
 ## P3 — Architecture
