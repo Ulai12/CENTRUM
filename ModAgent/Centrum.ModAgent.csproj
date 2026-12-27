@@ -12,9 +12,13 @@
     <Company>JULAI LABS</Company>
     <Authors>JULAI LABS</Authors>
     <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
-    <InformationalVersion>$(Version)</InformationalVersion>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">local</BuildNumber>
+    <BuildCommit Condition="'$(BuildCommit)' == ''">working-tree</BuildCommit>
+    <InformationalVersion>$(Version)+build.$(BuildNumber).sha.$(BuildCommit)</InformationalVersion>
     <FileDescription>CENTRUM Mod Agent</FileDescription>
-    <Version>1.0.17</Version>
+    <Version>1.17.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ModContracts\Centrum.ModContracts.csproj" />
