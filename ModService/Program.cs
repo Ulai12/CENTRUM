@@ -196,7 +196,7 @@ internal static class Program
                         }
 
                         PruneInactiveAgents();
-                        var response = new ServiceResponse(
+                        var response = new ModServiceResponse(
                             "ok", "running", Environment.ProcessId, Agents.Count,
                             request.Type == "status" ? "Service opérationnel." : "Message reçu.");
                         await writer.WriteLineAsync(JsonSerializer.Serialize(response));
