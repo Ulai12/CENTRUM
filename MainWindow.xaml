@@ -932,6 +932,7 @@
                     <TextBlock Text="Le service Windows supervisera les modules en arrière-plan. Un agent dédié restera dans votre session pour les fenêtres, les interactions et les extensions de bureau." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     <StackPanel Spacing="5">
                       <TextBlock x:Name="ModServiceStatusText" Text="Service : fondation en préparation" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock x:Name="ModCoreStatusText" Text="Moteur Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                       <TextBlock Text="Agent utilisateur : architecture séparée" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                       <TextBlock Text="Isolation : un processus distinct selon le type de mod" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                     </StackPanel>
