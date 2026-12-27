@@ -637,3 +637,17 @@ Fin de la mémoire de référence CENTRUM.
 - La fenêtre principale CENTRUM est déjà centrée par `CenterMainWindow()` avant `Activate()` lorsque `CenterMainOnLaunch` est activé ; cela évite de montrer un déplacement initial de CENTRUM elle-même. Le lancement réduit dans la zone de notification reste volontairement distinct.
 - Limite technique : `EVENT_OBJECT_SHOW` est émis au moment où une fenêtre tierce devient visible. Le mode immédiat supprime le délai ajouté par CENTRUM et l'animation de déplacement, mais ne peut garantir l'absence absolue d'une première frame flashée par l'application cible avant le rappel Windows.
 - CI et essais Windows réels à contrôler sur le HEAD final ; ne pas présenter le comportement sans flash comme universellement garanti. Aucun tag ni release publié.
+
+
+## 32. Refonte du moteur Mods inspirée de Windhawk — 27/12/2026
+
+- Diagnostic confirmé sur FRONTEND-iA : `ModCatalog.All` est statique et ne contient qu'une fiche d'exemple ; `ModService` ne fait que la supervision IPC/heartbeats ; `ModAgent` ne télécharge, n'installe ni n'exécute de mod ; `ModDetailsWindow` affiche les métadonnées. Il n'existe pas encore de cycle de vie opérationnel complet.
+- La CI du HEAD initial `fd3ce1323aa15eff2bd6f5ebd508d001045cd92d` a été contrôlée : le run #445 / ID 52094395192 est terminé avec conclusion `success`. Cela valide les étapes CI présentes, pas les scénarios d'exécution de mods sur Windows.
+- L'utilisateur souhaite atteindre un niveau de capacités comparable à Windhawk et intégrer Rust et les langages natifs nécessaires.
+- Architecture cible documentée dans `docs/MODS_ENGINE_ROADMAP.md` : WinUI 3/C# pour l'interface ; .NET 11 pour service et agent ; Rust pour le cœur de gestion (catalogue, validation, installation, versions, rollback, état) ; C++/Clang pour SDK et runtime natif ciblé.
+- Les types de mods sont explicitement distingués : Tool, StartupTask, ResidentProcess, WindowExtension, NativeProcessMod. Le service privilégié ne doit jamais charger les modules natifs tiers.
+- La roadmap prévoit des phases A à E : gestionnaire et contrats ; runtime out-of-process ; SDK C++ ; intégration native ciblée ; distribution et confiance. Les critères d'acceptation incluent install/enable/disable/configure/update/rollback/remove, logs et absence d'orphelins.
+- Aucune implémentation Rust/C++ runtime n'est encore déclarée opérationnelle. Le commit de cette étape ajoute uniquement le document de conception : `7b197a4eca1fc1c1e3c4c89dba7fceaf8e07083c`.
+- Windhawk est GPL-3.0 ; aucune copie de code ne doit être importée avant revue de compatibilité des licences et décision explicite sur la licence de CENTRUM. L'approche par défaut est une implémentation indépendante des concepts.
+- HEAD actuel après ajout du document : `7b197a4eca1fc1c1e3c4c89dba7fceaf8e07083c`. Branche exclusive `FRONTEND-iA`. Ne pas modifier main, ne pas fusionner, taguer ni publier sans instruction.
+- Prochaine étape technique : implémenter le contrat de manifeste et le gestionnaire de cycle de vie réellement relié à la page Mods, puis introduire le crate Rust avec tests et CI. Ne pas commencer par une injection globale ; établir d'abord la chaîne d'installation, d'état, de confiance et de récupération.
