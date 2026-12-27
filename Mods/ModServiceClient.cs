@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using Centrum.Mods.Contracts;
 
 namespace Centrum.Mods;
 
@@ -13,7 +14,7 @@ public static class ModServiceClient
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(3));
+            timeout.CancelAfter(TimeSpan.FromSeconds(ModServiceContract.ClientResponseTimeoutSeconds));
             using var pipe = new NamedPipeClientStream(".", ModServiceProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
             await pipe.ConnectAsync(1200, timeout.Token);
             if (!IsTrustedServiceServer(pipe)) return false;
@@ -26,7 +27,9 @@ public static class ModServiceClient
             if (string.IsNullOrWhiteSpace(responseLine)) return false;
 
             var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
-            return response?.Status == "ok" && response.ServiceState == "running";
+            return response?.ProtocolVersion == ModServiceContract.ProtocolVersion
+                && response.Status == "ok"
+                && response.ServiceState == "running";
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or JsonException or OperationCanceledException)
         {
