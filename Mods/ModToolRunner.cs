@@ -142,7 +142,7 @@ public static class ModToolRunner
             path.Split('/').Any(segment =>
                 segment.Length == 0 || segment is "." or ".." ||
                 segment.EndsWith('.') || segment.EndsWith(' ') ||
-                segment.Any(character => character.IsControl() ||
+                segment.Any(character => char.IsControl(character) ||
                     character is '<' or '>' or '"' or '|' or '?' or '*')))
             throw new InvalidDataException("Le point d'entrée contient un chemin non sûr.");
     }
