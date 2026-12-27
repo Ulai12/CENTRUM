@@ -665,3 +665,15 @@ Fin de la mémoire de référence CENTRUM.
 - Limites explicites : le cœur Rust n'est pas encore appelé par l'application C# ; le hash n'est que contrôlé en forme et n'est pas encore recalculé depuis les fichiers ; aucun package n'est encore installé/activé/exécuté ; le runtime C++ n'a pas commencé. Ne pas prétendre que le système Mods est déjà opérationnel.
 - Le conteneur de travail n'a pas Rust/Cargo installé ; la validation de compilation doit donc être confirmée par GitHub Actions. Les workflows déclenchés par ces changements doivent être vérifiés sur leur SHA final avant de déclarer le succès.
 - Pas de version de l'application, tag ou release publié. .NET 11 et WinUI 3 conservés. Branche exclusive `FRONTEND-iA`.
+
+
+## 34. Pont Rust/.NET ModCore — 27/12/2026
+
+- Branche de travail vérifiée avant cette étape : `FRONTEND-iA`. HEAD initial : `84136666055b0d28755e7bd82f072008a6c90e82`.
+- Ajout de `Mods/ModCoreBridge.cs` dans le processus de l'application WinUI. Le chargement est explicite depuis `AppContext.BaseDirectory/native/centrum_mod_core.dll` ; aucun recours à PATH.
+- Le pont contrôle `centrum_mod_core_abi_version` avant d'utiliser `centrum_mod_validate_manifest_json`, convertit le JSON en UTF-8, limite le buffer à 1 Mio et libère la mémoire native dans un bloc `finally`.
+- Si la DLL est absente ou ABI-incompatible, le pont renvoie un état structuré « indisponible » plutôt que de bloquer le lancement de CENTRUM.
+- Le crate Rust expose désormais une version ABI constante et un test unitaire correspondant.
+- Le service Windows privilégié ne charge pas ModCore et n'exécute aucun mod. Le pont ne doit pas être appelé depuis `ModService`.
+- Le script `Test-ModsArchitecture.ps1` vérifie la présence du pont, le chemin explicite, la validation ABI, la libération du buffer et l'absence de référence depuis le service.
+- Limites : aucun installateur ZIP, calcul réel de SHA-256, installation transactionnelle, activation/désactivation, rollback, UI connectée ou runtime C++ n'est encore implémenté. Le pont n'est qu'une liaison de validation.
