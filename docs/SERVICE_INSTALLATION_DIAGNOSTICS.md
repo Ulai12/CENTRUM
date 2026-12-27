@@ -34,3 +34,14 @@ L'ACL du compte LocalService est désormais attribuée avec son SID bien connu `
 La compilation et l'analyse syntaxique PowerShell ne reproduisent pas le Service Control Manager d'une machine utilisateur. La validation finale exige encore des essais Windows réels : première installation, mise à jour d'un service existant, service arrêté/en cours d'exécution, refus UAC, échec de démarrage et restauration après échec.
 
 Ne pas déclarer le code 90 corrigé sur la seule base du fait que le journal est maintenant plus précis. La cause racine devra être confirmée à partir du journal d'une installation qui échoue, puis corrigée et retestée.
+
+
+## Durcissement de la préparation 0.017
+
+- Les chemins transmis au script PowerShell élevé sont encodés en Base64 UTF-8 et décodés à l'exécution. Ils ne sont plus injectés directement dans des littéraux de chaîne PowerShell.
+- Le code 90 reste le code générique du bloc de rollback. Il ne prouve pas que l'installation a échoué pour une cause particulière et n'est pas, en lui-même, un code SCM.
+- Le canal IPC est maintenant créé avec sa DACL au moment de sa création ; l'application et l'agent contrôlent également le chemin du processus serveur et appliquent un délai maximal de trois secondes aux lectures de réponse.
+
+## Limites de sécurité encore ouvertes
+
+Les exécutables ne sont toujours pas signés. Il n'existe donc pas encore de racine de confiance vérifiable pour refuser un binaire de service remplacé dans un package utilisateur modifiable. Les constats F1 et F3 de l'audit restent ouverts jusqu'à la mise en place d'une signature Authenticode vérifiée et d'un mécanisme d'installation privilégié signé. Ne pas publier la fondation Mods comme prête au déploiement sur la seule base de la CI.
