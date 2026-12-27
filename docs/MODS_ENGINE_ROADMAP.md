@@ -256,3 +256,11 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Le runner revalide le manifeste, le modèle, les permissions, le chemin d'entrée, les reparse points et l'empreinte SHA-256 réelle avant d'interpréter le JSON.
 - Le package de diagnostic sert désormais de mod fonctionnel de bout en bout pour le modèle Tool : import ZIP, installation, autorisation locale, action de message, mise en pause et retrait en quarantaine.
 - Aucun code arbitraire n'est chargé. Les autres modèles et les capacités de runtime général restent à construire.
+
+
+## 21. Tests du modèle Tool
+
+- Projet .NET 11 autonome `ModToolRunner.Tests` ajouté et branché dans la CI Windows.
+- Tests négatifs et positifs sur l'allowlist `show_message`, le SHA-256 du point d'entrée, les propriétés inconnues, les chemins traversants et les permissions.
+- La validation ModCore y est simulée par un stub uniquement pour isoler le runner ; l'intégration native réelle reste couverte par le pipeline de publication et les tests Rust distincts.
+- Le générateur du package de diagnostic recalcule également le hash du payload relu depuis le ZIP final.
