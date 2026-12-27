@@ -108,6 +108,9 @@ public static class ModLifecycleStore
         if (!File.Exists(path))
             return new StateDocument();
 
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Le fichier d'état des mods ne peut pas être un lien ou point de réanalyse.");
+
         var info = new FileInfo(path);
         if (info.Length <= 0 || info.Length > MaximumStateBytes)
             throw new InvalidDataException("Le fichier d'état des mods dépasse la taille autorisée.");
@@ -140,6 +143,9 @@ public static class ModLifecycleStore
         EnsurePlainDirectory(directory);
 
         string path = GetStatePath();
+        if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("Le fichier d'état des mods ne peut pas être un lien ou point de réanalyse.");
+
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions);
         if (bytes.Length > MaximumStateBytes)
