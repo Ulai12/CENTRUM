@@ -593,3 +593,18 @@ Fin de la mémoire de référence CENTRUM.
 - F1/F3/F4 exigent certificat/service de signature fourni par le propriétaire ; ne jamais fabriquer ou commiter des secrets/certificats. F19 nécessite aussi un choix explicite du propriétaire.
 - T1 à T10 nécessitent des validations sur Windows réel ; la CI ne remplace pas les scénarios UAC, SCM, Velopack et multi-session.
 - Règle permanente : travailler exclusivement sur FRONTEND-iA, ne pas modifier main, ne pas créer de branche parallèle, ne pas fusionner ni publier sans demande explicite.
+
+
+## 28. Windows Shell / démarrage — 27/12/2026
+
+- L'utilisateur a rappelé deux problèmes distincts de l'audit Mods : entrées CENTRUM dupliquées dans la personnalisation de la zone de notification, et nom de démarrage affiché avec casse `Centrum` ainsi qu'un impact de démarrage élevé.
+- Récupération de l'échange du 27/12 : les solutions précédemment mentionnées étaient des pistes, pas des modifications attestées. Ne pas déclarer ces problèmes résolus rétroactivement.
+- `MainWindow.xaml.cs` : valeur Run canonique passée à `CENTRUM`. Au lancement, migration de l'ancien nom `Centrum` avec conservation de la ligne de commande et du binaire StartupApproved associé ; aucune autre entrée Run n'est touchée.
+- Zone de notification : tooltip désormais invariant `CENTRUM`, inscription idempotente par instance, suppression de la paire HWND/ID avant ajout, fallback NIM_MODIFY et suppression à la fermeture seulement si l'icône a été inscrite.
+- `Program.cs` définit l'AppUserModelID stable `Ulai12.CENTRUM` pour éviter les identités shell différentes entre versions.
+- `App.xaml.cs` et `MainWindow.xaml.cs` : recherche automatique de mises à jour reportée de 45 secondes pour éviter le travail réseau dans la fenêtre de mesure initiale.
+- Ajout de `docs/WINDOWS_SHELL_STARTUP.md` avec les limites et tests manuels. Les anciennes lignes déjà conservées par le cache de notification Windows ne sont pas effacées automatiquement : ne jamais supprimer globalement IconStreams/PastIconsStream car cela toucherait les autres applications.
+- Le libellé « impact élevé » est une mesure Windows, non pilotable par le code. Une comparaison avant/après sur plusieurs démarrages à froid est nécessaire.
+- CI précédente sur HEAD ef307304 : échec CS5001 pendant le publish imbriqué du service Mods. Le target de packaging a été isolé en commandes `dotnet publish` séparées et ne s'exécute plus qu'après le publish principal. Résultat de validation du nouveau HEAD à surveiller.
+- Le script Test-ModsArchitecture.ps1 vérifie désormais l'AppUserModelID, le nom Run en majuscules, le tooltip constant, l'idempotence de l'icône et le contrôle de mise à jour différé.
+- Toujours travailler exclusivement sur `FRONTEND-iA`. Ne pas modifier `main`, ne pas fusionner ni publier sans instruction explicite.
