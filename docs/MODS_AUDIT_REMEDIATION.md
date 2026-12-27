@@ -92,7 +92,7 @@ Ce suivi est désormais aligné sur le rapport source complet du 27/12/2026 (F1 
 | F15 | Deux sources de vérité pour le catalogue JSON et C# | **Implémenté dans le code — validation Windows requise** — JSON chargé depuis Mods/Catalog, contrôles de schéma/champs/URLs/tailles/identifiants, copie C# statique supprimée |
 | F16 | ExecutionModel est une chaîne libre | **Implémenté dans le code — validation Windows requise** — enum ModExecutionModel, parsing strict et libellés localisés |
 | F17 | Aucun test automatisé | **Partiel** — tests de contrat et assertions statiques ajoutés ; tests unitaires ciblés et intégration Windows manquants |
-| F18 | Pipeline de release non durci | **Implémenté dans le code — validation CI requise** — target_commitish basé sur github.sha, SHA256SUMS.txt et actions épinglées par SHA |
+| F18 | Pipeline de release non durci | **Implémenté dans le code — validation Windows requise** — target_commitish basé sur github.sha, SHA256SUMS.txt et actions épinglées par SHA ; publication à confirmer en CI |
 | F19 | Licence du dépôt absente ; code tiers à clarifier | **Ouvert / décision requise** — choix et ajout d'une licence de dépôt, revue des notices tierces |
 | F20 | Contraintes GPL-3.0 de DragDropNormalizer si redistribution | **À respecter** — ne pas embarquer/re-distribuer de binaire ou code upstream sans satisfaire les obligations GPL-3.0 |
 
