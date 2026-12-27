@@ -928,38 +928,91 @@ public sealed partial class MainWindow : Window
                 if (!string.Equals(id, Path.GetFileName(directory), StringComparison.OrdinalIgnoreCase))
                     continue;
 
+                bool isEnabled = false;
+                try
+                {
+                    isEnabled = ModLifecycleStore.IsEnabled(id);
+                }
+                catch (InvalidDataException exception)
+                {
+                    ModPackageStatusText.Text = $"État local des mods illisible : {exception.Message}";
+                }
+
+                var packageContent = new StackPanel { Spacing = 10 };
+                packageContent.Children.Add(new StackPanel
+                {
+                    Spacing = 3,
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = name,
+                            FontSize = 15,
+                            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                            Foreground = ResolveThemeBrush("PageTextBrush")
+                        },
+                        new TextBlock
+                        {
+                            Text = $"{id} · {version}",
+                            FontSize = 11,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                            TextWrapping = TextWrapping.Wrap
+                        },
+                        new TextBlock
+                        {
+                            Text = isEnabled ? "Autorisé (préférence enregistrée)" : "En pause (préférence enregistrée)",
+                            FontSize = 11,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush")
+                        },
+                        new TextBlock
+                        {
+                            Text = "État uniquement : aucun code de mod n’est exécuté.",
+                            FontSize = 10,
+                            Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                            TextWrapping = TextWrapping.Wrap
+                        }
+                    }
+                });
+
+                var actions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8
+                };
+
+                var toggleButton = new Button
+                {
+                    Content = isEnabled ? "Mettre en pause" : "Autoriser (état)"
+                };
+                toggleButton.Click += (_, _) =>
+                {
+                    try
+                    {
+                        ModLifecycleStore.SetEnabled(id, !isEnabled);
+                        ModPackageStatusText.Text = !isEnabled
+                            ? $"Préférence d’autorisation enregistrée pour {name}. Aucun code n’a été lancé."
+                            : $"Package mis en pause : {name}.";
+                        RefreshInstalledMods();
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                        or InvalidDataException or ArgumentException)
+                    {
+                        ModPackageStatusText.Text = $"Impossible d’enregistrer l’état de {name} : {exception.Message}";
+                    }
+                };
+
+                var removeButton = new Button { Content = "Retirer" };
+                removeButton.Click += async (_, _) => await RemoveInstalledModAsync(id, name);
+
+                actions.Children.Add(toggleButton);
+                actions.Children.Add(removeButton);
+                packageContent.Children.Add(actions);
+
                 var card = new Border
                 {
                     Style = Application.Current.Resources["CentrumCardStyle"] as Style,
                     Padding = new Thickness(14),
-                    Child = new Grid
-                    {
-                        ColumnSpacing = 12,
-                        Children =
-                        {
-                            new StackPanel
-                            {
-                                Spacing = 3,
-                                Children =
-                                {
-                                    new TextBlock
-                                    {
-                                        Text = name,
-                                        FontSize = 15,
-                                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                                        Foreground = ResolveThemeBrush("PageTextBrush")
-                                    },
-                                    new TextBlock
-                                    {
-                                        Text = $"{id} · {version}",
-                                        FontSize = 11,
-                                        Foreground = ResolveThemeBrush("SecondaryTextBrush"),
-                                        TextWrapping = TextWrapping.Wrap
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    Child = packageContent
                 };
                 InstalledModsList.Children.Add(card);
                 displayed++;
@@ -980,6 +1033,44 @@ public sealed partial class MainWindow : Window
                 Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
+        }
+    }
+
+    private async Task RemoveInstalledModAsync(string id, string name)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Retirer ce package ?",
+            Content = $"« {name} » sera déplacé hors du dossier actif vers le dossier .removed. Les fichiers ne seront pas supprimés définitivement et aucun code ne sera exécuté.",
+            PrimaryButtonText = "Retirer",
+            CloseButtonText = "Annuler",
+            XamlRoot = Root.XamlRoot
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            return;
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        try
+        {
+            ModPackageInstallButton.IsEnabled = false;
+            ModPackageStatusText.Text = $"Retrait sécurisé de {name}…";
+            string archivePath = await Task.Run(() => ModLifecycleStore.RemovePackage(installRoot, id));
+            ModPackageStatusText.Text = $"Package retiré du dossier actif. Copie conservée dans : {archivePath}";
+            RefreshInstalledMods();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or InvalidDataException or ArgumentException or InvalidOperationException)
+        {
+            ModPackageStatusText.Text = $"Retrait refusé ou interrompu : {exception.Message}";
+        }
+        finally
+        {
+            ModPackageInstallButton.IsEnabled = ModCoreBridge.IsAvailable;
         }
     }
 
