@@ -1030,7 +1030,6 @@ public sealed partial class MainWindow : Window
                 var removeButton = new Button { Content = "Retirer" };
                 removeButton.Click += async (_, _) => await RemoveInstalledModAsync(id, name);
 
-                actions.Children.Add(toggleButton);
                 actions.Children.Add(removeButton);
                 packageContent.Children.Add(actions);
 
