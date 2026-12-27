@@ -114,6 +114,10 @@ jobs:
           }
           Write-Host "PRI présent : $pri"
 
+      - name: Générer le package du mod de diagnostic
+        shell: pwsh
+        run: ./scripts/New-SampleModPackage.ps1
+
       - name: Conserver le build de validation
         uses: actions/upload-artifact@v6
         with:
