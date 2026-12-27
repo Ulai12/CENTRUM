@@ -8,8 +8,14 @@
     <Version>1.0.17</Version>
     <AssemblyTitle>CENTRUM</AssemblyTitle>
     <Product>CENTRUM</Product>
-    <FileDescription>CENTRUM</FileDescription>
-    <Company>Ulai12</Company>
+    <FileDescription>CENTRUM — Windows window management</FileDescription>
+    <Company>JULAI LABS</Company>
+    <Authors>JULAI LABS</Authors>
+    <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
+    <Description>CENTRUM is a Windows productivity application by JULAI LABS.</Description>
+    <AssemblyVersion>1.0.17.0</AssemblyVersion>
+    <FileVersion>1.0.17.0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Centrum.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
