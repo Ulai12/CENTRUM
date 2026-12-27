@@ -47,6 +47,8 @@ Example:
 
 SemVer build metadata does not affect package precedence. It is for traceability only. Assembly and file versions follow the package version; the informational version carries the CI run and source revision. Local builds use `build.local.sha.working-tree`.
 
+Each release also includes `CENTRUM-release-manifest.json`. The manifest records the public/package versions, stable channel, workflow run and attempt, source commit/ref, target platform, and SHA-256 plus byte size for each packaged asset. The manifest hashes the installer/archive assets before the manifest itself is written, avoiding a recursive self-hash.
+
 A release record must identify:
 - public version and Velopack package version;
 - Git tag, source branch, and full commit SHA;
