@@ -628,3 +628,12 @@ Fin de la mémoire de référence CENTRUM.
 - Commit : 61b764857ddb2463b064e501cebe183359802a1b — fix: replace fragile architecture assertions.
 - Le workflow déclenché par ce commit doit être vérifié ; aucune réussite CI n'est encore attestée à ce stade.
 - Aucun merge, tag ou release effectué. .NET 11 et WinUI 3 restent inchangés.
+
+
+## 31. Centrage automatique immédiat — 27/12/2026
+
+- Sur `FRONTEND-iA`, le délai de centrage automatique accepte désormais `0 ms` (plage 0–1500 ms) et sa valeur par défaut est immédiate. Le curseur de réglage expose explicitement le mode `0 ms · Centrage immédiat, sans animation`.
+- Le chemin de centrage automatique saute l'attente artificielle lorsque le délai vaut zéro et force un déplacement natif en une seule opération, même si Window Motion est activé. Les centrages manuels gardent leur comportement configurable.
+- La fenêtre principale CENTRUM est déjà centrée par `CenterMainWindow()` avant `Activate()` lorsque `CenterMainOnLaunch` est activé ; cela évite de montrer un déplacement initial de CENTRUM elle-même. Le lancement réduit dans la zone de notification reste volontairement distinct.
+- Limite technique : `EVENT_OBJECT_SHOW` est émis au moment où une fenêtre tierce devient visible. Le mode immédiat supprime le délai ajouté par CENTRUM et l'animation de déplacement, mais ne peut garantir l'absence absolue d'une première frame flashée par l'application cible avant le rappel Windows.
+- CI et essais Windows réels à contrôler sur le HEAD final ; ne pas présenter le comportement sans flash comme universellement garanti. Aucun tag ni release publié.
