@@ -16,6 +16,10 @@ jobs:
       - name: Installer Rust stable
         uses: actions-rust-lang/setup-rust-toolchain@v1
 
+      - name: Vérifier la cohérence des versions
+        shell: pwsh
+        run: ./scripts/Test-VersionMetadata.ps1
+
       - name: Tester le cœur Rust Mods
         shell: pwsh
         run: cargo test --manifest-path native/Centrum.ModCore/Cargo.toml
