@@ -78,6 +78,12 @@ $checks = @(
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "if (_trayIconAdded) return;"; Description = "inscription unique de icone" },
 
     @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="ModCoreStatusText"'; Description = "état ModCore visible dans la page Mods" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="ModPackageInstallButton"'; Description = "commande import package ZIP visible" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="InstalledModsList"'; Description = "liste des packages installés" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "InstallModPackage_Click"; Description = "import ZIP relié au gestionnaire" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModCoreBridge.InstallPackage(file.Path)"; Description = "appel réel du pont Rust depuis l'interface" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "RefreshInstalledMods()"; Description = "rafraîchissement des packages installés" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "FileAttributes.ReparsePoint"; Description = "dossiers installés reparse ignorés à l'affichage" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModCoreBridge.IsAvailable"; Description = "interface connectée au pont Rust" },
     @{ Kind = "Contains"; Path = "App.xaml.cs"; Text = "CheckForUpdatesAfterStartupAsync()"; Description = "verification reseau differee" }
 )
