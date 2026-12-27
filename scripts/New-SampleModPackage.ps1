@@ -77,8 +77,23 @@ try {
             $reader.Dispose()
         }
         if ($verifiedManifest.id -ne 'centrum.sample.diagnostic' -or
+            $verifiedManifest.executionModel -ne 'tool' -or
+            $verifiedManifest.entryPoint -ne 'payload/diagnostic.json' -or
             $verifiedManifest.files[0].sha256 -ne $payloadHash) {
-            throw 'Le manifeste du package généré ne correspond pas au payload.'
+            throw 'Le manifeste du package généré ne correspond pas au contrat Tool attendu.'
+        }
+
+        $payloadStream = $payloadEntry.Open()
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $archivePayloadHash = [Convert]::ToHexString($sha256.ComputeHash($payloadStream)).ToLowerInvariant()
+        }
+        finally {
+            $payloadStream.Dispose()
+            $sha256.Dispose()
+        }
+        if ($archivePayloadHash -ne $payloadHash) {
+            throw 'Le payload relu depuis le ZIP ne correspond pas à l’empreinte SHA-256 du manifeste.'
         }
     }
     finally {
