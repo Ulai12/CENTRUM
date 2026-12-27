@@ -677,3 +677,12 @@ Fin de la mémoire de référence CENTRUM.
 - Le service Windows privilégié ne charge pas ModCore et n'exécute aucun mod. Le pont ne doit pas être appelé depuis `ModService`.
 - Le script `Test-ModsArchitecture.ps1` vérifie la présence du pont, le chemin explicite, la validation ABI, la libération du buffer et l'absence de référence depuis le service.
 - Limites : aucun installateur ZIP, calcul réel de SHA-256, installation transactionnelle, activation/désactivation, rollback, UI connectée ou runtime C++ n'est encore implémenté. Le pont n'est qu'une liaison de validation.
+
+
+## 35. État ModCore visible dans la page Mods — 27/12/2026
+
+- La page Mods affiche désormais l'état de chargement du validateur Rust et la compatibilité ABI.
+- Le statut est renseigné au moment de la construction du catalogue via `ModCoreBridge.IsAvailable`.
+- L'absence de la DLL en développement reste non bloquante ; l'interface affiche un état indisponible plutôt que de faire échouer le démarrage.
+- Le script d'architecture vérifie la présence du statut XAML et son raccordement au pont Rust.
+- Cette UI ne donne pas encore accès à des opérations d'installation, d'activation ou de suppression : elle expose uniquement l'état du validateur.
