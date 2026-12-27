@@ -555,3 +555,18 @@ Fin de la mémoire de référence CENTRUM.
 - **F1 et F3 non résolus** : aucun binaire n'est signé. Un hash comparant uniquement source et copie n'est pas une racine de confiance si le package utilisateur peut être remplacé. L'élévation PowerShell construite à l'exécution reste présente. Leur résolution exige une chaîne de signature Authenticode vérifiable et un mécanisme privilégié signé à opérations fixes ; aucun certificat de signature n'est actuellement configuré. Ne pas présenter l'audit P1 comme entièrement clos.
 - **Validation non encore attestée** : les modifications doivent passer la CI sur le HEAD final. La création du canal natif, la vérification d'identité du serveur, les scénarios d'installation/rollback et les tests multi-session doivent encore être testés sur Windows réel. Ne pas déclarer la version publiable avant ces contrôles.
 - Règle : rester sur `FRONTEND-iA` pour la suite, ne pas fusionner vers `main`, ne pas créer de tag ou release sans demande explicite.
+
+
+## 26. Remédiation complète de l'audit CENTRUM Mods — 27/12/2026
+
+- Contrainte utilisateur réaffirmée : toutes les modifications futures de CENTRUM doivent être réalisées exclusivement sur `FRONTEND-iA`. Ne pas travailler sur `main` ni créer d'autre branche de travail. La PR #13 peut rester brouillon vers main, sans merge.
+- CI sur le HEAD précédent du chantier : deux jobs WinUI 3 (x64) en cours au dernier contrôle ; les nouveaux commits ont ajouté un test runner IPC et des contrôles statiques, à confirmer sur le HEAD final.
+- Créé le projet `ModContracts` partagé par l'application, le service et l'agent. DTO IPC unifiés, version de protocole centralisée et méthode `SupportsProtocolVersion`.
+- Service : vérification du protocole, du PID/session, contrôle du nom de l'image agent, limitation des heartbeats, quotas de connexions/messages, journal rotatif sous `%ProgramData%\\CENTRUM\\Logs\\Mods`, gestion d'erreurs IPC et attente de disponibilité du canal avant état SCM Running.
+- Installateur : crée `%ProgramData%\\CENTRUM\\Logs\\Mods` et accorde l'écriture au SID LocalService pour le journal du service.
+- Tests ajoutés : `ModContracts.Tests` (sérialisation, versions et limites) ; `scripts/Test-ModsArchitecture.ps1` ajouté à la CI.
+- Documentation : `docs/MODS_AUDIT_REMEDIATION.md` est le suivi central. P1 F1/F3 restent ouverts faute de certificat Authenticode et de helper privilégié signé. F2 est atténué mais le PowerShell dynamique demeure. F5 et l'authentification agent sont partiels sans signature cryptographique. F6/F7 implémentés dans le code, runtime à valider.
+- P3 : contrat partagé/versionné implémenté ; catalogue unique/dynamique et matrice de compatibilité mods restent ouverts.
+- P4 : gestion complète du cycle de vie (installer, mettre à jour, activer, désactiver, désinstaller) reste ouverte ; l'UI actuelle expose un catalogue statique et des commandes service/agent seulement.
+- L'historique accessible ne restitue pas le libellé exact de F4 ni toutes les descriptions détaillées du rapport d'audit. Ne pas inventer ce constat ; demander à l'utilisateur de renvoyer le rapport source pour confirmer que le tracker n'omet aucun critère.
+- .NET 11, WinUI 3, Windows App SDK 2.7.2 et x64 restent inchangés. Pas de release publiée.
