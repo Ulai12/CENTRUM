@@ -773,3 +773,13 @@ Fin de la mémoire de référence CENTRUM.
 - Aucun script PowerShell, exécutable, processus enfant, module natif, accès réseau ou injection de processus n'est chargé par ce runner.
 - Les modèles StartupTask, ResidentProcess, WindowExtension et NativeProcessMod restent non exécutables. Le runner Tool ne constitue pas un sandbox général et son action unique doit rester strictement allowlistée.
 - CI à contrôler sur le HEAD final après ajout du runner, de l'interface et des contrôles statiques. Aucun test runtime sur le PC utilisateur n'a été effectué.
+
+
+## 44. Tests automatisés du runner Tool — 27/12/2026
+
+- Ajout du projet autonome `ModToolRunner.Tests` ciblant .NET 11, qui compile le même fichier `Mods/ModToolRunner.cs` que l'application avec un stub de validation ModCore réservé aux tests.
+- Cas couverts : action `show_message` valide, action inconnue refusée, point d'entrée modifié après installation (SHA-256), propriété JSON inconnue, traversal de chemin et permissions non vides.
+- Le workflow Windows CI exécute maintenant ces tests avant les invariants d'architecture.
+- Ces tests isolent la logique du runner ; le stub ne remplace pas les tests Rust ni une validation intégrée avec la DLL native. Le workflow principal publie aussi l'application et le cœur Rust séparément.
+- Le mod de diagnostic utilise désormais ce modèle Tool déclaratif et le script de génération vérifie aussi l'empreinte SHA-256 des octets relus depuis le ZIP produit.
+- Le dernier HEAD doit encore passer la CI avant de déclarer ces ajouts validés. Aucun test runtime sur le PC de l'utilisateur n'a été réalisé.
