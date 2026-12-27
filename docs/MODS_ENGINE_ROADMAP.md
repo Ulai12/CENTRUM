@@ -238,3 +238,12 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - La validation des chemins de fichiers du manifeste et de l'archive refuse maintenant les noms de périphériques Windows réservés, les suffixes point/espace, les caractères de contrôle et les caractères interdits par Windows.
 - Des tests unitaires couvrent ces cas et conservent les chemins Unicode ordinaires.
 - Cette couche ne règle pas toutes les courses filesystem ni les reparse points dans les ancêtres du répertoire cible. Une revue dédiée reste requise avant de qualifier le package manager de pleinement durci.
+
+
+## 19. Cycle de vie local — première étape
+
+- Un registre local versionné persiste l'état de préférence de chaque package.
+- Les commandes d'autorisation et de mise en pause modifient uniquement cette préférence ; elles n'exécutent pas le package.
+- Le retrait vérifie les chemins et reparse points, puis déplace le package dans `Mods/.removed` pour conserver une possibilité de récupération.
+- La suppression définitive, la restauration depuis quarantaine, les mises à jour/rollback, le démarrage réel des modèles Tool/StartupTask, les signatures d'éditeur et le runtime isolé restent à implémenter.
+- Les invariants d'architecture vérifient la présence des composants de persistance et de retrait.
