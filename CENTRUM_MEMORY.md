@@ -928,3 +928,17 @@ Validation du contexte :
 - Statut : protocole préparé, aucun test Windows réel exécuté par l'assistant. La release `v1.17.0` demeure bloquée jusqu'à réussite documentée des scénarios P0 et validation explicite avant publication. Aucun tag ni GitHub Release créé.
 
 - Artefact de validation CI repéré pour démarrer les tests portables : run #52114803974, artefact `Centrum-validation-win-x64`, commit source `1ba2f46a9c33bf2bba61f2372253110980834ee1`, expiration annoncée le 03/01/2027. Il ne contient pas de Setup Velopack ; il ne permet donc pas de valider l'installation propre, l'upgrade ou la désinstallation via l'installateur. La documentation précise cette limite et l'empreinte SHA-256 de l'archive.
+
+
+## 32. Compatibilité de l'installateur Mods avec Windows PowerShell 5.1 — 27/12/2026
+
+- Retour utilisateur après installation de la version package 1.17.0 : les Mods ne fonctionnaient pas et le service Windows ne s'installait pas.
+- Le journal réel `%ProgramData%\\CENTRUM\\Logs\\ModService-install.log` établit la cause : étape `CopyAndVerifyPayload`, exception PowerShell `[System.IO.Path] ne contient pas de méthode nommée GetRelativePath`, puis code de rollback 90.
+- Cause racine : `ModServiceInstaller.cs` lance explicitement `powershell.exe` de Windows PowerShell 5.1. Son runtime .NET Framework ne fournit pas `System.IO.Path.GetRelativePath`, méthode utilisée par le script d'installation.
+- Vérifications utilisateur : aucun service CENTRUM n'est enregistré ; les exécutables ModService/ModAgent et `native/centrum_mod_core.dll` existent bien dans `%LOCALAPPDATA%\\CENTRUM\\current`. Le problème observé est donc bien le script d'installation, pas l'absence de ces composants dans le package.
+- Correctif sur `FRONTEND-iA` : remplacement de `Path.GetRelativePath` par `Get-SafeRelativePath`, qui canonicalise le chemin racine et le candidat, vérifie le préfixe avec `OrdinalIgnoreCase`, puis calcule le chemin relatif avec `Substring`. Cette approche reste compatible avec .NET Framework/Windows PowerShell 5.1 et empêche un fichier hors du dossier source d'être copié.
+- Contrôles statiques ajoutés dans `scripts/Test-ModsArchitecture.ps1` pour exiger le helper et interdire le retour de `[IO.Path]::GetRelativePath(`.
+- Commits : correctif installateur `12457627745b2fddad4758650cf21e7eca49f116` ; garde CI `71ea74fde4fbd13c90c324aac0ab7effefc90d87`.
+- CI build validation run #706 / ID `52119084469` déclenché sur le commit de test ; état observé en cours, résultat final à vérifier.
+- La version 1.17.0 déjà installée reste affectée : ce correctif n'est pas encore dans une release publique. Ne pas demander à l'utilisateur de réessayer le même installateur. Après CI, PR vers main puis nouvelle version corrective/release seulement avec accord explicite.
+- Limite : ce correctif traite la cause du non-enregistrement du service. Le fonctionnement de bout en bout des Mods et le runtime du service doivent encore être testés sur Windows après installation d'un package corrigé. Ne pas annoncer l'ensemble du moteur Mods comme fonctionnel.
