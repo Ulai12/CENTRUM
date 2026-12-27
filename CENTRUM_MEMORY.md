@@ -793,3 +793,11 @@ Fin de la mémoire de référence CENTRUM.
 - `Centrum.csproj` exclut explicitement les sources du projet de test afin que le stub ModCore et le programme de test ne soient pas compilés dans l'application WinUI.
 - Le générateur du ZIP recalcule le SHA-256 du payload relu depuis l'archive finale.
 - Le dernier HEAD et le nouveau workflow restent à valider par la CI. Les tests isolés utilisent un stub pour la validation de manifeste ; ils ne remplacent pas les tests Rust ni un essai d'intégration complet sur Windows.
+
+
+## 46. Correction CI du runner Tool — 27/12/2026
+
+- Le run #599 a confirmé les tests Rust et la compilation Rust Release, puis a échoué pendant la publication WinUI/.NET 11.
+- Cause exacte : une ancienne ligne `actions.Children.Add(toggleButton)` subsistait après le déplacement de la déclaration du bouton dans la branche `if (isTool)`. Le compilateur signalait `CS0103` dans `MainWindow.xaml.cs`.
+- La référence résiduelle a été supprimée dans le commit `a136608a516eecf790297d3949eca057f6970c18`.
+- Nouveau run de validation : #606, URL `https://github.com/Ulai12/CENTRUM/actions/runs/52103966141`, encore en cours au moment de cette note. Ne pas annoncer le build final réussi avant son résultat.
