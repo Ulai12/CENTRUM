@@ -869,3 +869,10 @@ Validation du contexte :
 - Correction : Version est maintenant déclarée avant les propriétés AssemblyVersion/FileVersion/InformationalVersion dans ModService et ModAgent.
 - Le run #647 est un run antérieur à cette correction et reste en échec ; le run #653 utilise également un commit antérieur à cette correction. Seul un run déclenché sur le HEAD corrigé pourra valider ce point.
 - Ne pas annoncer le versionnement entièrement validé avant la conclusion du nouveau build et un test réel d'upgrade Velopack.
+## 52. Validation automatisée du versionnement — 27/12/2026
+
+- Ajout de scripts/Test-VersionMetadata.ps1 et branchement dans le workflow Build validation : les quatre projets (application, service, agent, contrats) doivent déclarer la même version SemVer stable et dériver AssemblyVersion/FileVersion de Version.
+- Le parseur de version du workflow de release et le script de contrôle rejettent désormais les numéros SemVer avec zéros initiaux.
+- Run CI #666 (ID 52108454091), déclenché sur le commit du workflow de validation, était encore en cours lors de cette mise à jour. Il inclut le correctif d'ordre des propriétés Version dans ModService/ModAgent.
+- Les runs #647 et #653 portent sur des commits antérieurs à la correction de cet ordre et ne valident donc pas le HEAD corrigé. Le run #647 a échoué avec CS7034 sur la version d'assembly du service ; ce défaut a été corrigé.
+- Le workflow de publication YAML a été réécrit puis corrigé pour les expressions GitHub Actions ; il n'a pas encore été exécuté sur une vraie publication. Ne pas lancer de release avant validation CI et revue du mapping.
