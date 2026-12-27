@@ -41,7 +41,7 @@ internal static class Program
                     throw new IOException("Le service Mods a fermé le canal sans réponse.");
 
                 var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
-                if (response?.ProtocolVersion != ModServiceContract.ProtocolVersion || response.Status != "ok")
+                if (response is null || !ModServiceContract.SupportsProtocolVersion(response.ProtocolVersion) || response.Status != "ok")
                     throw new IOException("La version ou l'état du contrat IPC est incompatible.");
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { break; }
