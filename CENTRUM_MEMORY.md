@@ -761,3 +761,15 @@ Fin de la mémoire de référence CENTRUM.
 - Le fichier d'état local et son dossier refusent également les reparse points.
 - Ajout de contrôles statiques dans `scripts/Test-ModsArchitecture.ps1`.
 - CI à vérifier sur le dernier HEAD après les ajouts du cycle de vie. Aucune activation réelle, exécution de mod, test runtime sur le PC utilisateur, signature éditeur ou sandbox n'est disponible à ce stade.
+
+
+## 43. Premier moteur Tool déclaratif — 27/12/2026
+
+- Ajout de `Mods/ModToolRunner.cs`, premier exécuteur limité pour les packages dont `executionModel = "tool"`.
+- Contrat d'action JSON version 1 : un à trois objets `show_message` avec titre et message bornés. Les propriétés inconnues ou dupliquées, types d'action inconnus, tailles invalides et documents JSON non conformes sont refusés.
+- Avant interprétation, le runner revalide le manifeste via ModCore, confirme l'identifiant et le modèle Tool, refuse les permissions non vides, vérifie que le point d'entrée reste dans le package, refuse les reparse points et recalcule SHA-256 du point d'entrée à partir des octets installés.
+- L'interface n'affiche « Exécuter » que pour les modèles Tool et désactive la commande lorsque le package est en pause. L'autorisation persistante devient donc un vrai verrou pour cette action déclarative.
+- Le mod `centrum.sample.diagnostic` a été transformé en premier mod Tool fonctionnel : après import et autorisation, son action `show_message` doit afficher un message de diagnostic dans CENTRUM.
+- Aucun script PowerShell, exécutable, processus enfant, module natif, accès réseau ou injection de processus n'est chargé par ce runner.
+- Les modèles StartupTask, ResidentProcess, WindowExtension et NativeProcessMod restent non exécutables. Le runner Tool ne constitue pas un sandbox général et son action unique doit rester strictement allowlistée.
+- CI à contrôler sur le HEAD final après ajout du runner, de l'interface et des contrôles statiques. Aucun test runtime sur le PC utilisateur n'a été effectué.
