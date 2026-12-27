@@ -957,7 +957,7 @@
                   <TextBlock Text="CATALOGUE" Style="{StaticResource SectionLabelStyle}" />
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                   <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  <TextBlock Text="Attention : SHA-256 vérifie l’intégrité des fichiers, pas l’identité de l’éditeur. Les mods importés ne sont pas exécutés à ce stade." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Attention : SHA-256 vérifie l’intégrité des fichiers, pas l’identité de l’éditeur. Seuls les mods Tool déclaratifs limités peuvent être interprétés ; les autres modèles ne sont pas exécutés." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   <TextBlock Text="Les mods Tool sont interprétés par un moteur déclaratif limité à l’affichage de messages. Aucun script, binaire ou module natif tiers n’est chargé. Les autres modèles ne sont pas encore exécutables. Retirer déplace le package dans .removed sans le supprimer définitivement." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
