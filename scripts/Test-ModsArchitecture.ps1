@@ -85,6 +85,13 @@ $checks = @(
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "RefreshInstalledMods()"; Description = "rafraîchissement des packages installés" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "FileAttributes.ReparsePoint"; Description = "dossiers installés reparse ignorés à l'affichage" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModCoreBridge.IsAvailable"; Description = "interface connectée au pont Rust" },
+    @{ Kind = "Contains"; Path = "Mods/ModLifecycleStore.cs"; Text = "public static void SetEnabled"; Description = "état activé/désactivé persistant" },
+    @{ Kind = "Contains"; Path = "Mods/ModLifecycleStore.cs"; Text = "File.Move(temporaryPath, path, true)"; Description = "écriture atomique de l'état local" },
+    @{ Kind = "Contains"; Path = "Mods/ModLifecycleStore.cs"; Text = "EnsurePackageTreeHasNoReparsePoints"; Description = "contrôle des reparse points avant retrait" },
+    @{ Kind = "Contains"; Path = "Mods/ModLifecycleStore.cs"; Text = "Directory.Move(packagePath, destination)"; Description = "retrait non destructif vers la quarantaine" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "RemoveInstalledModAsync"; Description = "commande de retrait reliée à l'interface" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModLifecycleStore.SetEnabled(id, !isEnabled)"; Description = "commande d'état reliée à la persistance" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = "Les commandes Autoriser / Mettre en pause enregistrent uniquement un état local."; Description = "limite d'exécution expliquée dans l'interface" },
     @{ Kind = "Contains"; Path = "App.xaml.cs"; Text = "CheckForUpdatesAfterStartupAsync()"; Description = "verification reseau differee" }
 )
 
