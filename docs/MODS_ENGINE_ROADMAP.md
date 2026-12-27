@@ -173,3 +173,10 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - La frontière reste dans le processus de l'application utilisateur. Le service Windows ne référence pas ce pont et ne charge pas la DLL Rust.
 - Le pont valide uniquement les manifestes. Il ne constitue pas encore un gestionnaire de packages, un vérificateur d'empreintes réelles ni un runtime de mods.
 - La CI vérifie les invariants structurels du pont. Le test d'intégration réel du chargement DLL reste à exécuter sur le package Windows publié.
+
+
+## 12. Affichage de l'état du moteur
+
+- La page Mods affiche maintenant si la DLL Rust est chargée et si son ABI est compatible.
+- L'état est informatif : l'absence de la DLL en environnement de développement ne bloque pas l'application.
+- Cette intégration ne doit pas être interprétée comme une installation ou une activation de mod ; elle confirme uniquement que le validateur Rust est disponible dans le processus CENTRUM.
