@@ -124,17 +124,21 @@ The project targets **.NET 11** and x64. .NET 8 is not a supported project targe
 
 ## Versioning and release process
 
-Public version numbers use the `0.NNN` format and map to package versions `1.0.N`:
+CENTRUM uses public Semantic Versioning (`MAJOR.MINOR.PATCH`) and a monotonic package-version bridge for Velopack. The current project baseline is **`0.17.0`**, mapped to package version **`1.17.0`** and tag **`v1.17.0`**. The package major is offset by one so new package versions remain higher than legacy releases that used `1.0.N`.
 
-| Public version | Package version | Tag |
+| Public version | Velopack package version | Git tag |
 | --- | --- | --- |
-| `0.014` | `1.0.14` | `v1.0.14` |
-| `0.015` | `1.0.15` | `v1.0.15` |
-| **`0.016`** | **`1.0.16`** | **`v1.0.16`** |
+| Legacy `0.016` | `1.0.16` | `v1.0.16` |
+| Legacy `0.017` | `1.0.17` | `v1.0.17` |
+| **`0.17.0`** | **`1.17.0`** | **`v1.17.0`** |
 
-The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.016`, or by pushing a correctly formatted package tag.
+For new releases, increment PATCH for compatible fixes, MINOR for compatible features, and MAJOR for breaking product changes. The release workflow currently publishes stable versions only; prerelease channels will be enabled only after the updater is explicitly configured and tested to consume them.
 
-A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
+CI build identity is independent of the product version. Windows binaries carry informational metadata in the form `<package-version>+build.<run>.<attempt>.sha.<commit>`; this metadata does not alter Velopack package ordering. The build number, source commit, workflow run, and architecture are recorded separately from the stable release version.
+
+The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. Dispatch the workflow with a public SemVer such as `0.17.0`, or push the corresponding package tag such as `v1.17.0`.
+
+A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop. See [the versioning policy](docs/VERSIONING.md).
 
 ## Project structure
 
