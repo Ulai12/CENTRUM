@@ -25,7 +25,9 @@ namespace Centrum;
 public sealed partial class MainWindow : Window
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunRegistryValueName = "Centrum";
+    private const string RunRegistryValueName = "CENTRUM";
+    private const string LegacyRunRegistryValueName = "Centrum";
+    private const string StartupApprovedRegistryPath = @"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
     private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
@@ -47,6 +49,7 @@ public sealed partial class MainWindow : Window
     private EventWaitHandle? _activateEvent;
     private RegisteredWaitHandle? _activateWaitHandle;
     private nint _trayIcon;
+    private bool _trayIconAdded;
     private bool _auto;
     private bool _allowExit;
     private bool _hasHandledLaunch;
@@ -1543,12 +1546,39 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: false);
-            return key?.GetValue(RunRegistryValueName) is string value && !string.IsNullOrWhiteSpace(value);
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: true);
+            if (key is null) return false;
+            NormalizeStartupRegistrationName(key);
+            return key.GetValue(RunRegistryValueName) is string value && !string.IsNullOrWhiteSpace(value);
         }
         catch
         {
             return false;
+        }
+    }
+
+    private static void NormalizeStartupRegistrationName(RegistryKey runKey)
+    {
+        // Recréer la valeur force Windows à conserver la casse canonique dans le Gestionnaire des tâches.
+        string? storedName = runKey.GetValueNames().FirstOrDefault(name =>
+            string.Equals(name, LegacyRunRegistryValueName, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(name, RunRegistryValueName, StringComparison.Ordinal));
+        if (storedName is null) return;
+
+        object? command = runKey.GetValue(storedName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        byte[]? approvalState = null;
+        using (var approved = Registry.CurrentUser.OpenSubKey(StartupApprovedRegistryPath, writable: true))
+            approvalState = approved?.GetValue(storedName) as byte[];
+
+        runKey.DeleteValue(storedName, throwOnMissingValue: false);
+        if (command is string commandLine && !string.IsNullOrWhiteSpace(commandLine))
+            runKey.SetValue(RunRegistryValueName, commandLine, RegistryValueKind.String);
+
+        if (approvalState is not null)
+        {
+            using var approved = Registry.CurrentUser.CreateSubKey(StartupApprovedRegistryPath, writable: true);
+            approved?.DeleteValue(storedName, throwOnMissingValue: false);
+            approved?.SetValue(RunRegistryValueName, approvalState, RegistryValueKind.Binary);
         }
     }
 
@@ -1560,11 +1590,13 @@ public sealed partial class MainWindow : Window
                 ?? Registry.CurrentUser.CreateSubKey(RunRegistryPath, writable: true);
             if (key is null) return false;
 
+            NormalizeStartupRegistrationName(key);
             if (enabled)
             {
                 string? exePath = Environment.ProcessPath;
                 if (string.IsNullOrWhiteSpace(exePath)) return false;
-                key.SetValue(RunRegistryValueName, $"\"{exePath}\"");
+                key.DeleteValue(RunRegistryValueName, throwOnMissingValue: false);
+                key.SetValue(RunRegistryValueName, $"\"{exePath}\"", RegistryValueKind.String);
             }
             else
             {
@@ -1811,6 +1843,8 @@ public sealed partial class MainWindow : Window
 
     private void AddTrayIcon()
     {
+        if (_trayIconAdded) return;
+
         if (_trayIcon == 0 && !string.IsNullOrWhiteSpace(Environment.ProcessPath))
             _trayIcon = Native.ExtractIcon(0, Environment.ProcessPath, 0);
 
@@ -1824,11 +1858,18 @@ public sealed partial class MainWindow : Window
             Icon = _trayIcon,
             Tip = GetTrayTooltip(_auto)
         };
-        Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+
+        // Nettoyer uniquement l'identité HWND/ID de cette instance avant son inscription.
+        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+        _trayIconAdded = Native.Shell_NotifyIcon(Native.NIM_ADD, ref data);
+        if (!_trayIconAdded)
+            _trayIconAdded = Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref data);
     }
 
     private void UpdateTrayTooltip()
     {
+        if (!_trayIconAdded) return;
+
         var data = new Native.NOTIFYICONDATA
         {
             Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(),
@@ -1840,13 +1881,18 @@ public sealed partial class MainWindow : Window
         Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref data);
     }
 
-    private static string GetTrayTooltip(bool autoEnabled) =>
-        autoEnabled ? "CENTRUM — Centrage automatique actif" : "CENTRUM — En pause";
+    // Un libellé invariant évite de faire varier l'identité historique de l'icône.
+    private static string GetTrayTooltip(bool autoEnabled) => "CENTRUM";
 
     private void RemoveTrayIcon()
     {
-        var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
-        Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+        if (_trayIconAdded)
+        {
+            var data = new Native.NOTIFYICONDATA { Size = (uint)Marshal.SizeOf<Native.NOTIFYICONDATA>(), Window = _hwnd, Id = 1 };
+            Native.Shell_NotifyIcon(Native.NIM_DELETE, ref data);
+            _trayIconAdded = false;
+        }
+
         if (_trayIcon != 0)
         {
             Native.DestroyIcon(_trayIcon);
