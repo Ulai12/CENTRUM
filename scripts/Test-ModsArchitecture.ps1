@@ -45,4 +45,11 @@ Assert-Contains 'MainWindow.xaml' 'x:Name="ModsCatalogList"' 'conteneur du catal
 Assert-Contains 'Mods/ModServiceInstaller.cs' 'FromBase64String(' 'chemins décodés sans injection de littéraux PowerShell'
 Assert-Contains 'Mods/ModServiceInstaller.cs' 'S-1-5-19:(OI)(CI)M' 'journal accessible en écriture au compte du service'
 
+Assert-Contains 'Program.cs' 'SetCurrentProcessExplicitAppUserModelID("Ulai12.CENTRUM")' 'identité Windows stable de l’application'
+Assert-Contains 'MainWindow.xaml.cs' 'RunRegistryValueName = "CENTRUM"' 'nom canonique en majuscules dans les applications de démarrage'
+Assert-Contains 'MainWindow.xaml.cs' 'NormalizeStartupRegistrationName(key)' 'migration de l’ancienne valeur de démarrage'
+Assert-Contains 'MainWindow.xaml.cs' 'GetTrayTooltip(bool autoEnabled) => "CENTRUM"' 'libellé stable de la zone de notification'
+Assert-Contains 'MainWindow.xaml.cs' 'if (_trayIconAdded) return;' 'une seule inscription de l’icône par instance'
+Assert-Contains 'App.xaml.cs' 'CheckForUpdatesAfterStartupAsync()' 'vérification réseau différée après le démarrage'
+
 Write-Host 'Mods architecture invariants: all checks passed.'
