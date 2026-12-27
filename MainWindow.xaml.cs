@@ -2061,8 +2061,17 @@ public sealed partial class MainWindow : Window
 
     private static string FormatDisplayVersion(string packageVersion)
     {
-        if (Version.TryParse(packageVersion, out var version) && version.Major == 1 && version.Minor == 0 && version.Build > 0)
-            return $"0.{version.Build:000}";
+        if (!Version.TryParse(packageVersion, out var version))
+            return packageVersion;
+
+        // Compatibilité avec l'ancien mapping public 0.NNN -> package 1.0.NNN.
+        if (version.Major == 1 && version.Minor == 0 && version.Build > 0)
+            return $"0.{version.Build}.0";
+
+        // Mapping SemVer actuel : public 0.MINOR.PATCH -> package 1.MINOR.PATCH.
+        if (version.Major == 1 && version.Minor >= 1)
+            return $"0.{version.Minor}.{version.Build}";
+
         return packageVersion;
     }
 
