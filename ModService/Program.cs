@@ -364,8 +364,6 @@ internal static class Program
     }
 
     private sealed record AgentPresence(uint SessionId, DateTimeOffset LastHeartbeat);
-    private sealed record ServiceRequest(string Type, int ProcessId, int SessionId, string? Payload);
-    private sealed record ServiceResponse(string Status, string ServiceState, int ServiceProcessId, int ConnectedAgents, string? Message);
 
     private sealed class BoundedLineReader
     {
