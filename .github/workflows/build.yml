@@ -2,7 +2,7 @@ name: Build validation
 
 on:
   push:
-    branches: [ main, 'feature/**' ]
+    branches: [ main, 'feature/**', 'FRONTEND-iA' ]
   pull_request:
     branches: [ main ]
 
