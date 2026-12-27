@@ -60,6 +60,9 @@ $checks = @(
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "NormalizeStartupRegistrationName(key)"; Description = "migration de ancienne valeur de demarrage" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = 'GetTrayTooltip(bool autoEnabled) => "CENTRUM"'; Description = "libelle stable de la zone de notification" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "if (_trayIconAdded) return;"; Description = "inscription unique de icone" },
+
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="ModCoreStatusText"'; Description = "état ModCore visible dans la page Mods" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModCoreBridge.IsAvailable"; Description = "interface connectée au pont Rust" },
     @{ Kind = "Contains"; Path = "App.xaml.cs"; Text = "CheckForUpdatesAfterStartupAsync()"; Description = "verification reseau differee" }
 )
 
