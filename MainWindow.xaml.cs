@@ -75,6 +75,9 @@ public sealed partial class MainWindow : Window
         _themeSettings.Changed += ThemeSettings_Changed;
         _engine = new WindowEngine(_hwnd, SetStatus);
         BuildModsCatalog();
+        ModPackageInstallButton.IsEnabled = ModCoreBridge.IsAvailable;
+        if (!ModCoreBridge.IsAvailable)
+            ModPackageStatusText.Text = $"Import indisponible : {ModCoreBridge.UnavailableReason}";
 
         InitializeWindowSize();
         // Positionner la fenêtre avant Activate() : l’utilisateur ne voit jamais son déplacement initial.
