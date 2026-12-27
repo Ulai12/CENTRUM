@@ -2,6 +2,7 @@ using Centrum.Mods;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Velopack;
+using System.Runtime.InteropServices;
 
 namespace Centrum;
 
@@ -13,6 +14,9 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Identité Windows stable pour conserver le même regroupement shell entre versions.
+        SetCurrentProcessExplicitAppUserModelID("Ulai12.CENTRUM");
+
         VelopackApp.Build()
             .OnBeforeUninstallFastCallback(_ => ModServiceInstaller.UninstallBeforeApplicationRemoval())
             .Run();
@@ -36,4 +40,7 @@ public static class Program
             _ = new App();
         });
     }
+    
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 }
