@@ -741,3 +741,11 @@ Fin de la mémoire de référence CENTRUM.
 - Le workflow génère le ZIP sous `artifacts/sample-mod/CENTRUM-Diagnostic-Sample.zip`, qui sera inclus dans l'artefact de validation. Ce package est destiné à tester import, validation, intégrité et installation, pas l'activation fonctionnelle d'un runtime.
 - Le cycle de vie enable/disable/remove/rollback, la confiance éditeur/signature, la défense complète contre les chemins Windows ambigus et le runtime restent ouverts. Aucun test runtime sur le PC utilisateur n'a été effectué.
 - Aucun merge, tag ou release. Branche exclusive `FRONTEND-iA`.
+
+
+## 41. Renforcement des chemins de packages Windows — 27/12/2026
+
+- ModCore rejette désormais les segments de chemins correspondant aux noms de périphériques Windows réservés (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9 et variantes superscriptées), ainsi que les segments terminés par un point ou une espace et les caractères de contrôle / caractères interdits par Windows.
+- Tests ajoutés pour les noms réservés, les extensions, les caractères interdits, les segments ambigus et les chemins Unicode valides.
+- Le contrôle reste une défense de validation des noms d'archive ; il ne constitue pas à lui seul une preuve contre toutes les conditions de course ou les jonctions/reparse points dans les ancêtres du dossier d'installation. Ces aspects restent à auditer avant de qualifier l'installateur de durci.
+- Les runs CI sur les commits de correction du chemin DLL et des règles de chemins sont encore à contrôler. Aucun succès global ne doit être annoncé avant conclusion finale.
