@@ -4,6 +4,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>CENTRUM.ModContracts</AssemblyName>
+    <Product>CENTRUM</Product>
+    <Company>JULAI LABS</Company>
+    <Authors>JULAI LABS</Authors>
+    <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
     <Version>1.0.17</Version>
+    <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 </Project>
