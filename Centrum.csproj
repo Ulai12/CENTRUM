@@ -5,7 +5,7 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Centrum</RootNamespace>
     <AssemblyName>CENTRUM</AssemblyName>
-    <Version>1.0.17</Version>
+    <Version>1.17.0</Version>
     <AssemblyTitle>CENTRUM</AssemblyTitle>
     <Product>CENTRUM</Product>
     <FileDescription>CENTRUM — Windows window management</FileDescription>
@@ -13,9 +13,11 @@
     <Authors>JULAI LABS</Authors>
     <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
     <Description>CENTRUM is a Windows productivity application by JULAI LABS.</Description>
-    <AssemblyVersion>1.0.17.0</AssemblyVersion>
-    <FileVersion>1.0.17.0</FileVersion>
-    <InformationalVersion>$(Version)</InformationalVersion>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">local</BuildNumber>
+    <BuildCommit Condition="'$(BuildCommit)' == ''">working-tree</BuildCommit>
+    <InformationalVersion>$(Version)+build.$(BuildNumber).sha.$(BuildCommit)</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\Centrum.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
@@ -60,8 +62,8 @@
       <ModsAgentPublishDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)', 'Mods', 'Agent'))\</ModsAgentPublishDir>
     </PropertyGroup>
     <Exec
-      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -o &quot;$(ModsServicePublishDir)&quot;" />
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -p:Version=$(Version) -p:BuildNumber=$(BuildNumber) -p:BuildCommit=$(BuildCommit) -o &quot;$(ModsServicePublishDir)&quot;" />
     <Exec
-      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -o &quot;$(ModsAgentPublishDir)&quot;" />
+      Command="dotnet publish &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) --self-contained true -p:Version=$(Version) -p:BuildNumber=$(BuildNumber) -p:BuildCommit=$(BuildCommit) -o &quot;$(ModsAgentPublishDir)&quot;" />
   </Target>
 </Project>
