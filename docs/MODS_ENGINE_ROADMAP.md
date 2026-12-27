@@ -264,3 +264,11 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Tests négatifs et positifs sur l'allowlist `show_message`, le SHA-256 du point d'entrée, les propriétés inconnues, les chemins traversants et les permissions.
 - La validation ModCore y est simulée par un stub uniquement pour isoler le runner ; l'intégration native réelle reste couverte par le pipeline de publication et les tests Rust distincts.
 - Le générateur du package de diagnostic recalcule également le hash du payload relu depuis le ZIP final.
+
+
+## 22. Validation automatisée du Tool
+
+- La CI exécute un projet de tests .NET 11 dédié au runner Tool.
+- Les sources de test sont explicitement exclues de la compilation de l'application WinUI.
+- Le générateur du mod de diagnostic vérifie l'empreinte du fichier source et celle du payload relu depuis le ZIP.
+- Le résultat de la CI sur le HEAD final est requis avant de considérer cette étape comme validée.
