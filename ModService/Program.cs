@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using Centrum.Mods.Contracts;
 using System.Text;
 using System.Text.Json;
 
@@ -10,10 +11,10 @@ namespace Centrum.ModService;
 
 internal static class Program
 {
-    private const string ServiceName = "CentrumModService";
-    private const string PipeName = "CENTRUM.ModService.v1";
-    private const int MaxMessageCharacters = 4096;
-    private const int MaxConcurrentClients = 8;
+    private const string ServiceName = ModServiceContract.ServiceName;
+    private const string PipeName = ModServiceContract.PipeName;
+    private const int MaxMessageCharacters = ModServiceContract.MaximumMessageCharacters;
+    private const int MaxConcurrentClients = ModServiceContract.MaximumConcurrentClients;
     private const uint ServiceWin32OwnProcess = 0x00000010;
     private const uint ServiceStartPending = 0x00000002;
     private const uint ServiceRunning = 0x00000004;
@@ -163,10 +164,10 @@ internal static class Program
                         string? line = await boundedReader.ReadLineAsync(idleTimeout.Token);
                         if (line is null) break;
 
-                        ServiceRequest? request;
+                        ModServiceRequest? request;
                         try
                         {
-                            request = JsonSerializer.Deserialize<ServiceRequest>(line);
+                            request = JsonSerializer.Deserialize<ModServiceRequest>(line);
                         }
                         catch (JsonException)
                         {
@@ -175,7 +176,7 @@ internal static class Program
 
                         if (request is null
                             || request.ProcessId != clientProcessId
-                            || request.SessionId != clientSessionId)
+                            || request.SessionId != clientSessionId\n                            || request.ProtocolVersion != ModServiceContract.ProtocolVersion)
                             break;
 
                         if (request.Type == "agent.heartbeat")
@@ -189,7 +190,7 @@ internal static class Program
                         else if (request.Type != "status")
                         {
                             await writer.WriteLineAsync(JsonSerializer.Serialize(
-                                new ServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
+                                new ModServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
                                     "Type de message non autorisé.")));
                             break;
                         }
