@@ -163,3 +163,13 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Le script PowerShell d'architecture vérifie la présence du crate, de l'ABI et des étapes CI.
 - Limites actuelles : le gestionnaire Rust n'est pas encore appelé par l'application C# ; la validation de forme SHA-256 n'effectue pas encore le calcul des empreintes ; aucun package n'est encore installé, activé, exécuté ou désinstallé par ce composant. Le runtime C++ n'est pas commencé.
 - Ne pas annoncer le système Mods comme fonctionnel avant l'intégration du cœur Rust, le gestionnaire transactionnel et les tests de cycle de vie.
+
+
+## 11. Deuxième implémentation — pont Rust/.NET
+
+- Ajout de `centrum_mod_core_abi_version` dans la bibliothèque Rust afin de versionner explicitement le contrat binaire.
+- Ajout de `Mods/ModCoreBridge.cs` dans l'application WinUI : chargement par chemin absolu depuis `AppContext.BaseDirectory/native/centrum_mod_core.dll`, contrôle de version ABI, appel Cdecl vers le validateur Rust et libération systématique du buffer UTF-8.
+- Le pont expose un résultat structuré et un état « indisponible » lorsque la DLL n'est pas présente ou incompatible ; il ne provoque pas de chargement depuis PATH et ne fait pas échouer le démarrage de l'application.
+- La frontière reste dans le processus de l'application utilisateur. Le service Windows ne référence pas ce pont et ne charge pas la DLL Rust.
+- Le pont valide uniquement les manifestes. Il ne constitue pas encore un gestionnaire de packages, un vérificateur d'empreintes réelles ni un runtime de mods.
+- La CI vérifie les invariants structurels du pont. Le test d'intégration réel du chargement DLL reste à exécuter sur le package Windows publié.
