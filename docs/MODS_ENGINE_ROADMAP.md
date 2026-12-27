@@ -231,3 +231,10 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - La CI génère `artifacts/sample-mod/CENTRUM-Diagnostic-Sample.zip` avant de publier l'artefact de validation.
 - Ce mod sert à tester l'import, la validation du manifeste, la vérification SHA-256 et l'installation transactionnelle. Il ne valide pas encore enable/disable/remove ni l'exécution d'un mod.
 - Le nouveau run CI doit être contrôlé sur le HEAD final avant de déclarer la réussite.
+
+
+## 18. Validation des chemins Windows
+
+- La validation des chemins de fichiers du manifeste et de l'archive refuse maintenant les noms de périphériques Windows réservés, les suffixes point/espace, les caractères de contrôle et les caractères interdits par Windows.
+- Des tests unitaires couvrent ces cas et conservent les chemins Unicode ordinaires.
+- Cette couche ne règle pas toutes les courses filesystem ni les reparse points dans les ancêtres du répertoire cible. Une revue dédiée reste requise avant de qualifier le package manager de pleinement durci.
