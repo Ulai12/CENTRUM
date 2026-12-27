@@ -783,3 +783,13 @@ Fin de la mémoire de référence CENTRUM.
 - Ces tests isolent la logique du runner ; le stub ne remplace pas les tests Rust ni une validation intégrée avec la DLL native. Le workflow principal publie aussi l'application et le cœur Rust séparément.
 - Le mod de diagnostic utilise désormais ce modèle Tool déclaratif et le script de génération vérifie aussi l'empreinte SHA-256 des octets relus depuis le ZIP produit.
 - Le dernier HEAD doit encore passer la CI avant de déclarer ces ajouts validés. Aucun test runtime sur le PC de l'utilisateur n'a été réalisé.
+
+
+## 45. Projet de tests autonome et CI Tool — 27/12/2026
+
+- Ajout de `ModToolRunner.Tests`, projet console .NET 11 qui compile le fichier réel `Mods/ModToolRunner.cs` avec un stub ModCore uniquement pour isoler la logique du runner.
+- Tests automatisés : action `show_message` valide, action inconnue, point d'entrée altéré après installation, propriété JSON inconnue, traversal et permissions non vides.
+- Le workflow exécute `dotnet run --project ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj -c Release`.
+- `Centrum.csproj` exclut explicitement les sources du projet de test afin que le stub ModCore et le programme de test ne soient pas compilés dans l'application WinUI.
+- Le générateur du ZIP recalcule le SHA-256 du payload relu depuis l'archive finale.
+- Le dernier HEAD et le nouveau workflow restent à valider par la CI. Les tests isolés utilisent un stub pour la validation de manifeste ; ils ne remplacent pas les tests Rust ni un essai d'intégration complet sur Windows.
