@@ -219,4 +219,6 @@ public static class ModCoreBridge
     };
 }
 
-public sealed record ModCoreValidationResult(bool IsAvailable, bool IsValid, int ErrorCode, string Message);\n\npublic sealed record ModCoreInstallResult(bool IsAvailable, bool Succeeded, int ErrorCode, string Message);
+public sealed record ModCoreValidationResult(bool IsAvailable, bool IsValid, int ErrorCode, string Message);
+
+public sealed record ModCoreInstallResult(bool IsAvailable, bool Succeeded, int ErrorCode, string Message);
