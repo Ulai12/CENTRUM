@@ -58,10 +58,20 @@ internal static class Program
 
         _cancellation = new CancellationTokenSource();
         Log($"ServiceMain entered. PID={Environment.ProcessId}.");
-        ReportStatus(ServiceStartPending, 0, 3000);
-        ReportStatus(ServiceRunning, AcceptStop | AcceptShutdown, 0);
+        ReportStatus(ServiceStartPending, 0, 10000);
 
-        Task server = RunPipeServerAsync(_cancellation.Token);
+        var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task server = RunPipeServerAsync(_cancellation.Token, ready);
+        if (!ready.Task.Wait(TimeSpan.FromSeconds(10)))
+        {
+            Log("Service startup failed: named pipe did not become ready within 10 seconds.");
+            _cancellation.Cancel();
+            try { server.GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+            ReportStatus(ServiceStopped, 0, 0);
+            return;
+        }
+
+        ReportStatus(ServiceRunning, AcceptStop | AcceptShutdown, 0);
         StopSignal.Wait();
         _cancellation.Cancel();
 
@@ -100,7 +110,7 @@ internal static class Program
         SetServiceStatus(_statusHandle, ref status);
     }
 
-    private static async Task RunPipeServerAsync(CancellationToken cancellationToken)
+    private static async Task RunPipeServerAsync(CancellationToken cancellationToken, TaskCompletionSource<bool> ready)
     {
         bool firstPipeInstance = true;
         while (!cancellationToken.IsCancellationRequested)
@@ -110,6 +120,7 @@ internal static class Program
             {
                 pipe = CreateSecurePipe(firstPipeInstance);
                 firstPipeInstance = false;
+                ready.TrySetResult(true);
             }
             catch (Exception ex)
             {
@@ -159,6 +170,7 @@ internal static class Program
 
                 try
                 {
+                    int requestCount = 0;
                     if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out uint clientProcessId)
                         || clientProcessId == 0
                         || !ProcessIdToSessionId(clientProcessId, out uint clientSessionId))
@@ -166,18 +178,20 @@ internal static class Program
 
                     var boundedReader = new BoundedLineReader(reader, MaxMessageCharacters);
 
-                    while (pipe.IsConnected && !cancellationToken.IsCancellationRequested)
+                    while (pipe.IsConnected && !cancellationToken.IsCancellationRequested && requestCount < ModServiceContract.MaximumRequestsPerConnection)
                     {
                         string? line = await boundedReader.ReadLineAsync(idleTimeout.Token);
                         if (line is null) break;
+                        requestCount++;
 
                         ModServiceRequest? request;
                         try
                         {
                             request = JsonSerializer.Deserialize<ModServiceRequest>(line);
                         }
-                        catch (JsonException)
+                        catch (JsonException ex)
                         {
+                            Log($"Rejected malformed IPC JSON from PID={clientProcessId}: {ex.Message}");
                             break;
                         }
 
@@ -219,6 +233,7 @@ internal static class Program
                         }
                         else if (request.Type != "status")
                         {
+                            Log($"Rejected unsupported IPC message type from PID={clientProcessId}.");
                             await writer.WriteLineAsync(JsonSerializer.Serialize(
                                 new ModServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
                                     "Type de message non autorisé.")));
