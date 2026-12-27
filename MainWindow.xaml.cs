@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunRegistryValueName = "CENTRUM";
     private const string LegacyRunRegistryValueName = "Centrum";
-    private const string StartupApprovedRegistryPath = @"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+    private const string StartupApprovedRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const int SW_HIDE = 0, SW_MINIMIZE = 6, SW_RESTORE = 9;
 
     private readonly WindowEngine _engine;
