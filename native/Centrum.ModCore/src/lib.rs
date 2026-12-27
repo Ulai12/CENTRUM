@@ -286,7 +286,7 @@ mod tests {
         for path in [
             "CON", "con.txt", "folder/NUL.json", "AUX.log", "COM1/device.bin",
             "LPT9.txt", "COM¹.txt", "folder/trailing.", "folder/trailing ",
-            "folder/name?.json", "folder/control\\u{0007}.txt",
+            "folder/name?.json", "folder/control\u{0007}.txt",
         ] {
             assert!(!is_safe_relative_path(path), "accepted unsafe path: {path}");
         }
