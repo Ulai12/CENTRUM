@@ -278,3 +278,12 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 
 - La CI a détecté une référence résiduelle à `toggleButton` hors de la portée où il est désormais déclaré uniquement pour les packages Tool.
 - Cette ligne a été retirée. La validation doit être reconduite sur le commit `a136608a` avant toute installation de test.
+
+
+## 24. Correction du nom de type dans les tests Tool — 27/12/2026
+
+- Le run Windows #606 a échoué uniquement à l'étape de compilation du projet de test Tool après les validations Rust, WinUI/.NET 11, service, agent et IPC.
+- Cause : collision de résolution entre le namespace du projet de tests et le type statique ModToolRunner.
+- Les références dans ModToolRunner.Tests/Program.cs sont maintenant explicitées en global::Centrum.Mods.ModToolRunner.
+- Commit : beb9bd16e3292b69396715118531da3bae83f41a.
+- Résultat du nouveau run à confirmer ; ne pas considérer les tests Tool comme verts avant la conclusion CI.
