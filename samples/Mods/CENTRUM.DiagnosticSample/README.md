@@ -1,14 +1,21 @@
 # CENTRUM Diagnostic Sample Mod
 
-Package de démonstration inoffensif destiné à tester la chaîne d'import CENTRUM.
+Premier mod de démonstration fonctionnel pour le modèle **Tool déclaratif** de CENTRUM.
 
 - Identifiant : `centrum.sample.diagnostic`
 - Modèle : `tool`
 - Architecture déclarée : `x64`
 - Permissions : aucune
-- Contenu : un fichier JSON de diagnostic inerte.
-- Exécution : **aucune**. La version actuelle de CENTRUM importe, valide et installe le package, mais n'exécute pas encore les mods.
+- Action autorisée : `show_message`
+- Aucun script, exécutable, module natif, processus enfant ou accès réseau n'est chargé.
 
-Le manifeste final et son SHA-256 sont générés par `scripts/New-SampleModPackage.ps1`. Le ZIP généré peut être importé depuis la page Mods pour vérifier la validation du manifeste, l'intégrité, l'installation transactionnelle et l'affichage du package installé.
+Depuis la page Mods :
+1. Importer le ZIP généré par `scripts/New-SampleModPackage.ps1`.
+2. Le package est validé et installé par ModCore.
+3. Utiliser « Autoriser (état) » pour enregistrer la préférence locale.
+4. Cliquer sur « Exécuter » pour demander à CENTRUM d'interpréter l'action déclarative et d'afficher le message de diagnostic.
+5. Utiliser « Mettre en pause » pour bloquer cette action, ou « Retirer » pour déplacer le package dans `Mods/.removed`.
 
-Le SHA-256 confirme que le contenu correspond au manifeste ; il ne prouve pas l'identité de l'éditeur ni l'authenticité du package.
+Le runner accepte uniquement un document JSON de schéma 1 contenant entre une et trois actions `show_message`. Il revalide le manifeste, vérifie que le point d'entrée reste dans le dossier du package, refuse les reparse points et recalcule SHA-256 avant d'interpréter le fichier.
+
+Le SHA-256 confirme l'intégrité du contenu par rapport au manifeste ; il ne prouve pas l'identité de l'éditeur. Ce mod ne démontre pas encore l'exécution de scripts ou de modules natifs.
