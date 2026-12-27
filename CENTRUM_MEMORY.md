@@ -727,3 +727,17 @@ Fin de la mémoire de référence CENTRUM.
 - L'action de configuration Rust ne trouvait pas de manifeste Cargo à la racine. Ajout de `Cargo.toml` workspace avec `native/Centrum.ModCore` comme membre et resolver 2.
 - Dans le run `52100550564`, `cargo test` et `cargo build --release` ont réussi. La publication WinUI/.NET 11 restait en cours au dernier contrôle.
 - Les commits correctifs sont sur `FRONTEND-iA`. Pas de PR, merge, tag ou release.
+
+
+## 40. CI Rust corrigée et package de mod de diagnostic — 27/12/2026
+
+- Vérification de la branche : `FRONTEND-iA`, HEAD initial `0b7344672f39e5d392048fdb463994c989bcbe02`.
+- Le run CI `52100860280` a échoué après les tests Rust, le build Rust Release et le publish .NET 11 réussis. Cause exacte : le workflow cherchait `native/Centrum.ModCore/target/release/centrum_mod_core.dll`, alors que le workspace Cargo racine produit `target/release/centrum_mod_core.dll`.
+- Le chemin du workflow a été corrigé. Ne pas considérer le nouveau pipeline réussi avant son résultat sur le HEAD final.
+- La page Mods affiche maintenant une note de confiance : SHA-256 valide l'intégrité du contenu, mais ne prouve pas l'identité de l'éditeur ; les packages ne sont pas exécutés à ce stade.
+- Le bouton d'import est désactivé lorsque ModCore est indisponible, avec la raison d'indisponibilité affichée.
+- Ajout du mod de démonstration inoffensif `centrum.sample.diagnostic` : modèle `tool`, permission vide, architecture x64, payload JSON inerte, aucune exécution.
+- Ajout de `scripts/New-SampleModPackage.ps1` : calcule le SHA-256 du payload, génère le manifeste, construit un ZIP sans dossier parent et relit le ZIP pour vérifier les entrées et l'empreinte déclarée.
+- Le workflow génère le ZIP sous `artifacts/sample-mod/CENTRUM-Diagnostic-Sample.zip`, qui sera inclus dans l'artefact de validation. Ce package est destiné à tester import, validation, intégrité et installation, pas l'activation fonctionnelle d'un runtime.
+- Le cycle de vie enable/disable/remove/rollback, la confiance éditeur/signature, la défense complète contre les chemins Windows ambigus et le runtime restent ouverts. Aucun test runtime sur le PC utilisateur n'a été effectué.
+- Aucun merge, tag ou release. Branche exclusive `FRONTEND-iA`.
