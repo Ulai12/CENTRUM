@@ -876,3 +876,11 @@ Validation du contexte :
 - Run CI #666 (ID 52108454091), déclenché sur le commit du workflow de validation, était encore en cours lors de cette mise à jour. Il inclut le correctif d'ordre des propriétés Version dans ModService/ModAgent.
 - Les runs #647 et #653 portent sur des commits antérieurs à la correction de cet ordre et ne valident donc pas le HEAD corrigé. Le run #647 a échoué avec CS7034 sur la version d'assembly du service ; ce défaut a été corrigé.
 - Le workflow de publication YAML a été réécrit puis corrigé pour les expressions GitHub Actions ; il n'a pas encore été exécuté sur une vraie publication. Ne pas lancer de release avant validation CI et revue du mapping.
+
+## 53. Correction du validateur de métadonnées de version — 27/12/2026
+
+- Le run CI #676 (ID `52109249680`) a échoué avant compilation : `scripts/Test-VersionMetadata.ps1` contenait une expression régulière mal fermée, une erreur de parsing PowerShell et un fragment de script dupliqué en fin de fichier.
+- Le script a été entièrement nettoyé : expression régulière SemVer stable ancrée, contrôles cohérents des quatre projets, suppression du fragment dupliqué.
+- Commit correctif sur `FRONTEND-iA` : `4d7d41200f19ff16e7663f278822b4534dacc185`.
+- Nouveau run CI push #678 (ID `52110162356`) déclenché ; état encore en cours au moment de cette note. Ne pas annoncer le build validé avant sa conclusion.
+- Aucun tag ni GitHub Release créé. Le test réel de migration Velopack depuis l'ancien installateur reste obligatoire avant publication.
