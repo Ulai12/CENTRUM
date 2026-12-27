@@ -152,3 +152,14 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Service/agent actuels conservés provisoirement comme fondation de supervision.
 - Aucun moteur Rust ou C++ complet n'est encore implémenté à la date de ce document.
 - Aucun comportement d'injection/chargement natif n'est revendiqué comme opérationnel.
+
+
+## 10. Première implémentation — 27/12/2026
+
+- Le crate Rust `native/Centrum.ModCore` existe avec les types de manifeste, la validation stricte JSON, les allowlists de modèles/architectures/permissions, la validation des chemins relatifs, des SHA-256 et des cibles de processus.
+- L'ABI C `centrum_mod_validate_manifest_json` fournit un point d'entrée stable pour une future intégration C# ; elle ne conserve pas le buffer et convertit les erreurs en codes de retour.
+- Les tests Rust couvrent les manifestes valides, schémas inconnus, traversées de chemins, chemins absolus/UNC, doublons insensibles à la casse, empreintes mal formées, permissions inconnues, cibles natives manquantes et versions incorrectes.
+- Le workflow Windows installe Rust stable, exécute les tests et compile la bibliothèque DLL. Il place ensuite `centrum_mod_core.dll` dans `artifacts/publish/native` du package de validation.
+- Le script PowerShell d'architecture vérifie la présence du crate, de l'ABI et des étapes CI.
+- Limites actuelles : le gestionnaire Rust n'est pas encore appelé par l'application C# ; la validation de forme SHA-256 n'effectue pas encore le calcul des empreintes ; aucun package n'est encore installé, activé, exécuté ou désinstallé par ce composant. Le runtime C++ n'est pas commencé.
+- Ne pas annoncer le système Mods comme fonctionnel avant l'intégration du cœur Rust, le gestionnaire transactionnel et les tests de cycle de vie.
