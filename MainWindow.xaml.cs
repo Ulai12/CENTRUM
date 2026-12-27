@@ -1680,6 +1680,14 @@ public sealed partial class MainWindow : Window
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
         await CheckForUpdatesAsync(manual: true);
 
+    internal async Task CheckForUpdatesAfterStartupAsync()
+    {
+        // Éviter le réseau pendant la fenêtre de mesure du démarrage Windows.
+        await Task.Delay(TimeSpan.FromSeconds(45));
+        if (!_isClosing)
+            await CheckForUpdatesAsync();
+    }
+
     internal async Task CheckForUpdatesAsync(bool manual = false)
     {
         if (_updateInProgress) return;
