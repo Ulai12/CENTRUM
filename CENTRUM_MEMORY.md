@@ -651,3 +651,17 @@ Fin de la mémoire de référence CENTRUM.
 - Windhawk est GPL-3.0 ; aucune copie de code ne doit être importée avant revue de compatibilité des licences et décision explicite sur la licence de CENTRUM. L'approche par défaut est une implémentation indépendante des concepts.
 - HEAD actuel après ajout du document : `7b197a4eca1fc1c1e3c4c89dba7fceaf8e07083c`. Branche exclusive `FRONTEND-iA`. Ne pas modifier main, ne pas fusionner, taguer ni publier sans instruction.
 - Prochaine étape technique : implémenter le contrat de manifeste et le gestionnaire de cycle de vie réellement relié à la page Mods, puis introduire le crate Rust avec tests et CI. Ne pas commencer par une injection globale ; établir d'abord la chaîne d'installation, d'état, de confiance et de récupération.
+
+
+## 33. Première brique Rust du moteur Mods — 27/12/2026
+
+- L'utilisateur a confirmé de poursuivre la refonte Mods vers un niveau de capacités comparable à Windhawk, en ajoutant Rust et les langages natifs utiles.
+- Création de `native/Centrum.ModCore` (Rust, crate `rlib` + `cdylib`) : parsing JSON strict via serde, schéma versionné, identifiant stable, version SemVer, allowlist d'architectures, permissions déclaratives allowlistées, validation des cibles de processus, chemins relatifs sûrs, détection des doublons et validation de la forme SHA-256.
+- Exposition d'une ABI C `centrum_mod_validate_manifest_json` avec buffer borné, aucune conservation du pointeur, codes d'erreur et protection `catch_unwind`.
+- Tests unitaires Rust ajoutés pour cas valides, schéma inconnu, path traversal, chemins drive/UNC, doublons case-insensitive, hash incorrect, permission inconnue, absence de cibles natives et version invalide.
+- CI Windows modifiée : installation de Rust stable, `cargo test`, `cargo build --release`, puis copie de `centrum_mod_core.dll` vers `artifacts/publish/native` du package de validation.
+- Script `scripts/Test-ModsArchitecture.ps1` enrichi pour vérifier la présence du crate, l'ABI, les contrôles FFI et l'intégration CI.
+- Roadmap mise à jour dans `docs/MODS_ENGINE_ROADMAP.md`, section 10.
+- Limites explicites : le cœur Rust n'est pas encore appelé par l'application C# ; le hash n'est que contrôlé en forme et n'est pas encore recalculé depuis les fichiers ; aucun package n'est encore installé/activé/exécuté ; le runtime C++ n'a pas commencé. Ne pas prétendre que le système Mods est déjà opérationnel.
+- Le conteneur de travail n'a pas Rust/Cargo installé ; la validation de compilation doit donc être confirmée par GitHub Actions. Les workflows déclenchés par ces changements doivent être vérifiés sur leur SHA final avant de déclarer le succès.
+- Pas de version de l'application, tag ou release publié. .NET 11 et WinUI 3 conservés. Branche exclusive `FRONTEND-iA`.
