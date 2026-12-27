@@ -36,6 +36,20 @@ Consigner également :
 - résolution et facteur de mise à l'échelle de chaque écran ;
 - présence éventuelle d'une installation antérieure du service Mods.
 
+## 2 bis. Artefact de validation déjà disponible
+
+Un artefact CI Windows x64 est disponible pour commencer les essais portables :
+
+- Workflow : [Build validation — run #52114803974](https://github.com/Ulai12/CENTRUM/actions/runs/52114803974)
+- Artefact : `Centrum-validation-win-x64`
+- Commit source : `1ba2f46a9c33bf2bba61f2372253110980834ee1`
+- Empreinte SHA-256 de l'archive d'artefact : `b623de90f2b18e62b272f115689121b462629799a839cc5ffb30d3baf541641c`
+- Expiration annoncée : **3 janvier 2027**.
+
+Télécharger l'artefact depuis la page du workflow, extraire l'archive dans un dossier de test, puis lancer uniquement le binaire issu de `artifacts/publish`. Cette archive est un build de validation, **pas un Setup Velopack** : elle permet de commencer les tests de démarrage, d'interface et de composants, mais ne valide ni l'installation propre via Setup, ni le flux d'upgrade/désinstallation Velopack. Ne pas remplacer manuellement une installation existante avec ces fichiers.
+
+Le commit de l'artefact précède uniquement les ajouts documentaires du présent protocole ; il correspond au code de préparation 0.17.0 validé par CI. Pour les scénarios d'installation et de mise à niveau, il faudra un Setup candidat distinct qui ne soit pas publié comme release stable.
+
 ## 3. Scénarios bloquants (P0)
 
 | ID | Scénario | Procédure | Résultat attendu |
