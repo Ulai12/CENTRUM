@@ -1,12 +1,12 @@
+using Centrum.Mods.Contracts;
+
 namespace Centrum.Mods;
 
+/// <summary>Alias de compatibilité pour les composants UI de CENTRUM.</summary>
 public static class ModServiceProtocol
 {
-    public const string PipeName = "CENTRUM.ModService.v1";
-    public const string ServiceName = "CentrumModService";
-    public const string AgentExecutableName = "CENTRUM.ModAgent.exe";
-    public const string ServiceExecutableName = "CENTRUM.ModService.exe";
+    public const string PipeName = ModServiceContract.PipeName;
+    public const string ServiceName = ModServiceContract.ServiceName;
+    public const string AgentExecutableName = ModServiceContract.AgentExecutableName;
+    public const string ServiceExecutableName = ModServiceContract.ServiceExecutableName;
 }
-
-public sealed record ModServiceRequest(string Type, int ProcessId, int SessionId, string? Payload = null);
-public sealed record ModServiceResponse(string Status, string ServiceState, int ServiceProcessId, int ConnectedAgents, string? Message = null);
