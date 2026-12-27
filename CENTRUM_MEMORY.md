@@ -709,3 +709,13 @@ Fin de la mémoire de référence CENTRUM.
 - Le test Rust `ffi_installs_verified_package_from_utf8_paths` couvre l'appel de l'API C et vérifie le payload installé.
 - Le pont ne charge toujours pas le code du mod ; il ne fait que vérifier et installer des fichiers.
 - Limites : le bouton/choix de fichier n'est pas encore raccordé à la page Mods ; aucun état persistant installé, activation/désactivation/suppression, signature éditeur ou runtime C++ n'est livré.
+
+
+## 38. Import de packages depuis la page Mods — 27/12/2026
+
+- Ajout d'un bouton `Importer un package ZIP` et d'un sélecteur Windows `FileOpenPicker` initialisé avec le HWND WinUI.
+- L'interface appelle `ModCoreBridge.InstallPackage` via `Task.Run`, affiche l'état et désactive le bouton pendant l'opération.
+- Après succès, `RefreshInstalledMods` inspecte `%LOCALAPPDATA%/CENTRUM/Mods`, refuse les dossiers reparse, limite la taille des manifestes, valide chaque manifeste avec ModCore et vérifie que le nom du dossier correspond à l'identifiant.
+- Les packages détectés sont présentés séparément du catalogue statique. L'entrée catalogue n'est plus étiquetée à tort « Non installé ».
+- La page n'exécute toujours aucun code des packages.
+- Limites : pas de désinstallation, activation/désactivation, mise à jour, persistance d'état au-delà des manifestes, signature éditeur ni runtime C++.
