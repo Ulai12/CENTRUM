@@ -926,3 +926,5 @@ Validation du contexte :
 - Le protocole rappelle que la CI ne remplace pas les essais Windows réels, qu'Authenticode n'est pas configuré et qu'aucun nettoyage manuel de service ne doit être tenté pour contourner un échec.
 - Commit du protocole et correction des commandes PowerShell : consulter l'historique Git de `FRONTEND-iA` pour les SHAs exacts.
 - Statut : protocole préparé, aucun test Windows réel exécuté par l'assistant. La release `v1.17.0` demeure bloquée jusqu'à réussite documentée des scénarios P0 et validation explicite avant publication. Aucun tag ni GitHub Release créé.
+
+- Artefact de validation CI repéré pour démarrer les tests portables : run #52114803974, artefact `Centrum-validation-win-x64`, commit source `1ba2f46a9c33bf2bba61f2372253110980834ee1`, expiration annoncée le 03/01/2027. Il ne contient pas de Setup Velopack ; il ne permet donc pas de valider l'installation propre, l'upgrade ou la désinstallation via l'installateur. La documentation précise cette limite et l'empreinte SHA-256 de l'archive.
