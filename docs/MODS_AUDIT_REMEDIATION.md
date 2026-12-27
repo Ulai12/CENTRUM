@@ -4,7 +4,7 @@
 > Version de préparation : `0.017` (non publiée).  
 > Statut global : **en cours — ne pas considérer la fondation Mods comme prête à distribuer**.
 
-Ce suivi consolide les constats récupérables de l'audit partagé et les travaux vérifiables dans le dépôt. Il ne remplace pas le rapport source : le libellé détaillé du constat F4 et certains critères précis ne sont pas présents dans l'historique de travail disponible. Ils doivent être recopiés depuis le rapport original avant de clôturer l'audit.
+Ce suivi est désormais aligné sur le rapport source complet du 27/12/2026 (F1 à F20 et tests T1 à T10). Les états ci-dessous distinguent les changements de code, les prérequis externes et les validations Windows réellement exécutées.
 
 ## P1 — Sécurité
 
@@ -13,7 +13,7 @@ Ce suivi consolide les constats récupérables de l'audit partagé et les travau
 | F1 | Signature Authenticode des binaires et vérification d'une racine de confiance avant installation/exécution | **Ouvert** — certificat et chaîne de signature absents |
 | F2 | Neutraliser l'injection de chemins/arguments dans les scripts élevés | **Atténué** — chemins encodés Base64 UTF-8, mais l'élévation PowerShell dynamique reste à remplacer par un helper signé |
 | F3 | Supprimer le script PowerShell dynamique comme frontière de privilège ; opérations fixes dans un helper signé | **Ouvert** |
-| F4 | Reporter le libellé et les critères exacts depuis l'audit source | **À confirmer** — ne pas inventer le constat |
+| F4 | Signer CENTRUM.exe, le service, l'agent et l'installeur Velopack ; vérifier les signatures | **Ouvert** — aucun certificat ni étape de signature configurés |
 | F5 | Vérifier l'identité du serveur IPC au-delà du nom du canal | **Partiel** — PID et chemin d'image vérifiés ; l'authenticité cryptographique exige la signature |
 | F6 | Définir la DACL du canal avant son exposition, empêcher les instances précréées et les clients distants | **Implémenté dans le code** — validation Windows runtime requise |
 | F7 | Borner les attentes IPC et éviter les blocages indéfinis | **Implémenté dans le code** — délai client de 3 s, délai d'inactivité serveur de 15 s |
@@ -70,3 +70,50 @@ Ce suivi consolide les constats récupérables de l'audit partagé et les travau
 - Ne pas pousser de modifications sur `main` ni créer une branche de travail parallèle.
 - La PR peut rester en brouillon vers `main`, mais aucun merge, tag ou release sans instruction explicite.
 - Un build CI vert ne vaut pas validation du comportement SCM ou des opérations réelles sur Windows.
+
+## Registre exhaustif des constats F1 à F20
+
+| ID | Constat de l'audit | État de remédiation |
+|---|---|---|
+| F1 | Service élevé copié depuis un dossier utilisateur, sans empreinte de référence ni signature vérifiée | **Ouvert** — le hash source/copie n'est pas une racine de confiance ; empreinte attendue et vérification Authenticode manquantes |
+| F2 | Échappement insuffisant des chemins dans PowerShell élevé | **Atténué** — Base64 UTF-8 utilisé ; le mécanisme PowerShell dynamique reste à supprimer et T1 reste à exécuter |
+| F3 | Élévation via Windows PowerShell générique | **Ouvert** — helper privilégié signé à opérations fixes absent |
+| F4 | Aucun binaire signé (app, service, agent, installeur) | **Ouvert** — signature Authenticode et vérification dans le pipeline non configurées |
+| F5 | Client ne vérifiant pas l'identité du serveur de pipe | **Partiel** — PID et chemin du serveur contrôlés ; signature du serveur manquante ; T3 runtime à exécuter |
+| F6 | Fenêtre entre création du pipe et application de l'ACL | **Implémenté dans le code** — CreateNamedPipe avec DACL, première instance exclusive ; T3/T6 à valider sur Windows |
+| F7 | Lecture de réponse IPC sans délai | **Implémenté dans le code** — timeout de 3 s ; T4 à exécuter |
+| F8 | Présence de l'agent non authentifiée | **Partiel** — PID/session/nom de processus contrôlés ; signature ou jeton d'installation absent |
+| F9 | Déni de service local par saturation des huit connexions | **Partiel** — plafond global présent, mais quotas par SID/session non établis ; T5 à exécuter |
+| F10 | Échecs silencieux et absence de journal côté service | **Implémenté dans le code** — journal rotatif et démarrage conditionné au pipe ; test d'échec ACL requis |
+| F11 | Détection d'agent par nom de processus, sans mutex | **Ouvert** — mutex Local\\CENTRUM.ModAgent.<sessionId> non attesté |
+| F12 | Pas de message agent.bye ni gestion dédiée de fermeture de session | **Ouvert** — arrêt propre et notification à implémenter |
+| F13 | Versions et protocole non négociés | **Partiel** — version du protocole centralisée et contrôlée ; handshake hello avec version du service et avertissement UI à confirmer |
+| F14 | Contrats IPC dupliqués | **Implémenté** — projet partagé ModContracts utilisé par les trois composants |
+| F15 | Deux sources de vérité pour le catalogue JSON et C# | **Partiel** — ModCatalog.All alimente l'UI ; chargement/validation du JSON et suppression de la copie redondante non terminés |
+| F16 | ExecutionModel est une chaîne libre | **Ouvert** — enum et validation des valeurs non implémentés |
+| F17 | Aucun test automatisé | **Partiel** — tests de contrat et assertions statiques ajoutés ; tests unitaires ciblés et intégration Windows manquants |
+| F18 | Pipeline de release non durci | **Ouvert** — branche codée en dur, SHA256SUMS absent et actions non épinglées par SHA |
+| F19 | Licence du dépôt absente ; code tiers à clarifier | **Ouvert / décision requise** — choix et ajout d'une licence de dépôt, revue des notices tierces |
+| F20 | Contraintes GPL-3.0 de DragDropNormalizer si redistribution | **À respecter** — ne pas embarquer/re-distribuer de binaire ou code upstream sans satisfaire les obligations GPL-3.0 |
+
+## Plan de vérification T1 à T10
+
+| Test | État |
+|---|---|
+| T1 — profil Windows contenant U+2019 pendant installation | **À exécuter sur Windows réel** |
+| T2 — remplacement du binaire service dans le package utilisateur | **Bloqué par F1/F4** — pas de racine de confiance à vérifier |
+| T3 — faux serveur IPC lorsque le service est arrêté | **À exécuter sur Windows réel** |
+| T4 — serveur qui accepte sans répondre | **À exécuter sur Windows réel** |
+| T5 — saturation par huit connexions depuis un autre utilisateur | **À exécuter ; quotas par SID/session à compléter** |
+| T6 — message de 4097 caractères puis message valide | **À exécuter sur Windows réel** |
+| T7 — deux sessions utilisateur simultanées | **À exécuter sur Windows réel** |
+| T8 — mise à jour du service échouant à mi-parcours | **À exécuter sur Windows réel** |
+| T9 — désinstallation Velopack avec refus UAC | **À exécuter sur Windows réel** |
+| T10 — agent lancé alors que le service est arrêté | **À exécuter sur Windows réel** |
+
+## Décisions et prérequis externes
+
+- **Signature F1/F3/F4 :** aucun certificat de signature de code n'est configuré dans le dépôt. La clôture nécessite un certificat ou service de signature et des secrets/configurations de signature fournis par le propriétaire. Aucun secret ni certificat ne doit être inventé ou commité.
+- **F19 :** le rapport identifie l'absence de licence de dépôt mais ne choisit pas à la place du propriétaire la licence souhaitée. La décision de licence doit être explicite.
+- **F20 :** conserver la séparation actuelle et les mentions de licence ; toute redistribution future du mod GPL-3.0 doit être revue avant publication.
+- **Validation runtime :** la CI Windows compile et exécute des tests logiciels, mais elle ne remplace pas les scénarios interactifs UAC, multi-session, Velopack et Service Control Manager sur une machine Windows de test.
