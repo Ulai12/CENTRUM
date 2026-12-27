@@ -984,30 +984,30 @@ public sealed partial class MainWindow : Window
                     Spacing = 8
                 };
 
-                var toggleButton = new Button
-                {
-                    Content = isEnabled ? "Mettre en pause" : "Autoriser"
-                };
-                toggleButton.Click += (_, _) =>
-                {
-                    try
-                    {
-                        ModLifecycleStore.SetEnabled(id, !isEnabled);
-                        ModPackageStatusText.Text = !isEnabled
-                            ? $"Préférence d’autorisation enregistrée pour {name}. Aucun code n’a été lancé."
-                            : $"Package mis en pause : {name}.";
-                        RefreshInstalledMods();
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                        or InvalidDataException or ArgumentException)
-                    {
-                        ModPackageStatusText.Text = $"Impossible d’enregistrer l’état de {name} : {exception.Message}";
-                    }
-                };
-
-
                 if (isTool)
                 {
+                    var toggleButton = new Button
+                    {
+                        Content = isEnabled ? "Mettre en pause" : "Autoriser"
+                    };
+                    toggleButton.Click += (_, _) =>
+                    {
+                        try
+                        {
+                            ModLifecycleStore.SetEnabled(id, !isEnabled);
+                            ModPackageStatusText.Text = !isEnabled
+                                ? $"Autorisation enregistrée pour {name}."
+                                : $"Tool mis en pause : {name}.";
+                            RefreshInstalledMods();
+                        }
+                        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                            or InvalidDataException or ArgumentException)
+                        {
+                            ModPackageStatusText.Text = $"Impossible d’enregistrer l’état de {name} : {exception.Message}";
+                        }
+                    };
+                    actions.Children.Add(toggleButton);
+
                     var runButton = new Button
                     {
                         Content = "Exécuter",
@@ -1015,6 +1015,16 @@ public sealed partial class MainWindow : Window
                     };
                     runButton.Click += async (_, _) => await RunInstalledToolAsync(id, name);
                     actions.Children.Add(runButton);
+                }
+                else
+                {
+                    actions.Children.Add(new TextBlock
+                    {
+                        Text = "Commandes indisponibles pour ce modèle.",
+                        FontSize = 11,
+                        Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
                 }
 
                 var removeButton = new Button { Content = "Retirer" };
