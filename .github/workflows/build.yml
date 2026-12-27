@@ -34,6 +34,10 @@ jobs:
         shell: pwsh
         run: dotnet run --project ModContracts.Tests/Centrum.ModContracts.Tests.csproj -c Release
 
+      - name: Vérifier les invariants d’architecture Mods
+        shell: pwsh
+        run: ./scripts/Test-ModsArchitecture.ps1
+
       - name: Vérifier la syntaxe des scripts PowerShell du service
         shell: pwsh
         run: |
