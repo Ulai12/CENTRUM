@@ -93,7 +93,7 @@ try {
             $sha256.Dispose()
         }
         if ($archivePayloadHash -ne $payloadHash) {
-            throw 'Le payload relu depuis le ZIP ne correspond pas à l’empreinte SHA-256 du manifeste.'
+            throw 'Le payload relu depuis le ZIP ne correspond pas au hash SHA-256 du manifeste.'
         }
     }
     finally {
