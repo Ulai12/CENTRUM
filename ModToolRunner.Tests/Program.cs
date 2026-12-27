@@ -40,8 +40,8 @@ internal static class Program
     private static void TestValidAction()
     {
         using var package = new TestPackage(ValidActionJson);
-        IReadOnlyList<ModToolRunner.ModToolAction> actions =
-            ModToolRunner.LoadActions(package.Root, ModId);
+        IReadOnlyList<global::Centrum.Mods.ModToolRunner.ModToolAction> actions =
+            global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId);
         Assert(actions.Count == 1, "Une action était attendue.");
         Assert(actions[0].Title == "Test CENTRUM", "Titre inattendu.");
     }
@@ -49,32 +49,32 @@ internal static class Program
     private static void TestUnknownActionRejected()
     {
         using var package = new TestPackage("""{"schemaVersion":1,"actions":[{"type":"run_process","title":"x","message":"y"}]}""");
-        Expect<InvalidDataException>(() => ModToolRunner.LoadActions(package.Root, ModId));
+        Expect<InvalidDataException>(() => global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId));
     }
 
     private static void TestTamperedActionRejected()
     {
         using var package = new TestPackage(ValidActionJson);
         File.WriteAllText(package.ActionPath, """{"schemaVersion":1,"actions":[{"type":"show_message","title":"Altéré","message":"contenu modifié"}]}""");
-        Expect<InvalidDataException>(() => ModToolRunner.LoadActions(package.Root, ModId));
+        Expect<InvalidDataException>(() => global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId));
     }
 
     private static void TestUnknownPropertyRejected()
     {
         using var package = new TestPackage("""{"schemaVersion":1,"actions":[{"type":"show_message","title":"Test","message":"OK","command":"calc"}]}""");
-        Expect<InvalidDataException>(() => ModToolRunner.LoadActions(package.Root, ModId));
+        Expect<InvalidDataException>(() => global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId));
     }
 
     private static void TestTraversalRejected()
     {
         using var package = new TestPackage(ValidActionJson, entryPoint: "../outside.json");
-        Expect<InvalidDataException>(() => ModToolRunner.LoadActions(package.Root, ModId));
+        Expect<InvalidDataException>(() => global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId));
     }
 
     private static void TestPermissionsRejected()
     {
         using var package = new TestPackage(ValidActionJson, permissions: new[] { "network.client" });
-        Expect<InvalidDataException>(() => ModToolRunner.LoadActions(package.Root, ModId));
+        Expect<InvalidDataException>(() => global::Centrum.Mods.ModToolRunner.LoadActions(package.Root, ModId));
     }
 
     private const string ValidActionJson =
