@@ -858,3 +858,8 @@ Validation du contexte :
 - Les canaux alpha/beta/rc restent non activés : l'updater actuel interroge explicitement le flux stable.
 - Documentation de référence : docs/VERSIONING.md. README mis à jour.
 - Aucun tag, GitHub Release, PR ou merge n'est créé par cette modification. La CI doit encore valider les changements ; un test d'upgrade Velopack depuis le dernier installateur public reste requis avant de revendiquer la compatibilité runtime.
+## 50. Manifeste de provenance des releases — 27/12/2026
+
+- Le workflow de publication génère maintenant CENTRUM-release-manifest.json après Velopack : version publique, package, canal stable, build/run/attempt, commit, ref, workflow, cible Windows x64/.NET 11/WinUI 3.
+- Chaque asset Velopack est listé avec taille en octets et SHA-256 calculé avant l'écriture du manifeste ; le manifeste est ajouté aux assets de la GitHub Release.
+- Le manifeste améliore la traçabilité, mais ne remplace ni une signature Authenticode, ni une attestation de build signée, ni un test d'installation/mise à jour.
