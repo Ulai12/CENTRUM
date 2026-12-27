@@ -29,7 +29,7 @@ Assert-Contains 'ModService/Program.cs' 'MaximumConcurrentClients' 'quota de cli
 Assert-Contains 'ModService/Program.cs' 'MaximumMessageCharacters' 'taille maximale des messages appliquée'
 Assert-Contains 'ModService/Program.cs' 'MaximumRequestsPerConnection' 'quota de messages par connexion'
 Assert-Contains 'ModService/Program.cs' 'TaskCompletionSource<bool> ready' 'démarrage SCM conditionné à la disponibilité IPC'
-Assert-Contains 'ModService/Program.cs' 'private static void Log(' 'journalisation du service disponible'
+Assert-Contains 'ModService/Program.cs' 'private static void Log(' "journalisation du service disponible"
 Assert-Contains 'ModService/Program.cs' '1_048_576' 'rotation des journaux bornée'
 
 Assert-Contains 'Mods/ModServiceClient.cs' 'IsTrustedServiceServer(pipe)' 'identité du service contrôlée par l’application'
