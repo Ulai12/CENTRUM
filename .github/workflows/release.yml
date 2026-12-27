@@ -34,7 +34,7 @@ jobs:
         run: |
           if ($env:EVENT_NAME -eq 'workflow_dispatch') {
             $displayVersion = $env:DISPLAY_VERSION_INPUT
-            if ($displayVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)) {
+            if ($displayVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
               throw "Invalid public version: '$displayVersion'. Use stable SemVer MAJOR.MINOR.PATCH (for example 0.17.0)."
             }
             $publicMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
@@ -44,7 +44,7 @@ jobs:
             $packageVersion = "$packageMajor.$publicMinor.$publicPatch"
           } else {
             $tagVersion = $env:REF_NAME.Substring(1)
-            if ($tagVersion -notmatch '^(\d+)\.(\d+)\.(\d+)$') {
+            if ($tagVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
               throw "Invalid package tag: '$($env:REF_NAME)'. Use vMAJOR.MINOR.PATCH."
             }
             $tagMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
@@ -158,7 +158,7 @@ jobs:
             $packageVersion = "$packageMajor.$publicMinor.$publicPatch"
           } else {
             $tagVersion = $env:REF_NAME.Substring(1)
-            if ($tagVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)) {
+            if ($tagVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
               throw "Invalid package tag: '$($env:REF_NAME)'. Use vMAJOR.MINOR.PATCH."
             }
             $tagMajor = [int]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
