@@ -13,6 +13,9 @@ pub extern "C" fn centrum_mod_core_abi_version() -> u32 {
     1
 }
 
+mod package;
+pub use package::{install_package, InstallReceipt, PackageInstallError};
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ModManifest {
