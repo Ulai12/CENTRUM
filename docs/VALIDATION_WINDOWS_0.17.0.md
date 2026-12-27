@@ -25,9 +25,9 @@ Ouvrir PowerShell et exécuter ces commandes de lecture seule :
 $env:COMPUTERNAME
 Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber, OsArchitecture
 [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
-`dotnet --list-runtimes
-`Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name
-`Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMemorySize, FreePhysicalMemory
+dotnet --list-runtimes
+Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name
+Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMemorySize, FreePhysicalMemory
 ```
 
 Consigner également :
