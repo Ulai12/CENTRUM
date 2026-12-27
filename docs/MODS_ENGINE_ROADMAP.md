@@ -201,3 +201,14 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Les buffers UTF-8 alloués par .NET sont libérés dans `finally`. Le service Windows privilégié n'est pas impliqué.
 - Un test Rust appelle le contrat FFI avec des chemins UTF-8 et vérifie le fichier installé.
 - Cette étape ne fournit pas encore de sélecteur de fichier ou de bouton dans l'interface, ni de registre persistant, enable/disable/remove, signature éditeur ou runtime natif.
+
+
+## 15. Cinquième implémentation — import ZIP dans la page Mods
+
+- Ajout d'un bouton `Importer un package ZIP` avec le sélecteur Windows natif.
+- L'interface appelle `ModCoreBridge.InstallPackage` en tâche de fond ; les opérations disque ne bloquent donc pas le thread UI.
+- La destination reste le dossier géré `%LOCALAPPDATA%/CENTRUM/Mods`.
+- Après installation, la page relit les manifestes, les revalide avec Rust et affiche les packages dont le dossier correspond à l'identifiant du manifeste.
+- Les dossiers reparse, manifestes absents, invalides ou trop volumineux sont ignorés dans la liste.
+- Le catalogue source statique est maintenant libellé « Catalogue » au lieu de prétendre qu'un élément est installé.
+- Limites : cette interface ne lance aucun code installé. Activation/désactivation, suppression, mise à jour, provenance/signature et runtime restent à construire.
