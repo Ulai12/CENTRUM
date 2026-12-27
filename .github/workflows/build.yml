@@ -56,6 +56,10 @@ jobs:
         shell: pwsh
         run: dotnet run --project ModContracts.Tests/Centrum.ModContracts.Tests.csproj -c Release
 
+      - name: Tester le runner Tool déclaratif
+        shell: pwsh
+        run: dotnet run --project ModToolRunner.Tests/Centrum.ModToolRunner.Tests.csproj -c Release
+
       - name: Vérifier les invariants d’architecture Mods
         shell: pwsh
         run: ./scripts/Test-ModsArchitecture.ps1
