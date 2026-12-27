@@ -2068,9 +2068,9 @@ public sealed partial class MainWindow : Window
         if (version.Major == 1 && version.Minor == 0 && version.Build > 0)
             return $"0.{version.Build}.0";
 
-        // Mapping SemVer actuel : public 0.MINOR.PATCH -> package 1.MINOR.PATCH.
-        if (version.Major == 1 && version.Minor >= 1)
-            return $"0.{version.Minor}.{version.Build}";
+        // Mapping général : le major du package est décalé de +1 par rapport au SemVer public.
+        if (version.Major >= 1)
+            return $"{version.Major - 1}.{version.Minor}.{Math.Max(0, version.Build)}";
 
         return packageVersion;
     }
