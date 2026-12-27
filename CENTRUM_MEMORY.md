@@ -539,3 +539,19 @@ Fin de la mémoire de référence CENTRUM.
 - Prochaine validation : contrôler la CI sur le HEAD complet de cette branche ; demander ensuite le journal exact d'une tentative qui échoue si le code 90 persiste ; corriger la cause précise identifiée. Tester première installation, mise à jour, service Running/Stopped, refus UAC, échec de démarrage, rollback, désinstallation Velopack et absence de service orphelin.
 - PR de préparation : #12 (brouillon), https://github.com/Ulai12/CENTRUM/pull/12 ; branche `feature/centrum-v016-service-reliability`, base `main`. Aucun merge ni tag n'a été créé.
 - Notes de version préparées dans `docs/releases/0.016.md`. Ne pas annoncer la version comme prête à publier avant CI et tests runtime Windows.
+
+
+## 25. Durcissement P1 Mods — préparation 0.017 — 27/12/2026
+
+- Demande utilisateur : intégrer le plan de l'audit statique Mods et travailler exclusivement sur la branche `FRONTEND-iA` (nom exact confirmé dans GitHub).
+- La branche `FRONTEND-iA` était un ancêtre direct de `main`, avec 135 commits de retard et aucun commit divergent. Elle a été avancée en fast-forward jusqu'au HEAD `3ba7e90c94c98e11b7d333277431d1b8ecb19477` avant les changements. Aucun commit n'a été poussé sur `main`.
+- Version préparée : application, service et agent `1.0.17`, badge `0.017`. .NET 11, WinUI 3 et Windows App SDK 2.7.2 conservés.
+- F2 — chemins PowerShell élevés : les chemins source, journal, dossier de service, exécutable attendu, agent et chemin de `sc.exe` sont désormais encodés en Base64 UTF-8 côté C#, puis décodés dans les scripts. Ils ne sont plus insérés comme littéraux de chaîne PowerShell. Cela neutralise l'interprétation des caractères du chemin par le parseur ; ce n'est ni une signature ni une validation d'intégrité.
+- F5 — identité du serveur IPC : l'application et l'agent obtiennent le PID réel du serveur via `GetNamedPipeServerProcessId`, ouvrent le processus avec `PROCESS_QUERY_LIMITED_INFORMATION`, lisent son chemin avec `QueryFullProcessImageName` et comparent ce chemin au binaire attendu dans ProgramData. Un serveur homonyme depuis un autre chemin est refusé.
+- F6 — DACL du canal : le service utilise désormais `CreateNamedPipe` avec un `SECURITY_ATTRIBUTES` et la DACL dès la création, plus `FILE_FLAG_FIRST_PIPE_INSTANCE` sur la première instance et `PIPE_REJECT_REMOTE_CLIENTS`. La modification tardive de l'ACL via `SetSecurityInfo` a été retirée.
+- F7 — délais IPC : l'application et l'agent bornent à trois secondes l'attente de la réponse du service. L'agent traite l'expiration comme une indisponibilité transitoire et reprend sa boucle.
+- CI : `.github/workflows/build.yml` inclut désormais les pushes sur `FRONTEND-iA` afin que cette branche reçoive son propre contrôle.
+- Documentation : `docs/MODS_ARCHITECTURE.md`, `docs/SERVICE_INSTALLATION_DIAGNOSTICS.md` et `docs/releases/0.017.md` mis à jour.
+- **F1 et F3 non résolus** : aucun binaire n'est signé. Un hash comparant uniquement source et copie n'est pas une racine de confiance si le package utilisateur peut être remplacé. L'élévation PowerShell construite à l'exécution reste présente. Leur résolution exige une chaîne de signature Authenticode vérifiable et un mécanisme privilégié signé à opérations fixes ; aucun certificat de signature n'est actuellement configuré. Ne pas présenter l'audit P1 comme entièrement clos.
+- **Validation non encore attestée** : les modifications doivent passer la CI sur le HEAD final. La création du canal natif, la vérification d'identité du serveur, les scénarios d'installation/rollback et les tests multi-session doivent encore être testés sur Windows réel. Ne pas déclarer la version publiable avant ces contrôles.
+- Règle : rester sur `FRONTEND-iA` pour la suite, ne pas fusionner vers `main`, ne pas créer de tag ou release sans demande explicite.
