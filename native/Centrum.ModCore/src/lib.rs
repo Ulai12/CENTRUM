@@ -78,10 +78,10 @@ fn is_windows_reserved_segment(segment: &str) -> bool {
 }
 
 fn is_safe_relative_path(value: &str) -> bool {
-    if value.is_empty() || value.contains('\\0') || value.starts_with('/') || value.starts_with('\\\\') {
+    if value.is_empty() || value.contains('\0') || value.starts_with('/') || value.starts_with('\\') {
         return false;
     }
-    if value.contains(':') || value.contains('\\\\') {
+    if value.contains(':') || value.contains('\\') {
         return false;
     }
     value.split('/').all(|part| {
