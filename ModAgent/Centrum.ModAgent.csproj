@@ -12,4 +12,7 @@
     <FileDescription>CENTRUM Mod Agent</FileDescription>
     <Version>1.0.17</Version>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ModContracts\Centrum.ModContracts.csproj" />
+  </ItemGroup>
 </Project>
