@@ -884,3 +884,11 @@ Validation du contexte :
 - Commit correctif sur `FRONTEND-iA` : `4d7d41200f19ff16e7663f278822b4534dacc185`.
 - Nouveau run CI push #678 (ID `52110162356`) déclenché ; état encore en cours au moment de cette note. Ne pas annoncer le build validé avant sa conclusion.
 - Aucun tag ni GitHub Release créé. Le test réel de migration Velopack depuis l'ancien installateur reste obligatoire avant publication.
+
+## 54. Nettoyage des avertissements des tests ModContracts — 27/12/2026
+
+- GitHub a signalé deux avertissements CS8794 dans `ModContracts.Tests/Program.cs` : les motifs relationnels sur les constantes `MaximumConcurrentClients` et `ClientResponseTimeoutSeconds` étaient toujours vrais à la compilation.
+- Les assertions ont été conservées mais déplacées vers un helper `IsWithinRange(int value, int minimum, int maximum)`, afin de vérifier les bornes à l'exécution sans comparaison constante simplifiable par le compilateur.
+- Commit : `ad80c4e4e4aa8d17cf41385dcbb279a8e5ca2367`, branche `FRONTEND-iA`.
+- CI Build #682 (ID `52110990312`) déclenchée, en attente au moment de cette note. Ne pas annoncer les avertissements éliminés dans le build final avant vérification de ses annotations.
+- Aucun tag ou release créé.
