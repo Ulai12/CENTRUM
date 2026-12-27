@@ -247,3 +247,12 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Le retrait vérifie les chemins et reparse points, puis déplace le package dans `Mods/.removed` pour conserver une possibilité de récupération.
 - La suppression définitive, la restauration depuis quarantaine, les mises à jour/rollback, le démarrage réel des modèles Tool/StartupTask, les signatures d'éditeur et le runtime isolé restent à implémenter.
 - Les invariants d'architecture vérifient la présence des composants de persistance et de retrait.
+
+
+## 20. Premier modèle exécutable : Tool déclaratif
+
+- Le modèle `tool` dispose maintenant d'un interpréteur limité aux actions JSON `show_message` (schéma 1, une à trois actions, champs bornés).
+- L'exécution est conditionnée par l'état autorisé du package.
+- Le runner revalide le manifeste, le modèle, les permissions, le chemin d'entrée, les reparse points et l'empreinte SHA-256 réelle avant d'interpréter le JSON.
+- Le package de diagnostic sert désormais de mod fonctionnel de bout en bout pour le modèle Tool : import ZIP, installation, autorisation locale, action de message, mise en pause et retrait en quarantaine.
+- Aucun code arbitraire n'est chargé. Les autres modèles et les capacités de runtime général restent à construire.
