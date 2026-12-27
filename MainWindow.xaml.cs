@@ -1500,7 +1500,9 @@ public sealed partial class MainWindow : Window
 
     private void UpdateAutoDelayText(int ms)
     {
-        AutoDelayDescription.Text = $"{ms} ms · Laisse aux nouvelles fenêtres le temps de se stabiliser.";
+        AutoDelayDescription.Text = ms == 0
+            ? "0 ms · Centrage immédiat, sans animation."
+            : $"{ms} ms · Attend la stabilisation de la nouvelle fenêtre.";
     }
 
     private void StartWithWindowsToggle_Toggled(object sender, RoutedEventArgs e)
