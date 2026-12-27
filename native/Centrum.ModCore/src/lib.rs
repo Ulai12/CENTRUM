@@ -60,14 +60,36 @@ pub enum ValidationError {
     DuplicateFile, MissingEntryPoint, MissingNativeTargets,
 }
 
+fn is_windows_reserved_segment(segment: &str) -> bool {
+    if segment.ends_with('.') || segment.ends_with(' ')
+        || segment.chars().any(|character| {
+            character.is_control() || matches!(character, '<' | '>' | ':' | '"' | '|' | '?' | '*')
+        })
+    {
+        return true;
+    }
+
+    let stem = segment.split('.').next().unwrap_or("").to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$")
+        || ["COM", "LPT"].iter().any(|prefix| {
+            let suffix = stem.strip_prefix(prefix).unwrap_or("");
+            matches!(suffix, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
+        })
+}
+
 fn is_safe_relative_path(value: &str) -> bool {
-    if value.is_empty() || value.contains('\0') || value.starts_with('/') || value.starts_with('\\') {
+    if value.is_empty() || value.contains('\\0') || value.starts_with('/') || value.starts_with('\\\\') {
         return false;
     }
-    if value.contains(':') || value.contains('\\') {
+    if value.contains(':') || value.contains('\\\\') {
         return false;
     }
-    value.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
+    value.split('/').all(|part| {
+        !part.is_empty()
+            && part != "."
+            && part != ".."
+            && !is_windows_reserved_segment(part)
+    })
 }
 
 fn is_semver(value: &str) -> bool {
@@ -259,6 +281,17 @@ mod tests {
         assert!(!is_safe_relative_path("C:/Windows/file.exe"));
         assert!(!is_safe_relative_path("//server/share/file.exe"));
         assert!(!is_safe_relative_path("folder\\file.exe"));
+    }
+    #[test] fn rejects_windows_reserved_and_ambiguous_segments() {
+        for path in [
+            "CON", "con.txt", "folder/NUL.json", "AUX.log", "COM1/device.bin",
+            "LPT9.txt", "COM¹.txt", "folder/trailing.", "folder/trailing ",
+            "folder/name?.json", "folder/control\\u{0007}.txt",
+        ] {
+            assert!(!is_safe_relative_path(path), "accepted unsafe path: {path}");
+        }
+        assert!(is_safe_relative_path("payload/diagnostic.json"));
+        assert!(is_safe_relative_path("資料/診断.json"));
     }
     #[test] fn rejects_duplicate_paths_case_insensitively() {
         let json = VALID.replace(
