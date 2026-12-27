@@ -749,3 +749,15 @@ Fin de la mémoire de référence CENTRUM.
 - Tests ajoutés pour les noms réservés, les extensions, les caractères interdits, les segments ambigus et les chemins Unicode valides.
 - Le contrôle reste une défense de validation des noms d'archive ; il ne constitue pas à lui seul une preuve contre toutes les conditions de course ou les jonctions/reparse points dans les ancêtres du dossier d'installation. Ces aspects restent à auditer avant de qualifier l'installateur de durci.
 - Les runs CI sur les commits de correction du chemin DLL et des règles de chemins sont encore à contrôler. Aucun succès global ne doit être annoncé avant conclusion finale.
+
+
+## 42. Cycle de vie local des packages Mods — 27/12/2026
+
+- La CI du commit `6e386db5daacfd07ad23cba3df9c6e2a885d8e79` (run #541) a réussi intégralement : tests et build Rust, publication WinUI/.NET 11, service, agent, contrats IPC, invariants d'architecture, ressource PRI et génération du ZIP de diagnostic.
+- Ajout de `Mods/ModLifecycleStore.cs` pour persister les préférences par identifiant dans `%LOCALAPPDATA%/CENTRUM/ModState/installed.json`, avec schéma versionné, validation des IDs, limite de taille, détection des doublons, écriture via fichier temporaire puis remplacement.
+- Les états activé/désactivé sont des préférences de gestion uniquement : ils ne démarrent aucun processus, n'exécutent aucun entry point et ne chargent aucun module.
+- La page Mods expose maintenant « Autoriser (état) » / « Mettre en pause » avec explication explicite de cette limite.
+- Le retrait contrôle que le package est un dossier direct du répertoire géré, refuse les liens/reparse points dans l'arborescence et déplace le dossier vers `Mods/.removed` au lieu de supprimer définitivement ses fichiers.
+- Le fichier d'état local et son dossier refusent également les reparse points.
+- Ajout de contrôles statiques dans `scripts/Test-ModsArchitecture.ps1`.
+- CI à vérifier sur le dernier HEAD après les ajouts du cycle de vie. Aucune activation réelle, exécution de mod, test runtime sur le PC utilisateur, signature éditeur ou sandbox n'est disponible à ce stade.
