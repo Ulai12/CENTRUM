@@ -180,3 +180,14 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - La page Mods affiche maintenant si la DLL Rust est chargée et si son ABI est compatible.
 - L'état est informatif : l'absence de la DLL en environnement de développement ne bloque pas l'application.
 - Cette intégration ne doit pas être interprétée comme une installation ou une activation de mod ; elle confirme uniquement que le validateur Rust est disponible dans le processus CENTRUM.
+
+
+## 13. Troisième implémentation — vérification et installation ZIP
+
+- Ajout de `native/Centrum.ModCore/src/package.rs` et des dépendances Rust `sha2` et `zip`.
+- Le gestionnaire lit un manifeste racine limité à 1 Mio, le valide avant toute écriture et refuse les archives trop volumineuses ou contenant trop d'entrées.
+- Seuls les fichiers déclarés par le manifeste sont extraits. Les chemins absolus, traversées, séparateurs Windows ambigus, liens symboliques, doublons et fichiers non déclarés sont rejetés.
+- Le gestionnaire calcule SHA-256 sur les octets réellement extraits, contrôle la taille réelle et totale, et exige que tous les fichiers déclarés soient présents.
+- L'installation est préparée dans `.staging`. Le remplacement d'une version existante passe par `.backup` et des renommages sur le même volume ; en cas d'échec de publication, la version précédente est restaurée.
+- Des tests Rust couvrent l'installation valide, les empreintes incorrectes, la traversée de chemin, les fichiers inattendus et le remplacement d'une version.
+- Limites : ce gestionnaire Rust n'est pas encore exposé au pont C# ni appelé par l'interface ; il n'effectue aucun téléchargement, aucune signature éditeur et aucune exécution de mod. La restauration après coupure brutale de courant et la défense contre un acteur local ayant les mêmes droits restent à compléter avant distribution large.
