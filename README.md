@@ -113,11 +113,11 @@ Public version numbers use the `0.NNN` format and map to package versions `1.0.N
 
 | Public version | Package version | Tag |
 | --- | --- | --- |
-| `0.012` | `1.0.12` | `v1.0.12` |
-| `0.013` | `1.0.13` | `v1.0.13` |
-| **`0.014`** | **`1.0.14`** | **`v1.0.14`** |
+| `0.014` | `1.0.14` | `v1.0.14` |
+| `0.015` | `1.0.15` | `v1.0.15` |
+| **`0.016`** | **`1.0.16`** | **`v1.0.16`** |
 
-The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.014`, or by pushing a correctly formatted package tag.
+The GitHub Actions release workflow builds the Windows x64 application, creates the Velopack Setup installer and portable archive, and attaches the generated assets to a GitHub Release. MSI packaging remains disabled until its service-cleanup path is implemented and tested. It can be started manually with a public version such as `0.016`, or by pushing a correctly formatted package tag.
 
 A successful validation build confirms compilation and the packaged PRI resource; it does **not** replace installation, upgrade, accessibility, or visual testing on a real Windows desktop.
 
@@ -141,7 +141,7 @@ A successful validation build confirms compilation and the packaged PRI resource
 
 ## CENTRUM Mods
 
-CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md) and the [legacy MSI recovery guide](docs/MODS_RECOVERY.md).
+CENTRUM Mods is being developed as a separate extension platform. Its foundation includes a Windows service host, a per-user session agent, a local named-pipe protocol, a catalogue manifest, and independent mod detail windows. The first catalogue entry is DragDropNormalizer; its upstream binary is not bundled, and its source, GPL-3.0 license, one-shot startup behavior, and verification limits are documented. The Setup uninstall hook removes the verified service and its ProgramData payload. Transactional service updates now stage and verify files before switching, with rollback on failure. Service-installation failures are logged to `%ProgramData%\\CENTRUM\\Logs\\ModService-install.log`; see [service installation diagnostics](docs/SERVICE_INSTALLATION_DIAGNOSTICS.md). MSI distribution remains disabled until equivalent cleanup is available for Windows Installer. See [docs/MODS_ARCHITECTURE.md](docs/MODS_ARCHITECTURE.md) and the [legacy MSI recovery guide](docs/MODS_RECOVERY.md).
 
 ## Development principles
 

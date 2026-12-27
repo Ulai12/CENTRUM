@@ -5,7 +5,7 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Centrum</RootNamespace>
     <AssemblyName>CENTRUM</AssemblyName>
-    <Version>1.0.15</Version>
+    <Version>1.0.16</Version>
     <AssemblyTitle>CENTRUM</AssemblyTitle>
     <Product>CENTRUM</Product>
     <FileDescription>CENTRUM</FileDescription>
