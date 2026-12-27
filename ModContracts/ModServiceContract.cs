@@ -13,6 +13,7 @@ public static class ModServiceContract
     public const string ServiceExecutableName = "CENTRUM.ModService.exe";
     public const int MaximumMessageCharacters = 4096;
     public const int MaximumConcurrentClients = 8;
+    public const int MaximumRequestsPerConnection = 32;
     public const int ClientResponseTimeoutSeconds = 3;
 
     public static bool SupportsProtocolVersion(int version) => version == ProtocolVersion;
