@@ -6,6 +6,9 @@ static void Check(bool condition, string message)
     if (!condition) throw new InvalidOperationException($"Échec du test : {message}");
 }
 
+static bool IsWithinRange(int value, int minimum, int maximum)
+    => value >= minimum && value <= maximum;
+
 var request = new ModServiceRequest(
     "agent.heartbeat",
     ProcessId: 1234,
@@ -33,7 +36,7 @@ Check(ModServiceContract.SupportsProtocolVersion(ModServiceContract.ProtocolVers
 Check(!ModServiceContract.SupportsProtocolVersion(ModServiceContract.ProtocolVersion + 1), "version future rejetée");
 Check(!ModServiceContract.SupportsProtocolVersion(0), "version nulle rejetée");
 Check(ModServiceContract.MaximumMessageCharacters > 0, "limite de taille définie");
-Check(ModServiceContract.MaximumConcurrentClients is > 0 and <= 32, "quota de clients borné");
-Check(ModServiceContract.ClientResponseTimeoutSeconds is > 0 and <= 10, "délai client borné");
+Check(IsWithinRange(ModServiceContract.MaximumConcurrentClients, 1, 32), "quota de clients borné");
+Check(IsWithinRange(ModServiceContract.ClientResponseTimeoutSeconds, 1, 10), "délai client borné");
 
 Console.WriteLine("ModContracts: tous les tests sont passés.");
