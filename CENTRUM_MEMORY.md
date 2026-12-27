@@ -917,3 +917,14 @@ Validation du contexte :
 - Les notes `docs/releases/0.017.md` sont révisées pour utiliser les versions SemVer correctes, décrire les fonctionnalités réellement présentes et expliciter les limites de sécurité et de validation Windows. Le workflow doit les utiliser comme corps de la GitHub Release.
 - Limites toujours ouvertes : aucun certificat Authenticode, aucun test réel d'installation/mise à jour Velopack ou de cycle de vie SCM/multi-session sur Windows ; la fondation Mods ne doit pas être présentée comme un moteur de mods natifs complet.
 - Aucun tag, GitHub Release ou merge n'est créé pendant cette préparation. Attendre le CI du nouveau HEAD et la validation Windows avant toute publication.
+
+
+## 57. Protocole de validation Windows 0.17.0 — 27/12/2026
+
+- Après fusion de la préparation release, la branche de travail `FRONTEND-iA` était en avance nulle et en retard de deux commits sur `main`. Synchronisation effectuée par avance rapide vers le commit `a57185727b64b7220dc7aaeba7380b72469fd545`, sans modification directe de `main`.
+- Création de `docs/VALIDATION_WINDOWS_0.17.0.md` : prérequis, fiche système, scénarios bloquants P0 (installation propre, démarrage, service, agent, IPC, désinstallation, mise à niveau), robustesse P1, commandes de collecte de diagnostics en lecture seule et compte rendu.
+- Le protocole rappelle que la CI ne remplace pas les essais Windows réels, qu'Authenticode n'est pas configuré et qu'aucun nettoyage manuel de service ne doit être tenté pour contourner un échec.
+- Commit du protocole et correction des commandes PowerShell : consulter l'historique Git de `FRONTEND-iA` pour les SHAs exacts.
+- Statut : protocole préparé, aucun test Windows réel exécuté par l'assistant. La release `v1.17.0` demeure bloquée jusqu'à réussite documentée des scénarios P0 et validation explicite avant publication. Aucun tag ni GitHub Release créé.
+
+- Artefact de validation CI repéré pour démarrer les tests portables : run #52114803974, artefact `Centrum-validation-win-x64`, commit source `1ba2f46a9c33bf2bba61f2372253110980834ee1`, expiration annoncée le 03/01/2027. Il ne contient pas de Setup Velopack ; il ne permet donc pas de valider l'installation propre, l'upgrade ou la désinstallation via l'installateur. La documentation précise cette limite et l'empreinte SHA-256 de l'archive.
