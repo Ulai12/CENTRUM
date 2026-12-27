@@ -1054,19 +1054,19 @@ public sealed partial class MainWindow : Window
 
     private async Task RunInstalledToolAsync(string id, string name)
     {
-        if (!ModLifecycleStore.IsEnabled(id))
-        {
-            ModPackageStatusText.Text = $"Le package {name} est en pause. Autorise-le avant de l’exécuter.";
-            return;
-        }
-
-        string installRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "CENTRUM",
-            "Mods");
-
         try
         {
+            if (!ModLifecycleStore.IsEnabled(id))
+            {
+                ModPackageStatusText.Text = $"Le package {name} est en pause. Autorise-le avant de l’exécuter.";
+                return;
+            }
+
+            string installRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CENTRUM",
+                "Mods");
+
             ModPackageStatusText.Text = $"Vérification et préparation du Tool {name}…";
             IReadOnlyList<ModToolRunner.ModToolAction> actions = await Task.Run(
                 () => ModToolRunner.LoadActions(installRoot, id));
