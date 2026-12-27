@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Security.Cryptography;
 
 namespace Centrum.Mods;
 
@@ -53,10 +54,33 @@ public static class ModToolRunner
         if (!actionPath.StartsWith(packagePrefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Le point d'entrée sort du dossier du package.");
 
+        string expectedHash = string.Empty;
+        if (!manifest.TryGetProperty("files", out JsonElement files) || files.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("La liste des fichiers du package est absente.");
+        foreach (JsonElement file in files.EnumerateArray())
+        {
+            if (file.ValueKind == JsonValueKind.Object &&
+                file.TryGetProperty("path", out JsonElement pathElement) &&
+                string.Equals(pathElement.GetString(), entryPoint, StringComparison.OrdinalIgnoreCase))
+            {
+                expectedHash = file.TryGetProperty("sha256", out JsonElement hashElement)
+                    ? hashElement.GetString() ?? string.Empty
+                    : string.Empty;
+                break;
+            }
+        }
+        if (expectedHash.Length != 64 || !expectedHash.All(Uri.IsHexDigit))
+            throw new InvalidDataException("Empreinte SHA-256 du point d'entrée absente ou invalide.");
+
+        EnsureEntryPointPathHasNoReparsePoints(packageDirectory, entryPoint);
         EnsurePlainFile(actionPath, MaximumActionFileBytes);
-        string actionJson = File.ReadAllText(actionPath);
+        byte[] actionBytes = File.ReadAllBytes(actionPath);
+        string actualHash = Convert.ToHexString(SHA256.HashData(actionBytes));
+        if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Le point d'entrée a changé depuis l'installation : SHA-256 différent.");
+
         using JsonDocument actionDocument = JsonDocument.Parse(
-            actionJson,
+            actionBytes,
             new JsonDocumentOptions { AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow, MaxDepth = 8 });
 
         JsonElement document = actionDocument.RootElement;
@@ -121,6 +145,24 @@ public static class ModToolRunner
                 segment.Any(character => character.IsControl() ||
                     character is '<' or '>' or '"' or '|' or '?' or '*')))
             throw new InvalidDataException("Le point d'entrée contient un chemin non sûr.");
+    }
+
+    private static void EnsureEntryPointPathHasNoReparsePoints(string packageDirectory, string relativePath)
+    {
+        string current = packageDirectory;
+        string[] segments = relativePath.Split('/');
+        for (int index = 0; index < segments.Length; index++)
+        {
+            current = Path.Combine(current, segments[index]);
+            FileAttributes attributes = File.GetAttributes(current);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Les liens et points de réanalyse sont refusés dans le chemin du point d'entrée.");
+
+            bool isLast = index == segments.Length - 1;
+            bool isDirectory = (attributes & FileAttributes.Directory) != 0;
+            if (isLast == isDirectory)
+                throw new InvalidDataException("La structure du chemin du point d'entrée est invalide.");
+        }
     }
 
     private static void EnsurePlainDirectory(string path)
