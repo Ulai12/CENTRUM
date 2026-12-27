@@ -863,3 +863,9 @@ Validation du contexte :
 - Le workflow de publication génère maintenant CENTRUM-release-manifest.json après Velopack : version publique, package, canal stable, build/run/attempt, commit, ref, workflow, cible Windows x64/.NET 11/WinUI 3.
 - Chaque asset Velopack est listé avec taille en octets et SHA-256 calculé avant l'écriture du manifeste ; le manifeste est ajouté aux assets de la GitHub Release.
 - Le manifeste améliore la traçabilité, mais ne remplace ni une signature Authenticode, ni une attestation de build signée, ni un test d'installation/mise à jour.
+## 51. Ordre d'évaluation des métadonnées de version — 27/12/2026
+
+- Le run de validation #647 a compilé et publié l'application WinUI, puis a révélé que ModService échouait avec CS7034 : la propriété AssemblyVersion était évaluée alors que Version n'était pas encore définie dans le PropertyGroup.
+- Correction : Version est maintenant déclarée avant les propriétés AssemblyVersion/FileVersion/InformationalVersion dans ModService et ModAgent.
+- Le run #647 est un run antérieur à cette correction et reste en échec ; le run #653 utilise également un commit antérieur à cette correction. Seul un run déclenché sur le HEAD corrigé pourra valider ce point.
+- Ne pas annoncer le versionnement entièrement validé avant la conclusion du nouveau build et un test réel d'upgrade Velopack.
