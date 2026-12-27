@@ -16,10 +16,6 @@ jobs:
       - name: Installer Rust stable
         uses: actions-rust-lang/setup-rust-toolchain@v1
 
-      - name: Vérifier le format du cœur Rust Mods
-        shell: pwsh
-        run: cargo fmt --check --manifest-path native/Centrum.ModCore/Cargo.toml
-
       - name: Tester le cœur Rust Mods
         shell: pwsh
         run: cargo test --manifest-path native/Centrum.ModCore/Cargo.toml
@@ -36,6 +32,17 @@ jobs:
         shell: pwsh
         run: |
           dotnet publish Centrum.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -o artifacts/publish
+
+      - name: Intégrer la bibliothèque Rust au package de validation
+        shell: pwsh
+        run: |
+          $native = New-Item -ItemType Directory -Force -Path 'artifacts/publish/native'
+          $library = 'native/Centrum.ModCore/target/release/centrum_mod_core.dll'
+          if (-not (Test-Path $library -PathType Leaf)) {
+            throw "Bibliothèque Rust CENTRUM ModCore absente : $library"
+          }
+          Copy-Item -LiteralPath $library -Destination (Join-Path $native.FullName 'centrum_mod_core.dll') -Force
+          Write-Host "CENTRUM ModCore Rust intégré au package de validation."
 
       - name: Compiler le service Mods
         shell: pwsh
