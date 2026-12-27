@@ -122,3 +122,8 @@ La CI doit être exécutée sur le HEAD final après ces changements. Les tests 
 - `ModCatalog.All` est désormais la source de vérité des fiches connues.
 - La page Mods construit ses cartes depuis cette collection ; les métadonnées de nom, résumé, version, licence, éditeur et distribution ne sont plus recopiées dans le XAML.
 - Le catalogue reste local et statique. Il n'existe pas encore de catalogue distant signé ni de registre central de l'état installé/activé. Ces deux capacités restent dans le périmètre P3/P4.
+
+
+## Packaging des composants
+
+Le publish de `Centrum.csproj` appelle maintenant le publish .NET 11 du service et de l'agent et les place dans les chemins attendus par le runtime : `Mods/Service/CENTRUM.ModService.exe` et `Mods/Agent/CENTRUM.ModAgent.exe`. La CI vérifie leur présence dans le dossier publié principal. Cela corrige le décalage entre les chemins attendus par `ModServiceInstaller` / `ModAgentLauncher` et les sorties séparées du workflow de build.
