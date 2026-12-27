@@ -272,3 +272,9 @@ La voie retenue par défaut est une implémentation indépendante des concepts e
 - Les sources de test sont explicitement exclues de la compilation de l'application WinUI.
 - Le générateur du mod de diagnostic vérifie l'empreinte du fichier source et celle du payload relu depuis le ZIP.
 - Le résultat de la CI sur le HEAD final est requis avant de considérer cette étape comme validée.
+
+
+## 23. Correction de compilation
+
+- La CI a détecté une référence résiduelle à `toggleButton` hors de la portée où il est désormais déclaré uniquement pour les packages Tool.
+- Cette ligne a été retirée. La validation doit être reconduite sur le commit `a136608a` avant toute installation de test.
