@@ -9,6 +9,10 @@
     <AssemblyName>CENTRUM.ModService</AssemblyName>
     <AssemblyTitle>CENTRUM Mod Service</AssemblyTitle>
     <Product>CENTRUM</Product>
+    <Company>JULAI LABS</Company>
+    <Authors>JULAI LABS</Authors>
+    <Copyright>Copyright © 2026 JULAI LABS. All rights reserved.</Copyright>
+    <InformationalVersion>$(Version)</InformationalVersion>
     <FileDescription>CENTRUM Mod Service</FileDescription>
     <Version>1.0.17</Version>
   </PropertyGroup>
