@@ -34,6 +34,9 @@ Assert-Contains 'Mods/ModServiceClient.cs' 'IsTrustedServiceServer(pipe)' 'ident
 Assert-Contains 'Mods/ModServiceClient.cs' 'SupportsProtocolVersion(' 'version IPC vérifiée par l’application'
 Assert-Contains 'ModAgent/Program.cs' 'IsTrustedServiceServer(pipe)' 'identité du service contrôlée par l’agent'
 Assert-Contains 'ModAgent/Program.cs' 'SupportsProtocolVersion(' 'version IPC vérifiée par l’agent'
+Assert-Contains 'Mods/ModCatalog.cs' 'IReadOnlyList<ModManifest> All' 'catalogue central unique'
+Assert-Contains 'MainWindow.xaml.cs' 'foreach (ModManifest manifest in manifests)' 'interface générée depuis le catalogue central'
+Assert-Contains 'MainWindow.xaml' 'x:Name="ModsCatalogList"' 'conteneur du catalogue dynamique'
 Assert-Contains 'Mods/ModServiceInstaller.cs' 'FromBase64String(' 'chemins décodés sans injection de littéraux PowerShell'
 Assert-Contains 'Mods/ModServiceInstaller.cs' 'S-1-5-19:(OI)(CI)M' 'journal accessible en écriture au compte du service'
 
