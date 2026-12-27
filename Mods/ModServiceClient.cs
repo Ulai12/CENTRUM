@@ -27,7 +27,8 @@ public static class ModServiceClient
             if (string.IsNullOrWhiteSpace(responseLine)) return false;
 
             var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
-            return response?.ProtocolVersion == ModServiceContract.ProtocolVersion
+            return response is not null
+                && ModServiceContract.SupportsProtocolVersion(response.ProtocolVersion)
                 && response.Status == "ok"
                 && response.ServiceState == "running";
         }
