@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: |
           $native = New-Item -ItemType Directory -Force -Path 'artifacts/publish/native'
-          $library = 'native/Centrum.ModCore/target/release/centrum_mod_core.dll'
+          $library = 'target/release/centrum_mod_core.dll'
           if (-not (Test-Path $library -PathType Leaf)) {
             throw "Bibliothèque Rust CENTRUM ModCore absente : $library"
           }
