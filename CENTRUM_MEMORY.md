@@ -686,3 +686,15 @@ Fin de la mémoire de référence CENTRUM.
 - L'absence de la DLL en développement reste non bloquante ; l'interface affiche un état indisponible plutôt que de faire échouer le démarrage.
 - Le script d'architecture vérifie la présence du statut XAML et son raccordement au pont Rust.
 - Cette UI ne donne pas encore accès à des opérations d'installation, d'activation ou de suppression : elle expose uniquement l'état du validateur.
+
+
+## 36. Gestionnaire ZIP Rust — 27/12/2026
+
+- Ajout de `native/Centrum.ModCore/src/package.rs`, dépendances `sha2` 0.10 et `zip` 2.4, puis export de `install_package` dans le crate.
+- Le gestionnaire valide le manifeste avant extraction, limite les entrées (4096), le manifeste (1 Mio), chaque fichier (128 Mio) et la taille totale extraite (256 Mio).
+- Il refuse les chemins dangereux, les liens symboliques, les entrées dupliquées, les fichiers non déclarés, les fichiers manquants et les tailles réelles différentes des tailles ZIP annoncées.
+- Il calcule SHA-256 sur les octets écrits et compare chaque fichier à la valeur du manifeste.
+- L'extraction se fait dans `.staging`; la mise à jour déplace l'ancienne installation dans `.backup`, publie la nouvelle par renommage puis restaure l'ancienne si la publication échoue.
+- Tests Rust ajoutés : package valide, SHA-256 altéré, traversal, fichier supplémentaire, remplacement d'une version et nettoyage des dossiers temporaires.
+- Le script d'architecture vérifie ces invariants.
+- Limites : API d'installation encore non exposée en FFI et non connectée à C# / UI ; pas de téléchargement réseau, signature éditeur, état installé persistant, enable/disable/remove ou runtime C++.
