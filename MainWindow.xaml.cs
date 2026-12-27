@@ -1,6 +1,7 @@
 using Centrum.Mods;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Text.Json;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.UI;
@@ -853,7 +854,7 @@ public sealed partial class MainWindow : Window
                 Padding = new Thickness(8, 5, 8, 5),
                 Child = new TextBlock
                 {
-                    Text = "Non installé",
+                    Text = "Catalogue",
                     FontSize = 11,
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                     Foreground = ResolveThemeBrush("SecondaryTextBrush")
@@ -871,8 +872,147 @@ public sealed partial class MainWindow : Window
                 Child = grid
             });
         }
+
+        RefreshInstalledMods();
     }
 
+
+    private void RefreshInstalledMods()
+    {
+        InstalledModsList.Children.Clear();
+
+        string installRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "CENTRUM",
+            "Mods");
+
+        if (!Directory.Exists(installRoot))
+        {
+            InstalledModsList.Children.Add(new TextBlock
+            {
+                Text = "Aucun package installé.",
+                FontSize = 12,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush")
+            });
+            return;
+        }
+
+        int displayed = 0;
+        foreach (string directory in Directory.EnumerateDirectories(installRoot))
+        {
+            try
+            {
+                FileAttributes attributes = File.GetAttributes(directory);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    continue;
+
+                string manifestPath = Path.Combine(directory, "manifest.json");
+                var manifestInfo = new FileInfo(manifestPath);
+                if (!manifestInfo.Exists || manifestInfo.Length is <= 0 or > 1_048_576)
+                    continue;
+
+                string json = File.ReadAllText(manifestPath);
+                ModCoreValidationResult validation = ModCoreBridge.ValidateManifestJson(json);
+                if (!validation.IsAvailable || !validation.IsValid)
+                    continue;
+
+                using JsonDocument document = JsonDocument.Parse(json);
+                JsonElement root = document.RootElement;
+                string id = root.GetProperty("id").GetString() ?? string.Empty;
+                string name = root.GetProperty("name").GetString() ?? id;
+                string version = root.GetProperty("version").GetString() ?? "Version inconnue";
+
+                if (!string.Equals(id, Path.GetFileName(directory), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var card = new Border
+                {
+                    Style = Application.Current.Resources["CentrumCardStyle"] as Style,
+                    Padding = new Thickness(14),
+                    Child = new Grid
+                    {
+                        ColumnSpacing = 12,
+                        Children =
+                        {
+                            new StackPanel
+                            {
+                                Spacing = 3,
+                                Children =
+                                {
+                                    new TextBlock
+                                    {
+                                        Text = name,
+                                        FontSize = 15,
+                                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                                        Foreground = ResolveThemeBrush("PageTextBrush")
+                                    },
+                                    new TextBlock
+                                    {
+                                        Text = $"{id} · {version}",
+                                        FontSize = 11,
+                                        Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                                        TextWrapping = TextWrapping.Wrap
+                                    }
+                                }
+                            }
+                        }
+                    }
+                };
+                InstalledModsList.Children.Add(card);
+                displayed++;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException)
+            {
+                // Un dossier incomplet ou un manifeste illisible ne doit pas bloquer les autres packages.
+            }
+        }
+
+        if (displayed == 0)
+        {
+            InstalledModsList.Children.Add(new TextBlock
+            {
+                Text = "Aucun package valide détecté. Les dossiers incomplets ou manifestes invalides sont ignorés.",
+                FontSize = 12,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+    }
+
+    private async void InstallModPackage_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Downloads,
+            ViewMode = Windows.Storage.Pickers.PickerViewMode.List
+        };
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, _hwnd);
+
+        var file = await picker.PickSingleFileAsync();
+        if (file is null)
+            return;
+
+        ModPackageInstallButton.IsEnabled = false;
+        ModPackageStatusText.Text = "Vérification du manifeste, des chemins et des empreintes SHA-256…";
+
+        try
+        {
+            ModCoreInstallResult result = await Task.Run(() => ModCoreBridge.InstallPackage(file.Path));
+            ModPackageStatusText.Text = result.Message;
+            if (result.Succeeded)
+                RefreshInstalledMods();
+        }
+        catch (Exception exception)
+        {
+            ModPackageStatusText.Text = $"Installation interrompue : {exception.Message}";
+        }
+        finally
+        {
+            ModPackageInstallButton.IsEnabled = true;
+        }
+    }
 
     private void OpenModDetails(ModManifest manifest)
     {
