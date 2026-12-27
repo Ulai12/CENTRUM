@@ -393,6 +393,7 @@ mod tests {
         write_archive(&second_archive, &package_manifest(b"v2", "2.0.0"), "bin/example.txt", b"v2");
 
         let first = install_package(&first_archive, &mods).expect("first install");
+        assert_eq!(first.id, "centrum.example");
         let second = install_package(&second_archive, &mods).expect("second install");
         assert_eq!(second.version, "2.0.0");
         assert_eq!(fs::read(second.install_path.join("bin/example.txt")).expect("payload"), b"v2");
