@@ -20,6 +20,10 @@ jobs:
         shell: pwsh
         run: ./scripts/Test-VersionMetadata.ps1
 
+      - name: Tester le mapping des versions de release
+        shell: pwsh
+        run: ./scripts/Test-ReleaseVersionMapping.ps1
+
       - name: Tester le cœur Rust Mods
         shell: pwsh
         run: cargo test --manifest-path native/Centrum.ModCore/Cargo.toml
