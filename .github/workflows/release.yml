@@ -97,6 +97,50 @@ jobs:
           dotnet tool install --global vpk --version 1.2.161
           vpk pack --packId Centrum --packVersion $env:PACKAGE_VERSION --packTitle CENTRUM --packDir publish --mainExe CENTRUM.exe --icon Assets/Centrum.ico --splashImage Assets/InstallerSplash.png --runtime win-x64 --outputDir Releases --instWelcome Assets/InstallWelcome.md --instReadme Assets/InstallReadme.md --instConclusion Assets/InstallConclusion.md
 
+      - name: Create release provenance manifest
+        shell: pwsh
+        env:
+          DISPLAY_VERSION: ${{ steps.version.outputs.display }}
+          PACKAGE_VERSION: ${{ steps.version.outputs.package }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_COMMIT: ${{ github.sha }}
+        run: |
+          $releaseDirectory = Resolve-Path 'Releases'
+          $assets = @(Get-ChildItem -LiteralPath $releaseDirectory -File | ForEach-Object {
+            $hash = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
+            [ordered]@{
+              file = $_.Name
+              sizeBytes = $_.Length
+              sha256 = $hash.Hash.ToLowerInvariant()
+            }
+          })
+          $manifest = [ordered]@{
+            schemaVersion = 1
+            product = 'CENTRUM'
+            publisher = 'JULAI LABS'
+            publicVersion = $env:DISPLAY_VERSION
+            packageVersion = $env:PACKAGE_VERSION
+            channel = 'stable'
+            build = [ordered]@{
+              buildId = $env:BUILD_NUMBER
+              runId = $env:GITHUB_RUN_ID
+              runNumber = $env:GITHUB_RUN_NUMBER
+              runAttempt = $env:GITHUB_RUN_ATTEMPT
+              commit = $env:BUILD_COMMIT
+              ref = $env:GITHUB_REF
+              workflow = $env:GITHUB_WORKFLOW
+              runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            }
+            target = [ordered]@{
+              operatingSystem = 'Windows'
+              architecture = 'x64'
+              framework = '.NET 11'
+              ui = 'WinUI 3'
+            }
+            assets = $assets
+          }
+          $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $releaseDirectory 'CENTRUM-release-manifest.json') -Encoding utf8
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
