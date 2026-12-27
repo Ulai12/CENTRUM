@@ -14,6 +14,8 @@ public static class ModServiceContract
     public const int MaximumMessageCharacters = 4096;
     public const int MaximumConcurrentClients = 8;
     public const int ClientResponseTimeoutSeconds = 3;
+
+    public static bool SupportsProtocolVersion(int version) => version == ProtocolVersion;
 }
 
 public sealed record ModServiceRequest(
