@@ -1105,3 +1105,29 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Après démarrage SCM, l'état `RUNNING` peut précéder de peu l'ouverture effective du listener IPC. Le client de désinstallation réessaie maintenant la connexion avec de nouveaux handles pendant 5,5 secondes maximum, dans le timeout global de six secondes.
 - La vérification du processus serveur (chemin exact du binaire) reste obligatoire avant l'envoi de `service.uninstall`. Les retries ne rejouent jamais une commande après connexion.
 - Les tests d'architecture vérifient la présence du retry et son budget. Le workflow CI doit confirmer la compilation ; le comportement de timing reste à tester sur Windows réel.
+
+
+## 2026-12-29 — Refonte catalogue Mods et cohérence des modales
+
+Branche : `FRONTEND-iA` uniquement. Aucun tag ni release créé.
+
+### Modifications
+- Catalogue Mods converti en grille adaptative à une ou deux colonnes selon la largeur disponible, avec cartes alignées, métadonnées lisibles, résumé limité et état vide explicite.
+- Le recalcul de la grille est déclenché par le redimensionnement de la zone de page ; le catalogue est également reconstruit au changement de thème.
+- Toutes les boîtes de dialogue natives utilisées par MainWindow passent par `ShowThemedDialogAsync`, qui impose le thème choisi dans CENTRUM et applique une surface, un texte et une bordure cohérents.
+- `UpdateCenterDialog` applique sa propre palette claire/sombre et écoute `ActualThemeChanged`.
+- `ModDetailsWindow` utilise une vraie surface de page adaptée au thème au lieu de laisser le fond entièrement transparent ; les cartes et textes suivent le thème demandé.
+- Le catalogue conserve la recherche, le tri, les métadonnées de provenance et les liens vers les fiches détaillées.
+
+### Commits
+- `93de4dd1` — grille adaptative Mods et premières corrections de thème.
+- `a4937116` — palette commune pour les modales.
+- `c5002031` — suppression d'un recalcul redondant pendant les changements de layout.
+
+### Limites fonctionnelles
+- Le service Windows et l'agent de session existent, mais ne constituent pas encore un runtime général pour tous les modèles d'extensions.
+- Le modèle Tool reste volontairement limité à une liste d'actions déclaratives ; ne pas charger arbitrairement de DLL ou d'exécutables tiers.
+- Mise à jour/rollback des packages, restauration depuis quarantaine, signatures Authenticode, authentification cryptographique de l'agent et tests d'intégration Windows réels restent distincts de cette passe UI.
+- Le menu de notification et le badge de compteur doivent encore être validés visuellement sur une session Windows réelle.
+- Le workflow du commit final `c5002031` doit être vert avant installation ou publication.
+
