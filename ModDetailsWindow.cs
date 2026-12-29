@@ -22,8 +22,9 @@ public sealed class ModDetailsWindow : Window
     private readonly SolidColorBrush _cardSurface = new(Color.FromArgb(255, 29, 26, 40));
     private readonly SolidColorBrush _cardStroke = new(Color.FromArgb(255, 55, 50, 68));
 
-    public ModDetailsWindow(ModManifest manifest)
+    public ModDetailsWindow(ModManifest manifest, ElementTheme requestedTheme = ElementTheme.Default)
     {
+        RequestedTheme = requestedTheme;
         _manifest = manifest;
         Title = $"{manifest.Name} · CENTRUM Mods";
         SystemBackdrop = new MicaBackdrop();

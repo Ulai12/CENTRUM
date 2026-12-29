@@ -285,6 +285,13 @@ public sealed partial class MainWindow : Window
         AppNavigation.RequestedTheme = theme;
         PageHost.RequestedTheme = theme;
         AppTitleBar.RequestedTheme = theme;
+
+        // Les fenêtres secondaires doivent suivre le thème choisi dans CENTRUM,
+        // et non uniquement le thème système de Windows.
+        foreach (ModDetailsWindow detailsWindow in _modDetailsWindows.Values)
+            detailsWindow.RequestedTheme = theme;
+        if (_trayMenuWindow is not null)
+            _trayMenuWindow.RequestedTheme = theme;
     }
 
     private bool ApplyBackdrop(int index, bool force = false)
@@ -1160,7 +1167,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var window = new ModDetailsWindow(manifest);
+        var window = new ModDetailsWindow(manifest, Root.RequestedTheme);
         _modDetailsWindows[manifest.Id] = window;
         window.Closed += (_, _) => _modDetailsWindows.Remove(manifest.Id);
         window.Activate();
@@ -2245,7 +2252,8 @@ public sealed partial class MainWindow : Window
             () => OpenPageFromTray("mods"),
             () => OpenPageFromTray("settings"),
             RestoreFromTray,
-            ExitApplication);
+            ExitApplication,
+            Root.RequestedTheme);
 
         _trayMenuWindow = menu;
         menu.Closed += (_, _) =>

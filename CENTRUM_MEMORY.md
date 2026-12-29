@@ -980,3 +980,11 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - La hauteur du flyout est ajustée pour accueillir les deux commandes supplémentaires.
 - Validation à refaire sur le commit de cette modification : build CI, test d'ouverture du flyout, activation des deux raccourcis, vérification de la fermeture automatique et des limites d'écran.
 - Aucun tag ni release créé.
+
+
+## 2026-12-29 — Synchronisation du thème des fenêtres secondaires
+
+- Les fiches détaillées Mods et le menu de notification reçoivent désormais le thème choisi dans les paramètres de CENTRUM au moment de leur création.
+- `ApplyRequestedTheme` propage également les changements de thème aux fiches Mods déjà ouvertes et au menu de notification actuellement visible.
+- Cette synchronisation évite que les fenêtres secondaires restent calées sur le thème Windows alors que l'application principale utilise un thème explicite différent.
+- Validation attendue : build WinUI 3 x64, puis essais en thèmes Sombre, Clair et Automatique, y compris lors d'un changement de thème avec une fiche Mods déjà ouverte.

@@ -31,8 +31,10 @@ public sealed class TrayMenuWindow : Window
         Action openMods,
         Action openSettings,
         Action openApplication,
-        Action exitApplication)
+        Action exitApplication,
+        ElementTheme requestedTheme = ElementTheme.Default)
     {
+        RequestedTheme = requestedTheme;
         Title = "CENTRUM";
         SystemBackdrop = new MicaBackdrop();
         var root = BuildContent(
