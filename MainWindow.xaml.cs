@@ -556,6 +556,8 @@ public sealed partial class MainWindow : Window
         SettingsContent.Padding = pagePadding;
         CreditsContent.Padding = pagePadding;
         CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        ConfigureGridChild(ModsServiceActions, compactLayout);
+        ConfigureGridChild(ModsCatalogActions, compactLayout);
     }
 
     private static void ConfigureGridChild(FrameworkElement child, bool stacked)
@@ -738,33 +740,35 @@ public sealed partial class MainWindow : Window
     {
         ModsCatalogList.Children.Clear();
         ModCoreStatusText.Text = ModCoreBridge.IsAvailable
-            ? "Moteur Rust : bibliothèque chargée · ABI compatible"
-            : "Moteur Rust : bibliothèque native absente ou incompatible";
+            ? "ModCore Rust : bibliothèque chargée · ABI compatible"
+            : "ModCore Rust : bibliothèque native absente ou incompatible";
+
         IReadOnlyList<ModManifest> manifests = ModCatalog.All;
         if (ModCatalog.LoadErrors.Count > 0)
-            ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) de catalogue ignorée(s)";
+            ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) ignorée(s)";
         ModsCatalogCountText.Text = manifests.Count == 1
             ? "1 mod référencé"
             : $"{manifests.Count} mods référencés";
 
         foreach (ModManifest manifest in manifests)
         {
-            var grid = new Grid { ColumnSpacing = 16, RowSpacing = 12 };
+            var grid = new Grid { ColumnSpacing = 14, RowSpacing = 10 };
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var icon = new Border
             {
-                Width = 52,
-                Height = 52,
+                Width = 48,
+                Height = 48,
                 CornerRadius = new CornerRadius(12),
                 Background = ResolveThemeBrush("BrandSoftBrush"),
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = new FontIcon
                 {
-                    Glyph = "\uE8A7",
-                    FontSize = 24,
+                    Glyph = "\\uE8A7",
+                    FontSize = 23,
                     Foreground = ResolveThemeBrush("AccentTextBrush"),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
@@ -772,75 +776,44 @@ public sealed partial class MainWindow : Window
             };
             grid.Children.Add(icon);
 
-            var details = new StackPanel { Spacing = 7 };
-            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            titleRow.Children.Add(new TextBlock
+            var details = new StackPanel { Spacing = 8 };
+            details.Children.Add(new TextBlock
             {
                 Text = manifest.Name,
-                FontSize = 17,
+                FontSize = 18,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = ResolveThemeBrush("PageTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
-            titleRow.Children.Add(new Border
+            details.Children.Add(new Border
             {
                 Background = ResolveThemeBrush("StatusSurfaceBrush"),
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(6, 2, 6, 2),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(8, 4, 8, 4),
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Child = new TextBlock
                 {
                     Text = manifest.ExecutionModel.ToDisplayText(),
-                    FontSize = 10,
-                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
+                    FontSize = 11,
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                    TextWrapping = TextWrapping.Wrap
                 }
             });
-            details.Children.Add(titleRow);
             details.Children.Add(new TextBlock
             {
                 Text = manifest.Summary,
+                FontSize = 13,
                 Foreground = ResolveThemeBrush("SecondaryTextBrush"),
                 TextWrapping = TextWrapping.Wrap
             });
-
-            var metadata = new Grid { ColumnSpacing = 14, RowSpacing = 4 };
-            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            metadata.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            metadata.Children.Add(new TextBlock
+            details.Children.Add(new TextBlock
             {
-                Text = "Version",
-                FontSize = 11,
-                Foreground = ResolveThemeBrush("SecondaryTextBrush")
-            });
-            var version = new TextBlock
-            {
-                Text = manifest.Version,
-                FontSize = 11,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = ResolveThemeBrush("PageTextBrush")
-            };
-            Grid.SetColumn(version, 1);
-            metadata.Children.Add(version);
-            var licenseLabel = new TextBlock
-            {
-                Text = "Licence",
-                FontSize = 11,
-                Foreground = ResolveThemeBrush("SecondaryTextBrush")
-            };
-            Grid.SetColumn(licenseLabel, 2);
-            metadata.Children.Add(licenseLabel);
-            var license = new TextBlock
-            {
-                Text = manifest.License,
-                FontSize = 11,
+                Text = $"Version {manifest.Version}  ·  Licence : {manifest.License}",
+                FontSize = 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = ResolveThemeBrush("PageTextBrush"),
                 TextWrapping = TextWrapping.Wrap
-            };
-            Grid.SetColumn(license, 3);
-            metadata.Children.Add(license);
-            details.Children.Add(metadata);
+            });
             details.Children.Add(new TextBlock
             {
                 Text = $"Source : {manifest.Publisher} · {manifest.DistributionSummary}",
@@ -849,31 +822,34 @@ public sealed partial class MainWindow : Window
                 TextWrapping = TextWrapping.Wrap
             });
             Grid.SetColumn(details, 1);
+            Grid.SetRow(details, 0);
             grid.Children.Add(details);
 
-            var actions = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-            actions.Children.Add(new Border
+            var detailsButton = new Button
             {
-                Background = ResolveThemeBrush("StatusSurfaceBrush"),
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(8, 5, 8, 5),
-                Child = new TextBlock
-                {
-                    Text = "Catalogue",
-                    FontSize = 11,
-                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                    Foreground = ResolveThemeBrush("SecondaryTextBrush")
-                }
-            });
-            var detailsButton = new Button { Content = "Détails du mod" };
+                Content = "Détails du mod",
+                MinWidth = 112,
+                MinHeight = 36,
+                Tag = "NoMotion"
+            };
             detailsButton.Click += (_, _) => OpenModDetails(manifest);
+            var actions = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
             actions.Children.Add(detailsButton);
-            Grid.SetColumn(actions, 2);
+            Grid.SetRow(actions, 1);
+            Grid.SetColumn(actions, 0);
+            Grid.SetColumnSpan(actions, 2);
             grid.Children.Add(actions);
 
             ModsCatalogList.Children.Add(new Border
             {
                 Style = Application.Current.Resources["CentrumCardStyle"] as Style,
+                Padding = new Thickness(16),
                 Child = grid
             });
         }

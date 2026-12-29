@@ -921,7 +921,7 @@
               </StackPanel>
 
               <Border Style="{StaticResource CentrumCardStyle}">
-                <Grid ColumnSpacing="18" RowSpacing="12">
+                <Grid x:Name="ModsServiceLayout" ColumnSpacing="18" RowSpacing="12">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -936,7 +936,7 @@
                       <TextBlock x:Name="ModCoreStatusText" Text="ModCore Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                   </StackPanel>
-                  <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                  <StackPanel x:Name="ModsServiceActions" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                     <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="10" Padding="12">
                       <FontIcon Glyph="&#xE713;" FontSize="26" Foreground="{ThemeResource AccentTextBrush}" />
                     </Border>
@@ -947,7 +947,7 @@
                 </Grid>
               </Border>
 
-              <Grid ColumnSpacing="10" RowSpacing="8">
+              <Grid x:Name="ModsCatalogHeaderLayout" ColumnSpacing="10" RowSpacing="8">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
@@ -958,7 +958,7 @@
                   <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   <TextBlock Text="La validation SHA-256 contrôle l’intégrité du package, pas l’identité de son éditeur. Seuls les outils déclaratifs pris en charge sont interprétés ; aucun binaire tiers n’est chargé." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="ModsCatalogActions" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                   <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" HorizontalAlignment="Right">
                     <TextBlock x:Name="ModsCatalogCountText" Text="1 mod référencé" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryTextBrush}" />
                   </Border>
