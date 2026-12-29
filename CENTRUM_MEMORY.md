@@ -1018,3 +1018,13 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - La CI du commit 35bd84d a réussi : build WinUI 3 x64, cœur Rust, service, agent, contrats IPC, runner Tool, invariants d'architecture, scripts PowerShell et intégration package.
 - Cette validation CI ne remplace pas un essai interactif sur Windows ; les fenêtres secondaires doivent encore être vérifiées en thèmes clair/sombre et sur écran compact.
 - Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Audit complémentaire du canal ModService / ModAgent
+
+- Le workflow Build validation #730 (run ID `52483781340`) a réussi sur le commit `1832a9f8943e6980eefc5604197515ea44b8155d` : compilation WinUI x64, ModCore Rust, service, agent, tests de contrats IPC, runner Tool, invariants d'architecture, scripts PowerShell et intégration package sont verts.
+- Revue statique du cycle service/agent : le service utilise un canal nommé local avec ACL explicite, refuse les clients distants, borne les messages, le nombre de clients et les requêtes, compare PID/session aux identifiants du canal, et expire les heartbeats inactifs. L'agent vérifie le chemin absolu du binaire service avant d'envoyer ses messages.
+- Point de durcissement restant : `IsTrustedAgentProcess` dans `ModService/Program.cs` valide actuellement le nom de fichier `CENTRUM.ModAgent.exe` et la session Windows, mais pas le chemin absolu ni l'identité de signature du binaire. Un autre exécutable renommé pourrait donc satisfaire ce contrôle de présence. Le canal n'expose actuellement aucune commande privilégiée d'exécution, mais ce contrôle est insuffisant comme frontière de confiance pour de futures commandes Mods.
+- La correction doit être conçue avant d'ajouter des commandes : définir une identité agent vérifiable et compatible avec les installations multi-utilisateurs/Velopack (chemin attendu fiable, identité utilisateur/session et/ou signature Authenticode), puis couvrir les cas positifs et négatifs par tests. Ne pas simplement coder en dur un chemin AppData unique dans le service LocalService.
+- Autre limite : les tests CI sont principalement compilation et tests de contrats/architecture ; ils ne prouvent pas le cycle réel SCM, les ACL sous LocalService, le multi-session, le redémarrage/upgrade ou la désinstallation sur Windows. Le protocole `docs/VALIDATION_WINDOWS_0.17.0.md` reste nécessaire.
+- Aucun changement de code service/agent n'a été effectué pendant cet audit ; aucune release, PR ou fusion créée.
