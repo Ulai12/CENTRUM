@@ -78,8 +78,8 @@ jobs:
         run: |
           $source = Get-Content 'Mods/ModServiceInstaller.cs' -Raw
           $matches = [regex]::Matches($source, 'string script = \$\$"""\r?\n(?<script>.*?)\r?\n""";', [System.Text.RegularExpressions.RegexOptions]::Singleline)
-          if ($matches.Count -ne 2) {
-            throw "Deux scripts PowerShell embarqués étaient attendus ; trouvés : $($matches.Count)."
+          if ($matches.Count -ne 1) {
+            throw "Un script PowerShell d'installation embarqué était attendu ; trouvé : $($matches.Count)."
           }
           foreach ($match in $matches) {
             $tokens = $null
@@ -98,7 +98,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.ToString() }
             throw 'Le script de récupération MSI contient une erreur de syntaxe.'
           }
-          Write-Host "Scripts PowerShell d'installation, de desinstallation et de recuperation : syntaxe valide."
+          Write-Host "Scripts PowerShell d'installation embarqué et de récupération : syntaxe valide."
       - name: Vérifier l’intégration des composants Mods dans le package
         shell: pwsh
         run: |

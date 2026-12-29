@@ -1077,3 +1077,12 @@ Branche de travail : `FRONTEND-iA` uniquement.
 
 - Durcissement complémentaire : le SID propriétaire est capturé dans le processus CENTRUM avant l'élévation UAC puis transmis au script élevé ; on ne déduit pas le propriétaire du compte éventuellement saisi dans la boîte UAC. Une mise à jour est refusée si le SID du compte appelant diffère du propriétaire déjà enregistré, afin d'éviter qu'un autre utilisateur prenne le contrôle du service global.
 - Le contrôle d'absence SCM est conservateur : seul le code Win32 1060 est interprété comme « service absent » ; délai, erreur d'accès ou autre code laisse le service en état incertain et bloque la suppression du payload.
+
+
+## 2026-12-29 — Correction du contrôle de syntaxe PowerShell après refonte Velopack
+
+- Le run CI Build validation #745 (ID `52488609961`) a compilé l'application WinUI x64, le service et l'agent Mods ; les tests Rust, IPC, Tool et invariants d'architecture ont réussi.
+- L'unique échec provenait d'un contrôle CI obsolète : il attendait deux scripts PowerShell interpolés dans `ModServiceInstaller.cs`, alors que la refonte du callback Velopack a supprimé le script de désinstallation externe et conservé un seul script embarqué d'installation. Le script de récupération MSI reste vérifié séparément depuis `scripts/Remove-CentrumModService.ps1`.
+- Le workflow vérifie désormais exactement un script embarqué d'installation et le script de récupération externe. Ce changement ajuste le test au nouvel agencement ; il ne modifie pas le code d'installation ou de désinstallation.
+- Le nouveau run CI doit confirmer la correction. Les tests SCM, ACL, SID, Named Pipe et désinstallation restent à réaliser sur Windows réel.
+- Aucun tag, release ou merge créé.
