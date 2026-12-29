@@ -988,3 +988,14 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - `ApplyRequestedTheme` propage également les changements de thème aux fiches Mods déjà ouvertes et au menu de notification actuellement visible.
 - Cette synchronisation évite que les fenêtres secondaires restent calées sur le thème Windows alors que l'application principale utilise un thème explicite différent.
 - Validation attendue : build WinUI 3 x64, puis essais en thèmes Sombre, Clair et Automatique, y compris lors d'un changement de thème avec une fiche Mods déjà ouverte.
+
+
+## 2026-12-29 — Recherche Mods et validation de la synchronisation du thème
+
+- La recherche du catalogue couvre maintenant l'identifiant, le nom, le résumé, la description, l'éditeur, la version, la licence, le modèle d'exécution, les capacités et les notes techniques.
+- La frappe et le changement de tri reconstruisent uniquement le catalogue ; le rafraîchissement des packages installés reste réservé aux reconstructions complètes afin d'éviter des accès disque inutiles.
+- Suppression d'une auto-affectation sans effet de `ModPackageStatusText` qui n'apportait aucune conservation d'état.
+- La fiche détaillée s'appuie sur les champs effectivement présents dans `ModManifest` : provenance, version, dépôt/release upstream, licence, distribution, modèle d'exécution, permissions, compatibilité, vérification, capacités et notes techniques. Aucun statut de signature ou hash n'est inventé.
+- La branche `FRONTEND-iA` reste la seule branche de travail. Le commit de synchronisation du thème `d498650` a un workflow en cours au moment de cette note ; le résultat final doit être vérifié avant validation.
+- Le run précédent du commit `28971513` a échoué sur des références à `Window.RequestedTheme` dans l'ancien état du code ; le correctif `d498650` remplace ces références par `SetRequestedTheme` sur les racines visuelles. Ce run historique ne constitue pas le résultat du HEAD actuel.
+- Aucun tag, release ou merge n'est créé dans cette passe.

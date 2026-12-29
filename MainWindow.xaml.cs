@@ -769,10 +769,16 @@ public sealed partial class MainWindow : Window
         string query = ModsSearchBox?.Text?.Trim() ?? string.Empty;
         IEnumerable<ModManifest> visible = manifests.Where(manifest =>
             string.IsNullOrEmpty(query)
+            || manifest.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || manifest.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
             || manifest.Summary.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
             || manifest.Publisher.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || manifest.License.Contains(query, StringComparison.OrdinalIgnoreCase));
+            || manifest.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.License.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.ExecutionModel.ToDisplayText().Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.Capabilities.Any(value => value.Contains(query, StringComparison.OrdinalIgnoreCase))
+            || manifest.TechnicalNotes.Any(value => value.Contains(query, StringComparison.OrdinalIgnoreCase)));
 
         visible = ModsSortSelector?.SelectedIndex switch
         {
@@ -782,7 +788,6 @@ public sealed partial class MainWindow : Window
             _ => visible.OrderBy(manifest => manifest.Name, StringComparer.CurrentCultureIgnoreCase)
         };
 
-        ModPackageStatusText.Text = ModPackageStatusText.Text;
         int visibleCount = visible.Count();
         ModsCatalogCountText.Text = string.IsNullOrEmpty(query)
             ? (visibleCount == 1 ? "1 mod référencé" : $"{visibleCount} mods référencés")
