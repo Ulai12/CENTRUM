@@ -985,7 +985,7 @@
                 </StackPanel>
               </Grid>
 
-              <StackPanel x:Name="ModsCatalogList" Spacing="12" />
+              <Grid x:Name="ModsCatalogList" ColumnSpacing="14" RowSpacing="14" />
 
               <StackPanel Spacing="8">
                 <TextBlock Text="PACKAGES INSTALLÉS" Style="{StaticResource SectionLabelStyle}" />

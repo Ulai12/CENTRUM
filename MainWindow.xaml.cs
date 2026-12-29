@@ -759,6 +759,16 @@ public sealed partial class MainWindow : Window
     private void BuildModsCatalog(bool refreshInstalled = true)
     {
         ModsCatalogList.Children.Clear();
+        ModsCatalogList.ColumnDefinitions.Clear();
+        ModsCatalogList.RowDefinitions.Clear();
+        ModsCatalogList.ColumnSpacing = 14;
+        ModsCatalogList.RowSpacing = 14;
+
+        double availableWidth = ModsCatalogList.ActualWidth > 0 ? ModsCatalogList.ActualWidth : PageHost.ActualWidth - 300;
+        int columnCount = availableWidth >= 860 ? 2 : 1;
+        for (int column = 0; column < columnCount; column++)
+            ModsCatalogList.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
         ModCoreStatusText.Text = ModCoreBridge.IsAvailable
             ? "ModCore Rust : bibliothèque chargée · ABI compatible"
             : "ModCore Rust : bibliothèque native absente ou incompatible";
@@ -788,117 +798,138 @@ public sealed partial class MainWindow : Window
             _ => visible.OrderBy(manifest => manifest.Name, StringComparer.CurrentCultureIgnoreCase)
         };
 
-        int visibleCount = visible.Count();
+        var items = visible.ToList();
         ModsCatalogCountText.Text = string.IsNullOrEmpty(query)
-            ? (visibleCount == 1 ? "1 mod référencé" : $"{visibleCount} mods référencés")
-            : $"{visibleCount} / {manifests.Count} résultat(s)";
+            ? (items.Count == 1 ? "1 mod référencé" : $"{items.Count} mods référencés")
+            : $"{items.Count} / {manifests.Count} résultat(s)";
 
-        foreach (ModManifest manifest in visible)
+        if (items.Count == 0)
         {
-            var grid = new Grid { ColumnSpacing = 14, RowSpacing = 10 };
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var icon = new Border
+            var empty = new Border
             {
-                Width = 48,
-                Height = 48,
+                Padding = new Thickness(22),
                 CornerRadius = new CornerRadius(12),
-                Background = ResolveThemeBrush("BrandSoftBrush"),
-                VerticalAlignment = VerticalAlignment.Top,
-                Child = new FontIcon
+                Background = ResolveThemeBrush("CardSurfaceBrush"),
+                BorderBrush = ResolveThemeBrush("CardStrokeBrush"),
+                BorderThickness = new Thickness(1),
+                Child = new StackPanel
                 {
-                    Glyph = "\uE8A7",
-                    FontSize = 23,
-                    Foreground = ResolveThemeBrush("AccentTextBrush"),
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
+                    Spacing = 6,
+                    Children =
+                    {
+                        new FontIcon { Glyph = "\\uE721", FontSize = 24, Foreground = ResolveThemeBrush("SecondaryTextBrush") },
+                        new TextBlock { Text = "Aucun mod correspondant", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = ResolveThemeBrush("PageTextBrush") },
+                        new TextBlock { Text = "Essaie un autre nom, éditeur, modèle d’exécution ou licence.", FontSize = 12, Foreground = ResolveThemeBrush("SecondaryTextBrush"), TextWrapping = TextWrapping.Wrap }
+                    }
                 }
             };
-            grid.Children.Add(icon);
+            ModsCatalogList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumnSpan(empty, columnCount);
+            ModsCatalogList.Children.Add(empty);
+        }
+        else
+        {
+            for (int index = 0; index < items.Count; index++)
+            {
+                ModManifest manifest = items[index];
+                int rowIndex = index / columnCount;
+                int columnIndex = index % columnCount;
+                if (columnIndex == 0)
+                    ModsCatalogList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            var details = new StackPanel { Spacing = 8 };
-            details.Children.Add(new TextBlock
-            {
-                Text = manifest.Name,
-                FontSize = 18,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = ResolveThemeBrush("PageTextBrush"),
-                TextWrapping = TextWrapping.Wrap
-            });
-            details.Children.Add(new Border
-            {
-                Background = ResolveThemeBrush("StatusSurfaceBrush"),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(8, 4, 8, 4),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new TextBlock
+                var icon = new Border
                 {
-                    Text = manifest.ExecutionModel.ToDisplayText(),
-                    FontSize = 11,
+                    Width = 42,
+                    Height = 42,
+                    CornerRadius = new CornerRadius(11),
+                    Background = ResolveThemeBrush("BrandSoftBrush"),
+                    Child = new FontIcon
+                    {
+                        Glyph = "\\uE8A7",
+                        FontSize = 21,
+                        Foreground = ResolveThemeBrush("AccentTextBrush"),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                var titleStack = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
+                titleStack.Children.Add(new TextBlock
+                {
+                    Text = manifest.Name, FontSize = 16,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = ResolveThemeBrush("PageTextBrush"), TextWrapping = TextWrapping.Wrap
+                });
+                titleStack.Children.Add(new TextBlock
+                {
+                    Text = $"{manifest.Publisher}  ·  v{manifest.Version}", FontSize = 11,
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush"), TextWrapping = TextWrapping.Wrap
+                });
+
+                var heading = new Grid { ColumnSpacing = 11 };
+                heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                heading.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                heading.Children.Add(icon);
+                Grid.SetColumn(titleStack, 1);
+                heading.Children.Add(titleStack);
+
+                var metadata = new StackPanel { Spacing = 6 };
+                metadata.Children.Add(MetadataPill(manifest.ExecutionModel.ToDisplayText()));
+                metadata.Children.Add(MetadataPill(manifest.License));
+                var body = new StackPanel { Spacing = 10 };
+                body.Children.Add(heading);
+                body.Children.Add(metadata);
+                body.Children.Add(new TextBlock
+                {
+                    Text = manifest.Summary, FontSize = 12, LineHeight = 18,
                     Foreground = ResolveThemeBrush("SecondaryTextBrush"),
-                    TextWrapping = TextWrapping.Wrap
-                }
-            });
-            details.Children.Add(new TextBlock
-            {
-                Text = manifest.Summary,
-                FontSize = 13,
-                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
-                TextWrapping = TextWrapping.Wrap
-            });
-            details.Children.Add(new TextBlock
-            {
-                Text = $"Version {manifest.Version}  ·  Licence : {manifest.License}",
-                FontSize = 12,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = ResolveThemeBrush("PageTextBrush"),
-                TextWrapping = TextWrapping.Wrap
-            });
-            details.Children.Add(new TextBlock
-            {
-                Text = $"Source : {manifest.Publisher} · {manifest.DistributionSummary}",
-                FontSize = 11,
-                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
-                TextWrapping = TextWrapping.Wrap
-            });
-            Grid.SetColumn(details, 1);
-            Grid.SetRow(details, 0);
-            grid.Children.Add(details);
+                    TextWrapping = TextWrapping.Wrap, MaxLines = 3,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+                body.Children.Add(new TextBlock
+                {
+                    Text = $"Source : {manifest.DistributionSummary}", FontSize = 11,
+                    Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                    TextWrapping = TextWrapping.Wrap, MaxLines = 2
+                });
+                var detailsButton = new Button { Content = "Détails", MinWidth = 92, MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Left, Tag = "NoMotion" };
+                detailsButton.Click += (_, _) => OpenModDetails(manifest);
+                body.Children.Add(detailsButton);
 
-            var detailsButton = new Button
-            {
-                Content = "Détails du mod",
-                MinWidth = 112,
-                MinHeight = 36,
-                Tag = "NoMotion"
-            };
-            detailsButton.Click += (_, _) => OpenModDetails(manifest);
-            var actions = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Left
-            };
-            actions.Children.Add(detailsButton);
-            Grid.SetRow(actions, 1);
-            Grid.SetColumn(actions, 0);
-            Grid.SetColumnSpan(actions, 2);
-            grid.Children.Add(actions);
-
-            ModsCatalogList.Children.Add(new Border
-            {
-                Style = Application.Current.Resources["CentrumCardStyle"] as Style,
-                Padding = new Thickness(16),
-                Child = grid
-            });
+                var card = new Border
+                {
+                    Padding = new Thickness(16), MinHeight = 220,
+                    CornerRadius = new CornerRadius(12),
+                    Background = ResolveThemeBrush("CardSurfaceBrush"),
+                    BorderBrush = ResolveThemeBrush("CardStrokeBrush"),
+                    BorderThickness = new Thickness(1), Child = body
+                };
+                Grid.SetRow(card, rowIndex);
+                Grid.SetColumn(card, columnIndex);
+                ModsCatalogList.Children.Add(card);
+            }
         }
 
         if (refreshInstalled)
             RefreshInstalledMods();
+    }
+
+    private Border MetadataPill(string text)
+    {
+        return new Border
+        {
+            Background = ResolveThemeBrush("StatusSurfaceBrush"),
+            BorderBrush = ResolveThemeBrush("CardStrokeBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(7, 4, 7, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = new TextBlock
+            {
+                Text = text, FontSize = 10,
+                Foreground = ResolveThemeBrush("SecondaryTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            }
+        };
     }
 
 

@@ -17,8 +17,9 @@ public sealed class ModDetailsWindow : Window
 {
     private readonly ModManifest _manifest;
     private Grid? _root;
-    private readonly SolidColorBrush _pageText = new(Colors.White);
-    private readonly SolidColorBrush _secondaryText = new(Colors.LightGray);
+    private readonly SolidColorBrush _pageSurface = new(Color.FromArgb(255, 20, 24, 32));
+    private readonly SolidColorBrush _pageText = new(Color.FromArgb(255, 243, 245, 248));
+    private readonly SolidColorBrush _secondaryText = new(Color.FromArgb(255, 173, 183, 196));
     private readonly SolidColorBrush _accentText = new(Color.FromArgb(255, 168, 133, 255));
     private readonly SolidColorBrush _cardSurface = new(Color.FromArgb(255, 29, 26, 40));
     private readonly SolidColorBrush _cardStroke = new(Color.FromArgb(255, 55, 50, 68));
@@ -77,6 +78,7 @@ public sealed class ModDetailsWindow : Window
         root.Children.Add(scroll);
         return new Grid
         {
+            Background = _pageSurface,
             Children =
             {
                 new Border { Padding = new Thickness(28), Child = root, Background = new SolidColorBrush(Colors.Transparent) }
@@ -131,6 +133,7 @@ public sealed class ModDetailsWindow : Window
     private void ApplyTheme(ElementTheme theme)
     {
         bool dark = theme == ElementTheme.Dark;
+        _pageSurface.Color = dark ? Color.FromArgb(255, 20, 24, 32) : Color.FromArgb(255, 246, 248, 251);
         _pageText.Color = dark ? Color.FromArgb(255, 243, 245, 248) : Color.FromArgb(255, 27, 36, 48);
         _secondaryText.Color = dark ? Color.FromArgb(255, 173, 183, 196) : Color.FromArgb(255, 91, 104, 120);
         _accentText.Color = dark ? Color.FromArgb(255, 168, 133, 255) : Color.FromArgb(255, 72, 55, 160);
