@@ -942,3 +942,31 @@ Validation du contexte :
 - CI build validation run #706 / ID `52119084469` déclenché sur le commit de test ; état observé en cours, résultat final à vérifier.
 - La version 1.17.0 déjà installée reste affectée : ce correctif n'est pas encore dans une release publique. Ne pas demander à l'utilisateur de réessayer le même installateur. Après CI, PR vers main puis nouvelle version corrective/release seulement avec accord explicite.
 - Limite : ce correctif traite la cause du non-enregistrement du service. Le fonctionnement de bout en bout des Mods et le runtime du service doivent encore être testés sur Windows après installation d'un package corrigé. Ne pas annoncer l'ensemble du moteur Mods comme fonctionnel.
+
+
+## 2026-12-29 — Mods, thèmes et menu de notification
+
+Branche de travail : `FRONTEND-iA` uniquement.
+
+### Modifications intégrées
+
+- La fiche détaillée des mods utilise désormais une palette claire/sombre réactive au thème Windows, avec une hiérarchie plus lisible pour provenance, licence, exécution, permissions, compatibilité, capacités et notes techniques.
+- Les cartes du catalogue Mods ont été réorganisées en deux zones (informations puis actions), avec textes multilignes et adaptation de la zone d'actions aux largeurs compactes.
+- Le catalogue et les packages installés sont reconstruits lors d'un changement de thème afin de ne pas conserver les anciens pinceaux clair/sombre.
+- Le compteur de fenêtres centrées a été déplacé dans l'icône du bouton Paramètres de la navigation, pour rester visible en mode compact.
+- Les crédits mentionnent désormais ModCore Rust et les dépendances Serde, Serde JSON, SHA-2 et zip, avec leurs dépôts upstream. Les liens restent des références de projet ; vérifier les notices exactes avant toute redistribution.
+- La boîte de mise à jour distingue la version publique affichée (ex. `0.17.0`) de la version package GitHub/Velopack (ex. `1.17.0`). Le décalage est le mapping SemVer prévu dans `docs/VERSIONING.md`, pas une seconde version de l'application.
+- Le menu de zone de notification Win32 a été remplacé par une petite fenêtre WinUI native, ancrée près du pointeur, sans bouton de barre des tâches, avec actions de centrage, bascule automatique, ouverture et fermeture de CENTRUM.
+
+### Limites à conserver clairement
+
+- `ModService` et `ModAgent` sont bien des processus distincts distribués avec l'application, mais le protocole actuel couvre principalement l'état du service et le heartbeat des agents. Ne pas présenter cette fondation comme un gestionnaire complet de cycle de vie des mods.
+- Le moteur ne doit pas charger ou exécuter arbitrairement des binaires tiers. Toute extension du cycle de vie doit conserver une liste d'opérations autorisées, l'isolation par session, la validation des manifestes et une séparation stricte entre service privilégié et agent utilisateur.
+- Les fiches détaillées concernent le catalogue connu ; une fiche dédiée aux packages importés hors catalogue reste une amélioration distincte.
+- La version GitHub existante `v1.17.0` désigne le package. Le titre historique de cette release peut encore afficher `1.17.0`, tandis que le numéro public de l'application est `0.17.0`.
+
+### Validation
+
+- Commits de cette passe : `1b6d89c`, `68b4bec`, `4087047`, `ba1dbe7` (et correctifs intermédiaires associés).
+- Le build GitHub Actions du dernier commit doit être vérifié avant de considérer cette passe comme validée. Les échecs des premiers commits de la série provenaient d'un placeholder XAML malformé, corrigé ensuite ; ne pas les confondre avec l'état du dernier commit.
+- Aucun tag ni release n'a été créé dans cette passe.
