@@ -1074,3 +1074,6 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - CI à lancer sur ce commit ; les tests réels restent impératifs : SID du service dans le jeton LocalService, droit SCM DELETE, impersonation pipe avec utilisateur propriétaire/non propriétaire, suppression différée de l'entrée SCM, suppression NTFS avec ACL Delete-only, migration d'une installation précédente et refus sûr en cas d'échec. P0-07 reste bloquant jusqu'à ces tests.
 - Référence Velopack : https://docs.velopack.io/integrating/hooks — le callback ne peut ni afficher d'UI ni annuler la désinstallation et reste borné à 30 secondes.
 - Aucun tag, release ou merge créé.
+
+- Durcissement complémentaire : le SID propriétaire est capturé dans le processus CENTRUM avant l'élévation UAC puis transmis au script élevé ; on ne déduit pas le propriétaire du compte éventuellement saisi dans la boîte UAC. Une mise à jour est refusée si le SID du compte appelant diffère du propriétaire déjà enregistré, afin d'éviter qu'un autre utilisateur prenne le contrôle du service global.
+- Le contrôle d'absence SCM est conservateur : seul le code Win32 1060 est interprété comme « service absent » ; délai, erreur d'accès ou autre code laisse le service en état incertain et bloque la suppression du payload.
