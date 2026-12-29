@@ -129,6 +129,9 @@ public sealed class TrayMenuWindow : Window
             automaticEnabled ? "Mettre le centrage en pause" : "Activer le centrage automatique",
             "Basculer le comportement automatique", toggleAutomatic));
         content.Children.Add(new Border { Height = 1, Background = _stroke, Margin = new Thickness(2, 5, 2, 5) });
+        content.Children.Add(ActionButton("\uE8B1", "Gérer les Mods", "Ouvrir le catalogue et les packages", openMods));
+        content.Children.Add(ActionButton("\uE713", "Paramètres", "Accéder aux réglages de CENTRUM", openSettings));
+        content.Children.Add(new Border { Height = 1, Background = _stroke, Margin = new Thickness(2, 5, 2, 5) });
         content.Children.Add(ActionButton("\uE8A5", "Ouvrir CENTRUM", "Afficher la fenêtre principale", openApplication));
         content.Children.Add(ActionButton("\uE8BB", "Quitter", "Fermer complètement CENTRUM", exitApplication));
 
