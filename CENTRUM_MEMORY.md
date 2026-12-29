@@ -1051,3 +1051,12 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - La CI peut vérifier la compilation et la syntaxe PowerShell, mais ne valide pas la restauration réelle de paramètres SCM, le comportement UAC ni la désinstallation sur Windows. P0-07 et P1-01 restent bloquants pour déclarer ce parcours fiable.
 - Référence officielle : https://docs.velopack.io/integrating/hooks (FastCallback : 30 secondes, aucun mécanisme de cancellation).
 - Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Callback de désinstallation Velopack rendu non interactif
+
+- Le run CI 52485592478 du commit d1a5449 échouait à l'analyse PowerShell : deux messages de rollback contenaient des apostrophes typographiques dans des chaînes délimitées par apostrophes simples. Les chaînes ont été passées en guillemets doubles ; le contrôle CI des scripts embarqués détecte ce type de régression.
+- Le callback OnBeforeUninstallFastCallback n'ouvre désormais plus de demande UAC : le script de nettoyage est lancé sans Verb=runas, sans fenêtre, avec redirection des sorties et un délai de 18 secondes.
+- Cette correction respecte le contrat non interactif du FastCallback, mais ne résout pas à elle seule le retrait du service système lorsque Velopack lance le callback avec un jeton utilisateur standard. L'échec de droits est consigné en UNINSTALL_INCOMPLETE ; le service peut rester présent.
+- Le Setup Velopack standard est per-user, tandis que ModService est un service système. Une suppression fiable exige une étape de désinstallation réellement élevée ou une refonte de cette frontière. Le MSI Velopack ne doit pas être considéré comme une solution sans vérification : les hooks MSI per-machine peuvent également s'exécuter sans élévation.
+- Le workflow actuel ne produit pas de MSI ni de custom action privilégiée. P0-07 reste bloquant ; aucune release, aucun tag ni merge.

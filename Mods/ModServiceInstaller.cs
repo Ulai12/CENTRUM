@@ -304,7 +304,7 @@ catch {
                 $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
                 if ($restoredService -and $restoredService.State -eq 'Running') { $running = $true; break }
             }
-            if (-not $running) { throw 'Le service restauré n’a pas retrouvé l’état Running.' }
+            if (-not $running) { throw "Le service restauré n’a pas retrouvé l’état Running." }
         }
         catch {
             $rollbackIncomplete = $true
@@ -322,7 +322,7 @@ catch {
                 $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
                 if ($restoredService -and $restoredService.State -in @('Running', 'Paused')) { $ready = $true; break }
             }
-            if (-not $ready) { throw 'Le service restauré n’a pas atteint un état stable avant pause.' }
+            if (-not $ready) { throw "Le service restauré n’a pas atteint un état stable avant pause." }
             if ($restoredService.State -ne 'Paused') { Invoke-Sc @('pause', $serviceName) }
             $paused = $false
             for ($i = 0; $i -lt 20; $i++) {
@@ -330,7 +330,7 @@ catch {
                 $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
                 if ($restoredService -and $restoredService.State -eq 'Paused') { $paused = $true; break }
             }
-            if (-not $paused) { throw 'Le service restauré n’a pas retrouvé l’état Paused.' }
+            if (-not $paused) { throw "Le service restauré n’a pas retrouvé l’état Paused." }
         }
         catch {
             $rollbackIncomplete = $true
@@ -477,7 +477,7 @@ if ((Test-Path -LiteralPath $centrumParent) -and -not (Get-ChildItem -LiteralPat
 exit 0
 """;
 
-            int result = RunElevatedScript(script, TimeSpan.FromSeconds(20));
+            int result = RunUninstallCleanupScript(script, TimeSpan.FromSeconds(18));
             WriteUninstallLog(result == 0
                 ? "UNINSTALL_SUCCESS : agent arrêté, service supprimé et dossier ProgramData nettoyé."
                 : $"UNINSTALL_INCOMPLETE : code={result}; service ou fichiers conservés pour éviter une suppression non vérifiée.");
@@ -568,14 +568,16 @@ exit 0
         return process.ExitCode;
     }
 
-    private static int RunElevatedScript(string script, TimeSpan timeout)
+    private static int RunUninstallCleanupScript(string script, TimeSpan timeout)
     {
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         var startInfo = new ProcessStartInfo(powershell)
         {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden
+            // Le FastCallback Velopack est non interactif : ne jamais déclencher de boîte UAC ici.
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
@@ -584,12 +586,23 @@ exit 0
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
+        Task<string> standardOutput = process.StandardOutput.ReadToEndAsync();
+        Task<string> standardError = process.StandardError.ReadToEndAsync();
+
         if (!process.WaitForExit((int)timeout.TotalMilliseconds))
         {
             try { process.Kill(entireProcessTree: true); }
             catch { }
-            throw new TimeoutException("Le nettoyage du service a dépassé le délai autorisé par Velopack.");
+            throw new TimeoutException("Le nettoyage non interactif du service a dépassé le délai autorisé par Velopack.");
         }
+
+        string output = standardOutput.GetAwaiter().GetResult().Trim();
+        string error = standardError.GetAwaiter().GetResult().Trim();
+        if (!string.IsNullOrWhiteSpace(output))
+            WriteUninstallLog($"Cleanup stdout: {output}");
+        if (!string.IsNullOrWhiteSpace(error))
+            WriteUninstallLog($"Cleanup stderr: {error}");
+
         return process.ExitCode;
     }
 

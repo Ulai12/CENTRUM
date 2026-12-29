@@ -82,7 +82,7 @@ $checks = @(
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not restore Paused state"; Description = "vérification du retour à l'état SCM en pause" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not confirm deletion of newly-created service"; Description = "confirmation de suppression du service créé pendant transaction" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StopCurrentInstallAgent(TimeSpan.FromSeconds(5))"; Description = "arrêt agent borné avant callback Velopack" },
-    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "TimeSpan.FromSeconds(20)"; Description = "budget borné du nettoyage élevé dans callback Velopack" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "TimeSpan.FromSeconds(18)"; Description = "budget borné du nettoyage non interactif dans callback Velopack" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "UNINSTALL_INCOMPLETE"; Description = "échec de nettoyage explicitement journalisé" },
     @{ Kind = "NotContains"; Path = "Mods/ModServiceInstaller.cs"; Text = "[IO.Path]::GetRelativePath("; Description = "aucune API .NET moderne indisponible dans Windows PowerShell 5.1" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StringComparison]::OrdinalIgnoreCase"; Description = "vérification canonique du chemin source avant copie" },
@@ -133,3 +133,15 @@ foreach ($check in $checks) {
 }
 
 Write-Host "Mods architecture invariants: all checks passed."
+
+
+$uninstallSource = Get-Content "Mods/ModServiceInstaller.cs" -Raw
+$uninstallMethod = [regex]::Match($uninstallSource, 'private static int RunUninstallCleanupScript\(.*?\n    }', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+if (-not $uninstallMethod.Success) { throw "Le nettoyage non interactif de désinstallation est introuvable." }
+if ($uninstallMethod.Value -match 'Verb\s*=\s*"runas"|UseShellExecute\s*=\s*true') {
+    throw "Le callback Velopack ne doit pas déclencher de demande UAC ni afficher d'interface."
+}
+if ($uninstallMethod.Value -notmatch 'UseShellExecute\s*=\s*false' -or $uninstallMethod.Value -notmatch 'RedirectStandardOutput\s*=\s*true') {
+    throw "Le nettoyage Velopack doit s'exécuter sans interface et capturer ses diagnostics."
+}
+Write-Host "Velopack uninstall callback: mode non interactif vérifié."
