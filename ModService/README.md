@@ -25,3 +25,14 @@ Le service ne manipule aucune fenêtre interactive et n'exécute pas de commande
 ## Limites connues
 
 La vérification du nom de l'agent et de son PID/session ne remplace pas une authentification cryptographique. La signature Authenticode et la chaîne de confiance de distribution restent à mettre en place. Le service ne fournit pas encore un cycle de vie complet des mods (installation, mise à jour, activation, désactivation et suppression).
+
+
+## Désinstallation autonome (Velopack)
+
+Le callback Velopack ne tente jamais d'ouvrir UAC. À l'installation élevée, le script configure un SID de service dédié (SERVICE_SID_TYPE_UNRESTRICTED) et ajoute à la DACL SCM une ACE limitée au droit DELETE pour ce SID. Le propriétaire de l'installation est enregistré par SID Windows dans le dossier ProgramData ; il reçoit seulement les droits NTFS de lecture et de suppression, sans droit d'écriture sur le binaire du service.
+
+Lors de la désinstallation, l'application envoie service.uninstall sur le canal local. Le service vérifie l'identité réelle du client par impersonation du named pipe et compare son SID au SID propriétaire enregistré. Il marque ensuite sa propre entrée SCM pour suppression avec son SID dédié, puis s'arrête. Le callback attend la sortie du processus, vérifie que l'entrée SCM n'existe plus, valide le marqueur et l'absence de reparse points, puis supprime le payload avec les droits NTFS limités du propriétaire.
+
+Les installations antérieures à cette migration ne possèdent pas nécessairement le SID propriétaire, la DACL de suppression ou le droit SCM du SID de service. Elles doivent d'abord être mises à niveau par le mécanisme d'installation Mods ; si ces prérequis ne sont pas présents, le callback échoue de façon sûre et journalise UNINSTALL_INCOMPLETE plutôt que de tenter une élévation ou une suppression non vérifiée.
+
+La validation CI ne prouve pas le comportement des DACL SCM/NTFS, de l'impersonation du named pipe ni du cycle réel d'arrêt/suppression. Ces points exigent les scénarios P0-07/P1-01 sur Windows.

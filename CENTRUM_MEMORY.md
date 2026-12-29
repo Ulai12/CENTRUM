@@ -1060,3 +1060,17 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Cette correction respecte le contrat non interactif du FastCallback, mais ne résout pas à elle seule le retrait du service système lorsque Velopack lance le callback avec un jeton utilisateur standard. L'échec de droits est consigné en UNINSTALL_INCOMPLETE ; le service peut rester présent.
 - Le Setup Velopack standard est per-user, tandis que ModService est un service système. Une suppression fiable exige une étape de désinstallation réellement élevée ou une refonte de cette frontière. Le MSI Velopack ne doit pas être considéré comme une solution sans vérification : les hooks MSI per-machine peuvent également s'exécuter sans élévation.
 - Le workflow actuel ne produit pas de MSI ni de custom action privilégiée. P0-07 reste bloquant ; aucune release, aucun tag ni merge.
+
+
+## 2026-12-29 — Désinstallation autonome du service pour le callback Velopack
+
+- CI précédente confirmée : le run Build validation #735 (ID 52486330664) sur a7763da est terminé avec success.
+- Le FastCallback Velopack ne peut ni afficher une UI ni demander une élévation ; le service Windows système ne doit donc pas dépendre d'un script runas pendant ce callback.
+- Le protocole IPC accepte désormais service.uninstall. Le service vérifie le SID réel du client via NamedPipeServerStream.RunAsClient et le compare au SID propriétaire enregistré dans ProgramData. Il marque sa propre entrée SCM pour suppression avec OpenService(..., DELETE), puis signale son arrêt.
+- Le script d'installation élevé configure SERVICE_SID_TYPE_UNRESTRICTED et ajoute au DACL SCM une ACE limitée à DELETE pour le SID virtuel du service. Le droit n'est pas accordé au groupe Users ni au compte générique LocalService.
+- Le propriétaire initial est conservé lors des mises à jour dans .centrum-install-owner. Sur le payload ProgramData, il reçoit lecture + suppression (DELETE/DELETE_CHILD) mais pas écriture ; le binaire reste non modifiable par le propriétaire depuis son compte utilisateur.
+- Le callback Velopack envoie la demande IPC, attend la sortie du processus, vérifie que l'entrée SCM a disparu, valide le marqueur, le SID propriétaire et l'absence de reparse points, puis supprime le payload. Aucun UAC, aucun script PowerShell externe.
+- Les installations antérieures à cette migration doivent d'abord faire installer/mettre à jour le service par le mécanisme Mods pour recevoir le fichier SID propriétaire et les ACL dédiées. Sinon, l'opération échoue de façon sûre et le log indique UNINSTALL_INCOMPLETE.
+- CI à lancer sur ce commit ; les tests réels restent impératifs : SID du service dans le jeton LocalService, droit SCM DELETE, impersonation pipe avec utilisateur propriétaire/non propriétaire, suppression différée de l'entrée SCM, suppression NTFS avec ACL Delete-only, migration d'une installation précédente et refus sûr en cas d'échec. P0-07 reste bloquant jusqu'à ces tests.
+- Référence Velopack : https://docs.velopack.io/integrating/hooks — le callback ne peut ni afficher d'UI ni annuler la désinstallation et reste borné à 30 secondes.
+- Aucun tag, release ou merge créé.
