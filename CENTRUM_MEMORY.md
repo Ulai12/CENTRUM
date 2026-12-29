@@ -1086,3 +1086,15 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Le workflow vérifie désormais exactement un script embarqué d'installation et le script de récupération externe. Ce changement ajuste le test au nouvel agencement ; il ne modifie pas le code d'installation ou de désinstallation.
 - Le nouveau run CI doit confirmer la correction. Les tests SCM, ACL, SID, Named Pipe et désinstallation restent à réaliser sur Windows réel.
 - Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Récupération contrôlée d'un service Mods arrêté à la désinstallation
+
+- Le workflow Build validation #746 (run ID `52490466671`) a réussi sur le commit `e44bc9185dc3834bc656058043f594fa0ba206f4` ; compilation WinUI x64, service, agent, tests et contrôles d'architecture sont terminés avec succès.
+- Le callback Velopack peut désormais traiter le cas d'un service arrêté, mais uniquement après validation du marqueur CENTRUM, du SID propriétaire courant, de la présence du binaire et de l'absence de points de réanalyse.
+- Le script d'installation accorde au seul SID propriétaire le droit SCM START (`RP`) ; le SID virtuel du service conserve le droit DELETE (`SD`). Aucun droit STOP, CHANGE_CONFIG ou écriture sur le binaire n'est ajouté au propriétaire.
+- Le callback interroge l'état SCM via API Win32. Il démarre seulement l'état Stopped, attend un état StartPending/Running dans une fenêtre de quatre secondes, puis utilise l'IPC propriétaire authentifié pour demander l'auto-suppression. Un service StopPending, désactivé, inaccessible ou non prêt est laissé intact.
+- Budgets resserrés : arrêt agent 5 s, démarrage SCM 4 s, IPC 6 s, attente de suppression 8 s. Ces délais gardent une marge théorique sous les 30 secondes du FastCallback, mais les appels SCM et l'I/O doivent encore être mesurés sur Windows réel.
+- Le script d'architecture vérifie le démarrage conditionnel, le contrôle propriétaire préalable et la limitation des droits SCM.
+- Risques non couverts par CI : interprétation effective de l'ACE RP pour un SID utilisateur standard, démarrage du service depuis un callback Velopack non élevé, délais SCM sur machine lente, pipe prêt après démarrage et suppression différée de l'entrée SCM. Exécuter les scénarios Windows de `docs/VALIDATION_WINDOWS_0.17.0.md` avant toute release.
+- Aucun tag, release, PR ou merge créé.

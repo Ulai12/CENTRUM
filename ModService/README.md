@@ -36,3 +36,10 @@ Lors de la désinstallation, l'application envoie service.uninstall sur le canal
 Les installations antérieures à cette migration ne possèdent pas nécessairement le SID propriétaire, la DACL de suppression ou le droit SCM du SID de service. Elles doivent d'abord être mises à niveau par le mécanisme d'installation Mods ; si ces prérequis ne sont pas présents, le callback échoue de façon sûre et journalise UNINSTALL_INCOMPLETE plutôt que de tenter une élévation ou une suppression non vérifiée.
 
 La validation CI ne prouve pas le comportement des DACL SCM/NTFS, de l'impersonation du named pipe ni du cycle réel d'arrêt/suppression. Ces points exigent les scénarios P0-07/P1-01 sur Windows.
+
+
+### Récupération bornée d'un service arrêté
+
+Le callback vérifie d'abord le marqueur CENTRUM, le SID propriétaire, la présence du binaire et l'absence de points de réanalyse. Si ces contrôles passent, il peut démarrer un service arrêté grâce à une ACE SCM limitée au droit START (RP) accordée au seul SID propriétaire. Le SID virtuel du service conserve exclusivement son droit DELETE ; le propriétaire ne reçoit ni STOP, ni CHANGE_CONFIG, ni droit d'écriture sur le binaire.
+
+Le démarrage est conditionnel : un service déjà en démarrage est seulement attendu, un service en arrêt ou dans un état incohérent est refusé. La vérification SCM est bornée à quatre secondes, l'échange IPC à six secondes et l'attente de disparition à huit secondes. Si le service n'est pas prêt dans ces fenêtres, le callback journalise UNINSTALL_INCOMPLETE et laisse le payload intact. Les anciennes installations sans SID/ACL migrés ne sont jamais démarrées automatiquement.

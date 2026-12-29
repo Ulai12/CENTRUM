@@ -162,3 +162,13 @@ Décision : GO / NO-GO
 ---
 
 **Règle de publication :** ne pas lancer le workflow de release, ne pas créer le tag `v1.17.0` et ne pas publier la release avant validation explicite des scénarios bloquants.
+
+
+### Cas supplémentaires — récupération d'un service arrêté (P0-07)
+
+- Arrêter manuellement `CentrumModService`, puis lancer une désinstallation Velopack depuis le compte propriétaire : le callback doit vérifier le marqueur/SID, démarrer le service dans la limite de quatre secondes, envoyer `service.uninstall`, puis confirmer la disparition SCM.
+- Refaire le test depuis un autre compte Windows : aucun démarrage ni retrait ne doit être autorisé.
+- Retirer temporairement le fichier `.centrum-install-owner` ou invalider le marqueur dans un environnement de test : le callback doit refuser le démarrage et conserver le service/payload.
+- Tester un service désactivé, en `StopPending`, ou qui échoue au démarrage : le callback doit abandonner proprement et inscrire `UNINSTALL_INCOMPLETE`.
+- Vérifier avec `sc.exe sdshow CentrumModService` que le SID propriétaire possède uniquement l'ACE `RP` ajoutée par CENTRUM pour le démarrage, et que le SID virtuel `NT SERVICE\\CentrumModService` possède l'ACE `SD` d'auto-suppression. Confirmer l'absence de droits `WP` (STOP), `DC` (CHANGE_CONFIG) et d'écriture NTFS pour le propriétaire.
+- Mesurer la durée totale du callback sur une machine lente : elle doit rester strictement inférieure à 30 secondes, avec marge. La CI ne valide pas ce critère temporel réel.

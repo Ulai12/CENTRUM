@@ -43,9 +43,9 @@ public static class ModServiceClient
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            timeout.CancelAfter(TimeSpan.FromSeconds(6));
             using var pipe = new NamedPipeClientStream(".", ModServiceProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await pipe.ConnectAsync(1800, timeout.Token);
+            await pipe.ConnectAsync(1200, timeout.Token);
             if (!IsTrustedServiceServer(pipe)) return false;
 
             using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using System.Runtime.InteropServices;
 
 namespace Centrum.Mods;
 
@@ -10,6 +11,13 @@ public static class ModServiceInstaller
 {
     private const string ServiceOwnerToken = "CENTRUM.ModService.v1";
     private const string ServiceDirectoryName = "CENTRUM\\Mods\\Service";
+    private const uint ScManagerConnect = 0x0001;
+    private const uint ServiceQueryStatus = 0x0004;
+    private const uint ServiceStart = 0x0010;
+    private const uint ServiceStopped = 0x00000001;
+    private const uint ServiceStartPending = 0x00000002;
+    private const uint ServiceStopPending = 0x00000003;
+    private const uint ServiceRunning = 0x00000004;
 
     public static async Task<ModServiceInstallResult> InstallAndStartAsync(CancellationToken cancellationToken = default)
     {
@@ -237,15 +245,22 @@ try {
     if ([string]::IsNullOrWhiteSpace($sddl)) { throw 'La DACL du service est absente ou illisible.' }
     $sddl = $sddl.Trim()
     $selfDeleteAce = "(A;;SD;;;$serviceSid)"
-    if (-not $sddl.Contains($selfDeleteAce)) {
-        $saclIndex = $sddl.IndexOf('S:')
-        if ($saclIndex -ge 0) { $sddl = $sddl.Insert($saclIndex, $selfDeleteAce) }
-        else { $sddl += $selfDeleteAce }
-        Invoke-Sc @('sdset', $serviceName, $sddl)
+    # Le propriétaire peut uniquement démarrer le service arrêté afin de lui demander son auto-suppression.
+    $ownerStartAce = "(A;;RP;;;$installOwnerSid)"
+    $sddlChanged = $false
+    foreach ($ace in @($selfDeleteAce, $ownerStartAce)) {
+        if (-not $sddl.Contains($ace)) {
+            $saclIndex = $sddl.IndexOf('S:')
+            if ($saclIndex -ge 0) { $sddl = $sddl.Insert($saclIndex, $ace) }
+            else { $sddl += $ace }
+            $sddlChanged = $true
+        }
     }
+    if ($sddlChanged) { Invoke-Sc @('sdset', $serviceName, $sddl) }
     $verifySddl = @(& $sc sdshow $serviceName 2>&1) -join ' '
-    if (-not $verifySddl.Contains($selfDeleteAce)) { throw 'Le droit de suppression limité au SID du service n''a pas été confirmé.' }
-    Write-InstallLog "Service SID self-delete permission verified: $serviceSid"
+    if (-not $verifySddl.Contains($selfDeleteAce)) { throw 'Le droit DELETE limité au SID du service n''a pas été confirmé.' }
+    if (-not $verifySddl.Contains($ownerStartAce)) { throw 'Le droit START limité au SID propriétaire n''a pas été confirmé.' }
+    Write-InstallLog "Service SID self-delete permission verified: $serviceSid; owner start permission verified: $installOwnerSid"
 
     $stage = 'StartAndVerifyService'
     Invoke-Sc @('start', $serviceName)
@@ -440,16 +455,28 @@ catch {
 
             if (ServiceExists(sc))
             {
-                bool accepted = ModServiceClient.RequestUninstallAsync().GetAwaiter().GetResult();
-                if (!accepted)
+                if (!IsOwnedServicePayload(serviceDirectory, out string ownershipFailure))
                 {
-                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le service n'a pas accepté la demande d'auto-suppression. Vérifier que sa version prend en charge le protocole de désinstallation et que le compte courant est le propriétaire.");
+                    WriteUninstallLog($"UNINSTALL_INCOMPLETE : récupération du service arrêté refusée : {ownershipFailure}");
                     return;
                 }
 
-                if (!WaitForServiceRemoval(sc, TimeSpan.FromSeconds(10)))
+                if (!TryEnsureServiceRunning(TimeSpan.FromSeconds(4), out string startFailure))
                 {
-                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le processus du service n'a pas confirmé son arrêt dans le délai du callback.");
+                    WriteUninstallLog($"UNINSTALL_INCOMPLETE : le service n'a pas pu être démarré de façon contrôlée : {startFailure}");
+                    return;
+                }
+
+                bool accepted = ModServiceClient.RequestUninstallAsync().GetAwaiter().GetResult();
+                if (!accepted)
+                {
+                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le service démarré n'a pas accepté la demande d'auto-suppression. Vérifier la compatibilité du protocole et le compte propriétaire.");
+                    return;
+                }
+
+                if (!WaitForServiceRemoval(sc, TimeSpan.FromSeconds(8)))
+                {
+                    WriteUninstallLog("UNINSTALL_INCOMPLETE : l'entrée SCM n'a pas disparu dans le délai réservé au callback Velopack.");
                     return;
                 }
 
@@ -499,6 +526,172 @@ catch {
             WriteUninstallLog($"UNINSTALL_INCOMPLETE : nettoyage auto-administré impossible : {ex}");
         }
     }
+
+    private static bool IsOwnedServicePayload(string serviceDirectory, out string failure)
+    {
+        failure = string.Empty;
+        try
+        {
+            if (!Directory.Exists(serviceDirectory))
+            {
+                failure = "dossier ProgramData absent";
+                return false;
+            }
+
+            string markerPath = Path.Combine(serviceDirectory, ".centrum-owner");
+            string ownerPath = Path.Combine(serviceDirectory, ".centrum-install-owner");
+            if (!File.Exists(markerPath)
+                || !string.Equals(File.ReadAllText(markerPath).Trim(), ServiceOwnerToken, StringComparison.Ordinal))
+            {
+                failure = "marqueur CENTRUM absent ou invalide";
+                return false;
+            }
+
+            if (!File.Exists(ownerPath))
+            {
+                failure = "SID propriétaire absent (installation antérieure à la migration)";
+                return false;
+            }
+
+            string ownerSid = File.ReadAllText(ownerPath).Trim();
+            _ = new System.Security.Principal.SecurityIdentifier(ownerSid);
+            string currentSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? string.Empty;
+            if (!string.Equals(ownerSid, currentSid, StringComparison.OrdinalIgnoreCase))
+            {
+                failure = "le compte courant n'est pas le propriétaire enregistré";
+                return false;
+            }
+
+            if (!File.Exists(Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName)))
+            {
+                failure = "exécutable du service absent";
+                return false;
+            }
+
+            if (ContainsReparsePoint(serviceDirectory))
+            {
+                failure = "point de réanalyse détecté dans le payload";
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or ArgumentException or System.Security.SecurityException)
+        {
+            failure = ex.Message;
+            return false;
+        }
+    }
+
+    private static bool TryEnsureServiceRunning(TimeSpan timeout, out string failure)
+    {
+        failure = string.Empty;
+        nint manager = OpenSCManager(null, null, ScManagerConnect);
+        if (manager == 0)
+        {
+            failure = $"OpenSCManager a échoué (Win32 {Marshal.GetLastWin32Error()})";
+            return false;
+        }
+
+        try
+        {
+            nint service = OpenService(manager, ModServiceProtocol.ServiceName, ServiceQueryStatus | ServiceStart);
+            if (service == 0)
+            {
+                failure = $"OpenService a échoué (Win32 {Marshal.GetLastWin32Error()})";
+                return false;
+            }
+
+            try
+            {
+                if (!QueryServiceStatusEx(service, 0, out ServiceStatusProcess status, (uint)Marshal.SizeOf<ServiceStatusProcess>(), out _))
+                {
+                    failure = $"QueryServiceStatusEx a échoué (Win32 {Marshal.GetLastWin32Error()})";
+                    return false;
+                }
+
+                if (status.CurrentState == ServiceStopped)
+                {
+                    if (!StartService(service, 0, nint.Zero))
+                    {
+                        int error = Marshal.GetLastWin32Error();
+                        if (error != 1056)
+                        {
+                            failure = $"StartService a échoué (Win32 {error})";
+                            return false;
+                        }
+                    }
+                }
+                else if (status.CurrentState is not (ServiceStartPending or ServiceRunning))
+                {
+                    failure = $"état SCM non récupérable ({status.CurrentState})";
+                    return false;
+                }
+
+                var stopwatch = Stopwatch.StartNew();
+                while (stopwatch.Elapsed < timeout)
+                {
+                    if (!QueryServiceStatusEx(service, 0, out status, (uint)Marshal.SizeOf<ServiceStatusProcess>(), out _))
+                    {
+                        failure = $"lecture de l'état SCM impossible (Win32 {Marshal.GetLastWin32Error()})";
+                        return false;
+                    }
+
+                    if (status.CurrentState == ServiceRunning)
+                        return true;
+
+                    if (status.CurrentState is ServiceStopped or ServiceStopPending)
+                    {
+                        failure = $"le service est revenu à l'état {status.CurrentState} avant d'être prêt";
+                        return false;
+                    }
+
+                    Thread.Sleep(200);
+                }
+
+                failure = "délai de démarrage de 4 secondes dépassé";
+                return false;
+            }
+            finally
+            {
+                CloseServiceHandle(service);
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(manager);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatusProcess
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+        public uint ProcessId;
+        public uint ServiceFlags;
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenSCManager(string? machineName, string? databaseName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenService(nint manager, string serviceName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool StartService(nint service, uint argumentCount, nint arguments);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool QueryServiceStatusEx(nint service, int infoLevel, out ServiceStatusProcess status, uint bufferSize, out uint bytesNeeded);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool CloseServiceHandle(nint handle);
 
     private static bool WaitForServiceRemoval(string sc, TimeSpan timeout)
     {
