@@ -264,6 +264,7 @@ public sealed partial class MainWindow : Window
         ApplyTitleBarTheme();
         ApplyBackdrop(_engine.BackdropIndex);
         BuildRulesList();
+        BuildModsCatalog();
         ApplyWindowSearchFilter();
         UpdateAutoUi(_auto, updateStatus: false);
         RefreshShortcutUi();
