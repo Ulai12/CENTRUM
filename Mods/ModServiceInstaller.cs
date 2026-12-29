@@ -430,108 +430,131 @@ catch {
         try
         {
             WriteUninstallLog($"UNINSTALL_BEGIN serviceDirectory={serviceDirectory}");
-            StopCurrentInstallAgent(TimeSpan.FromSeconds(5));
+            StopCurrentInstallAgent(TimeSpan.FromSeconds(3));
+
+            if (ServiceExists(sc))
+            {
+                bool accepted = ModServiceClient.RequestUninstallAsync().GetAwaiter().GetResult();
+                if (!accepted)
+                {
+                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le service n'a pas accepté la demande d'auto-suppression. Vérifier que sa version prend en charge le protocole de désinstallation et que le compte courant est le propriétaire.");
+                    return;
+                }
+
+                if (!WaitForServiceProcessExit(TimeSpan.FromSeconds(9)))
+                {
+                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le processus du service n'a pas confirmé son arrêt dans le délai du callback.");
+                    return;
+                }
+
+                if (ServiceExists(sc))
+                {
+                    WriteUninstallLog("UNINSTALL_INCOMPLETE : le processus est arrêté mais l'entrée SCM existe encore.");
+                    return;
+                }
+            }
+
+            if (!Directory.Exists(serviceDirectory))
+            {
+                WriteUninstallLog("UNINSTALL_SUCCESS : aucun service ni dossier ProgramData restant.");
+                return;
+            }
+
+            string markerPath = Path.Combine(serviceDirectory, ".centrum-owner");
+            string ownerPath = Path.Combine(serviceDirectory, ".centrum-install-owner");
+            if (!File.Exists(markerPath)
+                || !string.Equals(File.ReadAllText(markerPath).Trim(), ServiceOwnerToken, StringComparison.Ordinal))
+            {
+                WriteUninstallLog("UNINSTALL_INCOMPLETE : marqueur de propriété absent ou invalide ; suppression du dossier refusée.");
+                return;
+            }
+
+            string ownerSid = File.Exists(ownerPath) ? File.ReadAllText(ownerPath).Trim() : string.Empty;
+            string currentSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(ownerSid)
+                || !string.Equals(ownerSid, currentSid, StringComparison.OrdinalIgnoreCase))
+            {
+                WriteUninstallLog("UNINSTALL_INCOMPLETE : le compte courant n'est pas le propriétaire enregistré du payload.");
+                return;
+            }
+
+            if (ContainsReparsePoint(serviceDirectory))
+            {
+                WriteUninstallLog("UNINSTALL_INCOMPLETE : point de réanalyse détecté ; suppression récursive refusée.");
+                return;
+            }
+
+            Directory.Delete(serviceDirectory, recursive: true);
+            WriteUninstallLog("UNINSTALL_SUCCESS : service supprimé par son SID SCM dédié et payload ProgramData nettoyé sans UAC.");
         }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException
+            or UnauthorizedAccessException or System.Security.SecurityException or TimeoutException)
         {
-            WriteUninstallLog($"Arrêt de l'agent non confirmé : {ex.Message}");
+            WriteUninstallLog($"UNINSTALL_INCOMPLETE : nettoyage auto-administré impossible : {ex}");
         }
-
-        if (!File.Exists(Path.Combine(serviceDirectory, ".centrum-owner")) && !ServiceExists(sc))
-        {
-            WriteUninstallLog("Aucun service CENTRUM Mods enregistré ; aucun nettoyage système supplémentaire requis.");
-            return;
-        }
-
-        try
-        {
-            string encodedSc = Convert.ToBase64String(Encoding.UTF8.GetBytes(sc));
-            string encodedServiceDirectory = Convert.ToBase64String(Encoding.UTF8.GetBytes(serviceDirectory));
-            string expectedBinary = Path.Combine(serviceDirectory, ModServiceProtocol.ServiceExecutableName);
-            string expectedAgent = Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName);
-            string encodedExpectedBinary = Convert.ToBase64String(Encoding.UTF8.GetBytes(expectedBinary));
-            string encodedExpectedAgent = Convert.ToBase64String(Encoding.UTF8.GetBytes(expectedAgent));
-            string serviceName = ModServiceProtocol.ServiceName;
-
-            string script = $$"""
-$ErrorActionPreference = 'Stop'
-$destination = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedServiceDirectory}}'))
-$expectedBinary = [IO.Path]::GetFullPath([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedExpectedBinary}}')))
-$expectedAgent = [IO.Path]::GetFullPath([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedExpectedAgent}}')))
-$service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
-$marker = Join-Path $destination '.centrum-owner'
-$markerValid = (Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq '{{ServiceOwnerToken}}')
-$ownedService = $false
-if ((Test-Path -LiteralPath $marker) -and -not $markerValid) { exit 55 }
-
-if ($service) {
-    $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
-    $actualBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
-    if ([IO.Path]::GetFullPath($actualBinary) -ine $expectedBinary) { exit 51 }
-    if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') { exit 52 }
-    $ownedService = $true
-}
-
-if (-not $ownedService -and -not $markerValid) { exit 0 }
-
-Get-CimInstance Win32_Process -Filter "Name='{{ModServiceProtocol.AgentExecutableName}}'" -ErrorAction SilentlyContinue | ForEach-Object {
-    if ($_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedAgent) {
-        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-        Wait-Process -Id $_.ProcessId -Timeout 3 -ErrorAction SilentlyContinue
     }
-}
 
-if ($service) {
-    if ($service.State -ne 'Stopped') {
-        & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))) stop '{{serviceName}}'
-        if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1062) { exit $LASTEXITCODE }
-        $stopped = $false
-        for ($i = 0; $i -lt 32; $i++) {
-            Start-Sleep -Milliseconds 250
-            $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
-            if (-not $service -or $service.State -eq 'Stopped') { $stopped = $true; break }
+    private static bool WaitForServiceProcessExit(TimeSpan timeout)
+    {
+        string expectedPath = Path.GetFullPath(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            ServiceDirectoryName,
+            ModServiceProtocol.ServiceExecutableName));
+        var stopwatch = Stopwatch.StartNew();
+
+        while (stopwatch.Elapsed < timeout)
+        {
+            bool matchingProcessFound = false;
+            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.ServiceExecutableName)))
+            {
+                try
+                {
+                    string? actualPath = process.MainModule?.FileName;
+                    if (string.IsNullOrWhiteSpace(actualPath)
+                        || !string.Equals(Path.GetFullPath(actualPath), expectedPath, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    matchingProcessFound = true;
+                    process.WaitForExit(250);
+                }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
+                {
+                    return false;
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+
+            if (!matchingProcessFound) return true;
+            Thread.Sleep(150);
         }
-        if (-not $stopped) { exit 53 }
+
+        return false;
     }
 
-    & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))) delete '{{serviceName}}'
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1072) { exit $LASTEXITCODE }
-    $deleted = $false
-    for ($i = 0; $i -lt 24; $i++) {
-        Start-Sleep -Milliseconds 250
-        $service = Get-CimInstance Win32_Service -Filter "Name='{{serviceName}}'" -ErrorAction SilentlyContinue
-        if (-not $service) { $deleted = $true; break }
-    }
-    if (-not $deleted) { exit 54 }
-}
+    private static bool ContainsReparsePoint(string root)
+    {
+        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+            return true;
 
-if (Test-Path -LiteralPath $destination) {
-    Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction Stop
-}
-$modsParent = Split-Path -Parent $destination
-if ((Test-Path -LiteralPath $modsParent) -and -not (Get-ChildItem -LiteralPath $modsParent -Force)) {
-    Remove-Item -LiteralPath $modsParent -Force
-}
-$centrumParent = Split-Path -Parent $modsParent
-if ((Test-Path -LiteralPath $centrumParent) -and -not (Get-ChildItem -LiteralPath $centrumParent -Force)) {
-    Remove-Item -LiteralPath $centrumParent -Force
-}
-exit 0
-""";
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            string directory = pending.Pop();
+            foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                FileAttributes attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    return true;
+                if ((attributes & FileAttributes.Directory) != 0)
+                    pending.Push(entry);
+            }
+        }
 
-            int result = RunUninstallCleanupScript(script, TimeSpan.FromSeconds(18));
-            WriteUninstallLog(result == 0
-                ? "UNINSTALL_SUCCESS : agent arrêté, service supprimé et dossier ProgramData nettoyé."
-                : $"UNINSTALL_INCOMPLETE : code={result}; service ou fichiers conservés pour éviter une suppression non vérifiée.");
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            WriteUninstallLog("UNINSTALL_INCOMPLETE : élévation UAC refusée ; Velopack ne permet pas à ce callback d'annuler l'opération. Le service/fichiers ProgramData peuvent rester présents.");
-        }
-        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
-        {
-            WriteUninstallLog($"UNINSTALL_INCOMPLETE : échec du nettoyage avant désinstallation : {ex}");
-        }
+        return false;
     }
 
     private static bool ServiceExists(string sc)
@@ -607,44 +630,6 @@ exit 0
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
         await process.WaitForExitAsync(cancellationToken);
-        return process.ExitCode;
-    }
-
-    private static int RunUninstallCleanupScript(string script, TimeSpan timeout)
-    {
-        string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        var startInfo = new ProcessStartInfo(powershell)
-        {
-            // Le FastCallback Velopack est non interactif : ne jamais déclencher de boîte UAC ici.
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-Command");
-        startInfo.ArgumentList.Add(script);
-
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
-        Task<string> standardOutput = process.StandardOutput.ReadToEndAsync();
-        Task<string> standardError = process.StandardError.ReadToEndAsync();
-
-        if (!process.WaitForExit((int)timeout.TotalMilliseconds))
-        {
-            try { process.Kill(entireProcessTree: true); }
-            catch { }
-            throw new TimeoutException("Le nettoyage non interactif du service a dépassé le délai autorisé par Velopack.");
-        }
-
-        string output = standardOutput.GetAwaiter().GetResult().Trim();
-        string error = standardError.GetAwaiter().GetResult().Trim();
-        if (!string.IsNullOrWhiteSpace(output))
-            WriteUninstallLog($"Cleanup stdout: {output}");
-        if (!string.IsNullOrWhiteSpace(error))
-            WriteUninstallLog($"Cleanup stderr: {error}");
-
         return process.ExitCode;
     }
 
