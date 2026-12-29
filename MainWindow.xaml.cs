@@ -1193,14 +1193,17 @@ public sealed partial class MainWindow : Window
         ModServiceStatusText.Text = "Service : demande d’installation…";
         var result = await ModServiceInstaller.InstallAndStartAsync();
         ModServiceStatusText.Text = result.Message;
+        ModAgentStatusText.Text = IsModAgentRunningInCurrentSession()
+            ? "Agent de session : actif"
+            : "Agent de session : non détecté";
     }
 
     private async void StartModAgent_Click(object sender, RoutedEventArgs e)
     {
         bool started = await ModAgentLauncher.StartAsync();
-        ModServiceStatusText.Text = started
-            ? "Agent utilisateur : démarré ou déjà actif"
-            : "Agent utilisateur : exécutable introuvable ou démarrage impossible";
+        ModAgentStatusText.Text = started || IsModAgentRunningInCurrentSession()
+            ? "Agent de session : actif ou déjà lancé"
+            : "Agent de session : exécutable introuvable ou démarrage impossible";
     }
 
     private async void CheckModService_Click(object sender, RoutedEventArgs e)
@@ -1208,8 +1211,33 @@ public sealed partial class MainWindow : Window
         ModServiceStatusText.Text = "Service : vérification en cours…";
         bool available = await ModServiceClient.IsAvailableAsync();
         ModServiceStatusText.Text = available
-            ? "Service : connecté — canal local disponible"
-            : "Service : non détecté — installation du service à effectuer";
+            ? "Service Windows : connecté · canal local disponible"
+            : "Service Windows : non détecté · installation requise";
+        ModAgentStatusText.Text = IsModAgentRunningInCurrentSession()
+            ? "Agent de session : actif"
+            : "Agent de session : arrêté ou absent";
+    }
+
+    private static bool IsModAgentRunningInCurrentSession()
+    {
+        int currentSession = Process.GetCurrentProcess().SessionId;
+        foreach (Process process in Process.GetProcessesByName("CENTRUM.ModAgent"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (process.SessionId == currentSession)
+                        return true;
+                }
+                catch (InvalidOperationException)
+                {
+                    // Le processus a pu se terminer pendant l'inspection.
+                }
+            }
+        }
+
+        return false;
     }
 
     private async Task RefreshOverviewMetricsAsync()
@@ -2027,7 +2055,8 @@ public sealed partial class MainWindow : Window
                 updates,
                 update,
                 GetDisplayVersion(),
-                displayVersion)
+                displayVersion,
+                update.TargetFullRelease.Version.ToString())
             {
                 XamlRoot = Root.XamlRoot
             };

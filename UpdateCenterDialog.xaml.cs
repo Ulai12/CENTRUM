@@ -20,7 +20,8 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         UpdateManager manager,
         UpdateInfo update,
         string currentVersion,
-        string targetVersion)
+        string targetVersion,
+        string packageVersion)
     {
         InitializeComponent();
 
@@ -29,6 +30,7 @@ public sealed partial class UpdateCenterDialog : ContentDialog
 
         CurrentVersionText.Text = currentVersion;
         TargetVersionText.Text = targetVersion;
+        PackageVersionText.Text = $"Package GitHub / Velopack : {packageVersion}";
 
         Closing += (_, args) =>
         {

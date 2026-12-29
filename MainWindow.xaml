@@ -19,7 +19,7 @@
         </Border>
         <TextBlock Text="CENTRUM" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" VerticalAlignment="Center" />
         <Border Background="{ThemeResource BrandSoftBrush}" CornerRadius="6" Padding="7,2" VerticalAlignment="Center">
-          <TextBlock x:Name="AppVersionBadge" Text="0.017" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+          <TextBlock x:Name="AppVersionBadge" Text="0.17.0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
         </Border>
       </StackPanel>
     </Grid>
@@ -66,15 +66,15 @@
         </NavigationViewItem>
         <NavigationViewItem x:Name="SettingsNavItem" Tag="settings" ToolTipService.ToolTip="Paramètres · fenêtres centrées pendant cette session">
           <NavigationViewItem.Icon>
-            <FontIcon Glyph="&#xE713;" FontSize="18" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </NavigationViewItem.Icon>
-          <NavigationViewItem.Content>
-            <Grid Width="156" Height="30">
-              <TextBlock Text="Paramètres" VerticalAlignment="Center" Foreground="{ThemeResource PageTextBrush}" />
-              <Border x:Name="CenteredCountBadge" MinWidth="17" Height="17" Padding="3,0" CornerRadius="9" Background="#16A34A" BorderBrush="{ThemeResource CardSurfaceBrush}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Grid Width="24" Height="24">
+              <FontIcon Glyph="&#xE713;" FontSize="18" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <Border x:Name="CenteredCountBadge" MinWidth="17" Height="17" Padding="3,0" CornerRadius="9" Background="#16A34A" BorderBrush="{ThemeResource CardSurfaceBrush}" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-7,0">
                 <TextBlock x:Name="CenteredCountBadgeText" Text="0" FontSize="9" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
             </Grid>
+          </NavigationViewItem.Icon>
+          <NavigationViewItem.Content>
+            <TextBlock Text="Paramètres" VerticalAlignment="Center" Foreground="{ThemeResource PageTextBrush}" />
           </NavigationViewItem.Content>
         </NavigationViewItem>
       </NavigationView.FooterMenuItems>
@@ -917,7 +917,7 @@
               <StackPanel Spacing="4">
                 <TextBlock Text="CENTRUM EXTENSIONS" Style="{StaticResource SectionLabelStyle}" />
                 <TextBlock Text="Mods" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
-                <TextBlock Text="Découvrez, installez et gérez des extensions Windows avec leurs informations de provenance, leurs licences et leurs détails d’exécution." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="Parcourez les extensions, consultez leur fiche complète et gérez les packages pris en charge par CENTRUM." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
               </StackPanel>
 
               <Border Style="{StaticResource CentrumCardStyle}">
@@ -929,12 +929,12 @@
                   <StackPanel Spacing="8">
                     <TextBlock Text="CENTRUM MOD SERVICE" Style="{StaticResource SectionLabelStyle}" />
                     <TextBlock Text="Une infrastructure commune pour vos extensions" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
-                    <TextBlock Text="Le service Windows supervisera les modules en arrière-plan. Un agent dédié restera dans votre session pour les fenêtres, les interactions et les extensions de bureau." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="Le service Windows et l’agent de session constituent la base de l’orchestration. À ce stade, ils assurent le canal local, le contrôle d’état et le heartbeat ; l’exécution autonome des extensions n’est pas encore activée." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                     <StackPanel Spacing="5">
-                      <TextBlock x:Name="ModServiceStatusText" Text="Service : fondation en préparation" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock x:Name="ModCoreStatusText" Text="Moteur Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                      <TextBlock Text="Agent utilisateur : architecture séparée" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
-                      <TextBlock Text="Isolation : un processus distinct selon le type de mod" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock x:Name="ModServiceStatusText" Text="Service Windows : non vérifié" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock x:Name="ModAgentStatusText" Text="Agent de session : non vérifié" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                      <TextBlock x:Name="ModCoreStatusText" Text="ModCore Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      <TextBlock 
                     </StackPanel>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
@@ -957,8 +957,7 @@
                   <TextBlock Text="CATALOGUE" Style="{StaticResource SectionLabelStyle}" />
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                   <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  <TextBlock Text="Attention : SHA-256 vérifie l’intégrité des fichiers, pas l’identité de l’éditeur. Seuls les mods Tool déclaratifs limités peuvent être interprétés ; les autres modèles ne sont pas exécutés." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                  <TextBlock Text="Les mods Tool sont interprétés par un moteur déclaratif limité à l’affichage de messages. Aucun script, binaire ou module natif tiers n’est chargé. Les autres modèles ne sont pas encore exécutables. Retirer déplace le package dans .removed sans le supprimer définitivement." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="La validation SHA-256 contrôle l’intégrité du package, pas l’identité de son éditeur. Seuls les outils déclaratifs pris en charge sont interprétés ; aucun binaire tiers n’est chargé." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                   <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" HorizontalAlignment="Right">
@@ -1030,12 +1029,24 @@
 
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="10">
+                  <TextBlock Text="INFRASTRUCTURE &amp; MOTEUR MODS" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                  <TextBlock Text="CENTRUM ModCore est le cœur natif Rust chargé de valider les manifestes, d’inspecter les archives ZIP et de vérifier les empreintes SHA-256 avant installation. Le service Windows et l’agent de session sont des composants .NET séparés ; leur protocole local est versionné et limité." Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Le moteur utilise Serde, Serde JSON, SHA-2 et zip. Ces bibliothèques restent soumises à leurs licences et notices upstream. Aucun code natif tiers de mod n’est chargé par cette fondation." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
                   <TextBlock Text="DÉPENDANCES &amp; LICENCES" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
-                  <TextBlock Text="Velopack est utilisé pour les mises à jour (licence MIT). Les composants Microsoft .NET et Windows App SDK sont distribués sous leurs licences open source respectives." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Les composants et bibliothèques ci-dessous sont attribués à leurs projets respectifs. Consulte chaque dépôt pour le texte de licence et les conditions de redistribution à jour." Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
                   <StackPanel x:Name="CreditsLinks" Orientation="Vertical" Spacing="8">
-                    <HyperlinkButton Content="Licence Windows App SDK" NavigateUri="https://github.com/microsoft/WindowsAppSDK/blob/main/LICENSE" Padding="0" />
-                    <HyperlinkButton Content="Licence .NET" NavigateUri="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT" Padding="0" />
-                    <HyperlinkButton Content="Licence Velopack" NavigateUri="https://github.com/velopack/velopack/blob/develop/LICENSE" Padding="0" />
+                    <HyperlinkButton Content=".NET 11 · licence et notices" NavigateUri="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT" Padding="0" />
+                    <HyperlinkButton Content="Windows App SDK / WinUI 3" NavigateUri="https://github.com/microsoft/WindowsAppSDK" Padding="0" />
+                    <HyperlinkButton Content="Velopack · mises à jour" NavigateUri="https://github.com/velopack/velopack" Padding="0" />
+                    <HyperlinkButton Content="Rust · langage et outillage" NavigateUri="https://www.rust-lang.org/" Padding="0" />
+                    <HyperlinkButton Content="Serde · sérialisation" NavigateUri="https://github.com/serde-rs/serde" Padding="0" />
+                    <HyperlinkButton Content="Serde JSON" NavigateUri="https://github.com/serde-rs/json" Padding="0" />
+                    <HyperlinkButton Content="SHA-2 · RustCrypto" NavigateUri="https://github.com/RustCrypto/hashes" Padding="0" />
+                    <HyperlinkButton Content="zip · lecture des archives" NavigateUri="https://github.com/zip-rs/zip" Padding="0" />
                   </StackPanel>
                 </StackPanel>
               </Border>
