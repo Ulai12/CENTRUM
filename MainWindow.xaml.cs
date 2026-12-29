@@ -767,7 +767,7 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Top,
                 Child = new FontIcon
                 {
-                    Glyph = "\\uE8A7",
+                    Glyph = "\uE8A7",
                     FontSize = 23,
                     Foreground = ResolveThemeBrush("AccentTextBrush"),
                     HorizontalAlignment = HorizontalAlignment.Center,
