@@ -745,6 +745,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void ModsSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        BuildModsCatalog();
+    }
+
+    private void ModsSortSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isInitializing)
+            BuildModsCatalog();
+    }
+
     private void BuildModsCatalog()
     {
         ModsCatalogList.Children.Clear();
@@ -755,11 +766,32 @@ public sealed partial class MainWindow : Window
         IReadOnlyList<ModManifest> manifests = ModCatalog.All;
         if (ModCatalog.LoadErrors.Count > 0)
             ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) ignorée(s)";
-        ModsCatalogCountText.Text = manifests.Count == 1
+        int visibleCount = manifests.Count;
+        ModsCatalogCountText.Text = visibleCount == 1
             ? "1 mod référencé"
-            : $"{manifests.Count} mods référencés";
+            : $"{visibleCount} mods référencés";
 
-        foreach (ModManifest manifest in manifests)
+        string query = ModsSearchBox?.Text?.Trim() ?? string.Empty;
+        IEnumerable<ModManifest> visible = manifests.Where(manifest =>
+            string.IsNullOrEmpty(query)
+            || manifest.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.Summary.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.Publisher.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || manifest.License.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+        visible = ModsSortSelector?.SelectedIndex switch
+        {
+            1 => visible.OrderByDescending(manifest => manifest.Name, StringComparer.CurrentCultureIgnoreCase),
+            2 => visible.OrderBy(manifest => manifest.Publisher, StringComparer.CurrentCultureIgnoreCase),
+            3 => visible.OrderByDescending(manifest => manifest.Version, StringComparer.OrdinalIgnoreCase),
+            _ => visible.OrderBy(manifest => manifest.Name, StringComparer.CurrentCultureIgnoreCase)
+        };
+
+        ModPackageStatusText.Text = string.IsNullOrEmpty(query)
+            ? "Les packages importés seront vérifiés avant installation."
+            : $"{visible.Count()} résultat(s) pour « {query} ».";
+
+        foreach (ModManifest manifest in visible)
         {
             var grid = new Grid { ColumnSpacing = 14, RowSpacing = 10 };
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
