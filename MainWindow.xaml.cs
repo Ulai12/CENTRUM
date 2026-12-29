@@ -555,7 +555,7 @@ public sealed partial class MainWindow : Window
         ShortcutsContent.Padding = pagePadding;
         SettingsContent.Padding = pagePadding;
         CreditsContent.Padding = pagePadding;
-        CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
+        CreditsLinks.Orientation = Orientation.Vertical;
         ConfigureGridChild(ModsServiceActions, compactLayout);
         ConfigureGridChild(ModsCatalogActions, compactLayout);
     }
