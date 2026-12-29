@@ -55,6 +55,31 @@
     </Content>
   </ItemGroup>
 
+  <!-- Copie les composants Mods dans le dossier de build local pour les lancements hors publish. -->
+  <Target Name="BuildModsComponents" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(BuildingProject)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <PropertyGroup>
+      <ModsServiceBuildDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'Mods', 'Service'))</ModsServiceBuildDir>
+      <ModsAgentBuildDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'Mods', 'Agent'))</ModsAgentBuildDir>
+      <ModCoreNativeDir>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(OutDir)', 'native'))</ModCoreNativeDir>
+    </PropertyGroup>
+    <Exec
+      Command="dotnet build &quot;$(MSBuildProjectDirectory)\ModService\Centrum.ModService.csproj&quot; -c $(Configuration) -p:Platform=x64 -o &quot;$(ModsServiceBuildDir)&quot;"
+      IgnoreExitCode="true" />
+    <Exec
+      Command="dotnet build &quot;$(MSBuildProjectDirectory)\ModAgent\Centrum.ModAgent.csproj&quot; -c $(Configuration) -p:Platform=x64 -o &quot;$(ModsAgentBuildDir)&quot;"
+      IgnoreExitCode="true" />
+    <Copy
+      SourceFiles="$(MSBuildProjectDirectory)\target\release\centrum_mod_core.dll"
+      DestinationFolder="$(ModCoreNativeDir)"
+      SkipUnchangedFiles="true"
+      Condition="Exists('$(MSBuildProjectDirectory)\target\release\centrum_mod_core.dll')" />
+    <Copy
+      SourceFiles="$(MSBuildProjectDirectory)\target\debug\centrum_mod_core.dll"
+      DestinationFolder="$(ModCoreNativeDir)"
+      SkipUnchangedFiles="true"
+      Condition="!Exists('$(MSBuildProjectDirectory)\target\release\centrum_mod_core.dll') and Exists('$(MSBuildProjectDirectory)\target\debug\centrum_mod_core.dll')" />
+  </Target>
+
   <!-- Les composants Mods doivent être embarqués dans le package applicatif aux chemins attendus par l'installateur et le launcher. -->
   <Target Name="PublishModsComponents" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
     <PropertyGroup>

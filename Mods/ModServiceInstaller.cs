@@ -82,7 +82,7 @@ try {
         if ([IO.Path]::GetFullPath($existingBinary) -ine [IO.Path]::GetFullPath($binary)) {
             throw 'Le nom du service est déjà utilisé par un autre binaire.'
         }
-        if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'LocalService') {
+        if ($service.DisplayName -ne 'CENTRUM Mod Service' -or $service.StartName -notmatch 'Local\s*Service|SERVICE\s*LOCAL') {
             throw 'Le service existant ne correspond pas à l''identité CENTRUM attendue.'
         }
     }
@@ -388,6 +388,18 @@ exit 0
         }
     }
 
+    public static bool IsServicePackagePresent()
+    {
+        string sourceExecutable = Path.Combine(AppContext.BaseDirectory, "Mods", "Service", ModServiceProtocol.ServiceExecutableName);
+        return File.Exists(sourceExecutable);
+    }
+
+    public static bool IsServiceRegistered()
+    {
+        string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
+        return ServiceExists(sc);
+    }
+
     private static bool ServiceExists(string sc)
     {
         try
@@ -444,6 +456,7 @@ exit 0
     private static async Task<int> RunElevatedScriptAsync(string script, CancellationToken cancellationToken)
     {
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
         var startInfo = new ProcessStartInfo(powershell)
         {
             UseShellExecute = true,
@@ -452,8 +465,8 @@ exit 0
         };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-Command");
-        startInfo.ArgumentList.Add(script);
+        startInfo.ArgumentList.Add("-EncodedCommand");
+        startInfo.ArgumentList.Add(encodedScript);
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
@@ -464,6 +477,7 @@ exit 0
     private static int RunElevatedScript(string script, TimeSpan timeout)
     {
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
         var startInfo = new ProcessStartInfo(powershell)
         {
             UseShellExecute = true,
@@ -472,8 +486,8 @@ exit 0
         };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-Command");
-        startInfo.ArgumentList.Add(script);
+        startInfo.ArgumentList.Add("-EncodedCommand");
+        startInfo.ArgumentList.Add(encodedScript);
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
