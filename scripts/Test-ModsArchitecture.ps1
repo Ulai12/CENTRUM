@@ -94,6 +94,8 @@ $checks = @(
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "TryMarkServiceForDeletion"; Description = "auto-suppression de l’entrée SCM par le service" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "OpenService(manager, ServiceName, 0x00010000)"; Description = "droit SCM DELETE uniquement" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "service.uninstall"; Description = "commande IPC d’auto-suppression" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "ConnectToServicePipeAsync(timeout.Token)"; Description = "reconnexion IPC bornée après démarrage du service" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "totalTimeoutMilliseconds = 5500"; Description = "budget de reconnexion IPC inférieur au timeout global" },
     @{ Kind = "NotContains"; Path = "Mods/ModServiceInstaller.cs"; Text = "[IO.Path]::GetRelativePath("; Description = "aucune API .NET moderne indisponible dans Windows PowerShell 5.1" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StringComparison]::OrdinalIgnoreCase"; Description = "vérification canonique du chemin source avant copie" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "S-1-5-19:(OI)(CI)M"; Description = "droits du compte de service sur les journaux" },

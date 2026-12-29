@@ -172,3 +172,6 @@ Décision : GO / NO-GO
 - Tester un service désactivé, en `StopPending`, ou qui échoue au démarrage : le callback doit abandonner proprement et inscrire `UNINSTALL_INCOMPLETE`.
 - Vérifier avec `sc.exe sdshow CentrumModService` que le SID propriétaire possède uniquement l'ACE `RP` ajoutée par CENTRUM pour le démarrage, et que le SID virtuel `NT SERVICE\\CentrumModService` possède l'ACE `SD` d'auto-suppression. Confirmer l'absence de droits `WP` (STOP), `DC` (CHANGE_CONFIG) et d'écriture NTFS pour le propriétaire.
 - Mesurer la durée totale du callback sur une machine lente : elle doit rester strictement inférieure à 30 secondes, avec marge. La CI ne valide pas ce critère temporel réel.
+
+
+- Après récupération d'un service arrêté, vérifier le cas où SCM annonce `RUNNING` avant que le listener du pipe soit prêt : le client doit réessayer dans sa fenêtre bornée, valider le chemin du processus serveur, puis envoyer une seule commande de désinstallation.

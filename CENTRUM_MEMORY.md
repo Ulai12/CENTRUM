@@ -1098,3 +1098,10 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Le script d'architecture vérifie le démarrage conditionnel, le contrôle propriétaire préalable et la limitation des droits SCM.
 - Risques non couverts par CI : interprétation effective de l'ACE RP pour un SID utilisateur standard, démarrage du service depuis un callback Velopack non élevé, délais SCM sur machine lente, pipe prêt après démarrage et suppression différée de l'entrée SCM. Exécuter les scénarios Windows de `docs/VALIDATION_WINDOWS_0.17.0.md` avant toute release.
 - Aucun tag, release, PR ou merge créé.
+
+
+## 2026-12-29 — Tolérance au délai de disponibilité du pipe IPC
+
+- Après démarrage SCM, l'état `RUNNING` peut précéder de peu l'ouverture effective du listener IPC. Le client de désinstallation réessaie maintenant la connexion avec de nouveaux handles pendant 5,5 secondes maximum, dans le timeout global de six secondes.
+- La vérification du processus serveur (chemin exact du binaire) reste obligatoire avant l'envoi de `service.uninstall`. Les retries ne rejouent jamais une commande après connexion.
+- Les tests d'architecture vérifient la présence du retry et son budget. Le workflow CI doit confirmer la compilation ; le comportement de timing reste à tester sur Windows réel.
