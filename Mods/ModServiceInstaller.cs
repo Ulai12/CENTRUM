@@ -436,7 +436,7 @@ catch {
         try
         {
             WriteUninstallLog($"UNINSTALL_BEGIN serviceDirectory={serviceDirectory}");
-            StopCurrentInstallAgent(TimeSpan.FromSeconds(3));
+            StopCurrentInstallAgent(TimeSpan.FromSeconds(5));
 
             if (ServiceExists(sc))
             {
