@@ -2034,7 +2034,8 @@ public sealed partial class MainWindow : Window
                 update,
                 GetDisplayVersion(),
                 displayVersion,
-                update.TargetFullRelease.Version.ToString())
+                update.TargetFullRelease.Version.ToString(),
+                Root.ActualTheme)
             {
                 XamlRoot = Root.XamlRoot
             };

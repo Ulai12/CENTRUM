@@ -21,9 +21,11 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         UpdateInfo update,
         string currentVersion,
         string targetVersion,
-        string packageVersion)
+        string packageVersion,
+        ElementTheme requestedTheme = ElementTheme.Default)
     {
         InitializeComponent();
+        RequestedTheme = requestedTheme;
 
         _manager = manager;
         _update = update;
