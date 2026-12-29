@@ -934,7 +934,6 @@
                       <TextBlock x:Name="ModServiceStatusText" Text="Service Windows : non vérifié" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                       <TextBlock x:Name="ModAgentStatusText" Text="Agent de session : non vérifié" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                       <TextBlock x:Name="ModCoreStatusText" Text="ModCore Rust : vérification au démarrage" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
-                      <TextBlock 
                     </StackPanel>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
