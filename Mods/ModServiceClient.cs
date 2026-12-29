@@ -38,6 +38,36 @@ public static class ModServiceClient
         }
     }
 
+    public static async Task<bool> RequestUninstallAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            using var pipe = new NamedPipeClientStream(".", ModServiceProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await pipe.ConnectAsync(1800, timeout.Token);
+            if (!IsTrustedServiceServer(pipe)) return false;
+
+            using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
+            var request = new ModServiceRequest("service.uninstall", Environment.ProcessId, Process.GetCurrentProcess().SessionId);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(request));
+            string? responseLine = await reader.ReadLineAsync(timeout.Token);
+            if (string.IsNullOrWhiteSpace(responseLine)) return false;
+
+            var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
+            return response is not null
+                && ModServiceContract.SupportsProtocolVersion(response.ProtocolVersion)
+                && response.Status == "ok"
+                && response.ServiceState == "stopping";
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException
+            or JsonException or OperationCanceledException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     private static bool IsTrustedServiceServer(NamedPipeClientStream pipe)
     {
         if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out uint processId) || processId == 0)
