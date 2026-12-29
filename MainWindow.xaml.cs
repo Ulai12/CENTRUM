@@ -289,9 +289,9 @@ public sealed partial class MainWindow : Window
         // Les fenêtres secondaires doivent suivre le thème choisi dans CENTRUM,
         // et non uniquement le thème système de Windows.
         foreach (ModDetailsWindow detailsWindow in _modDetailsWindows.Values)
-            detailsWindow.RequestedTheme = theme;
+            detailsWindow.SetRequestedTheme(theme);
         if (_trayMenuWindow is not null)
-            _trayMenuWindow.RequestedTheme = theme;
+            _trayMenuWindow.SetRequestedTheme(theme);
     }
 
     private bool ApplyBackdrop(int index, bool force = false)

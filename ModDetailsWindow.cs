@@ -16,6 +16,7 @@ namespace Centrum;
 public sealed class ModDetailsWindow : Window
 {
     private readonly ModManifest _manifest;
+    private Grid? _root;
     private readonly SolidColorBrush _pageText = new(Colors.White);
     private readonly SolidColorBrush _secondaryText = new(Colors.LightGray);
     private readonly SolidColorBrush _accentText = new(Color.FromArgb(255, 168, 133, 255));
@@ -24,11 +25,12 @@ public sealed class ModDetailsWindow : Window
 
     public ModDetailsWindow(ModManifest manifest, ElementTheme requestedTheme = ElementTheme.Default)
     {
-        RequestedTheme = requestedTheme;
         _manifest = manifest;
         Title = $"{manifest.Name} · CENTRUM Mods";
         SystemBackdrop = new MicaBackdrop();
         var root = BuildContent();
+        _root = root;
+        root.RequestedTheme = requestedTheme;
         Content = root;
         root.ActualThemeChanged += (_, _) => ApplyTheme(root.ActualTheme);
         ApplyTheme(root.ActualTheme);
@@ -104,6 +106,12 @@ public sealed class ModDetailsWindow : Window
 
     private static string FormatList(IReadOnlyList<string> values) =>
         values.Count == 0 ? "Aucune information complémentaire fournie." : string.Join(Environment.NewLine, values.Select(value => "• " + value));
+
+    public void SetRequestedTheme(ElementTheme theme)
+    {
+        if (_root is not null)
+            _root.RequestedTheme = theme;
+    }
 
     private void ApplyTheme(ElementTheme theme)
     {

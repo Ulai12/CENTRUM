@@ -15,6 +15,7 @@ namespace Centrum;
 /// <summary>Menu de zone de notification WinUI, compact et cohérent avec le thème Windows.</summary>
 public sealed class TrayMenuWindow : Window
 {
+    private Grid? _root;
     private readonly SolidColorBrush _surface = new(Color.FromArgb(255, 250, 252, 255));
     private readonly SolidColorBrush _stroke = new(Color.FromArgb(255, 214, 223, 234));
     private readonly SolidColorBrush _primary = new(Color.FromArgb(255, 27, 36, 48));
@@ -34,12 +35,13 @@ public sealed class TrayMenuWindow : Window
         Action exitApplication,
         ElementTheme requestedTheme = ElementTheme.Default)
     {
-        RequestedTheme = requestedTheme;
         Title = "CENTRUM";
         SystemBackdrop = new MicaBackdrop();
         var root = BuildContent(
             automaticEnabled, centerActive, nextMonitor, centerAll,
             toggleAutomatic, openMods, openSettings, openApplication, exitApplication);
+        _root = root;
+        root.RequestedTheme = requestedTheme;
         Content = root;
         root.ActualThemeChanged += (_, _) => ApplyTheme(root.ActualTheme);
         ApplyTheme(root.ActualTheme);
@@ -179,6 +181,12 @@ public sealed class TrayMenuWindow : Window
             action();
         };
         return button;
+    }
+
+    public void SetRequestedTheme(ElementTheme theme)
+    {
+        if (_root is not null)
+            _root.RequestedTheme = theme;
     }
 
     private void ApplyTheme(ElementTheme theme)
