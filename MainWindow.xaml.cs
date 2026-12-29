@@ -50,6 +50,7 @@ public sealed partial class MainWindow : Window
     private EventWaitHandle? _activateEvent;
     private RegisteredWaitHandle? _activateWaitHandle;
     private nint _trayIcon;
+    private TrayMenuWindow? _trayMenuWindow;
     private bool _trayIconAdded;
     private bool _auto;
     private bool _allowExit;
@@ -2229,19 +2230,26 @@ public sealed partial class MainWindow : Window
 
     private void ShowTrayMenu()
     {
-        if (!Native.GetCursorPos(out var point)) return;
-        nint menu = Native.CreatePopupMenu();
-        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_CENTER_ACTIVE, "Centrer la fenêtre active");
-        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_NEXT_MONITOR, "Déplacer sur l’écran suivant");
-        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_CENTER_ALL, "Centrer toutes les fenêtres");
-        Native.AppendMenu(menu, Native.MF_STRING | (_auto ? Native.MF_CHECKED : 0u), Native.TRAY_TOGGLE_AUTO, "Centrage automatique");
-        Native.AppendMenu(menu, Native.MF_SEPARATOR, 0, null);
-        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_OPEN, "Ouvrir CENTRUM");
-        Native.AppendMenu(menu, Native.MF_STRING, Native.TRAY_EXIT, "Quitter Centrum");
-        Native.SetMenuDefaultItem(menu, Native.TRAY_OPEN, 0);
-        Native.SetForegroundWindow(_hwnd);
-        Native.TrackPopupMenu(menu, Native.TPM_RIGHTBUTTON, point.X, point.Y, 0, _hwnd, 0);
-        Native.DestroyMenu(menu);
+        if (!Native.GetCursorPos(out var point))
+            return;
+
+        _trayMenuWindow?.Close();
+        var menu = new TrayMenuWindow(
+            _auto,
+            () => QueueWindowOperation(() => _engine.CenterLastForeground()),
+            () => QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor),
+            () => _ = CenterAllWindowsAsync(),
+            () => SetAutomatic(!_auto),
+            RestoreFromTray,
+            ExitApplication);
+
+        _trayMenuWindow = menu;
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_trayMenuWindow, menu))
+                _trayMenuWindow = null;
+        };
+        menu.ShowAt(new PointInt32(point.X, point.Y));
     }
 
     private void ExitApplication()
