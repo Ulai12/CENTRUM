@@ -147,7 +147,7 @@ if (-not $uninstallMethod.Success) { throw "Le callback Velopack de désinstalla
 if ($uninstallMethod.Value -match 'Verb\s*=\s*"runas"|RunElevatedScript|RunUninstallCleanupScript') {
     throw "Le callback Velopack ne doit ni demander UAC ni lancer un script externe."
 }
-if ($uninstallMethod.Value -notmatch 'RequestUninstallAsync\(\)' -or $uninstallMethod.Value -notmatch 'WaitForServiceProcessExit') {
+if ($uninstallMethod.Value -notmatch 'RequestUninstallAsync\(\)' -or $uninstallMethod.Value -notmatch 'WaitForServiceRemoval') {
     throw "Le callback doit utiliser le protocole d'auto-suppression et attendre l'arrêt du service."
 }
 Write-Host "Velopack uninstall callback: self-cleanup IPC non interactif vérifié."

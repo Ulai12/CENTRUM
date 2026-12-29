@@ -441,7 +441,7 @@ catch {
                     return;
                 }
 
-                if (!WaitForServiceProcessExit(TimeSpan.FromSeconds(9)))
+                if (!WaitForServiceRemoval(sc, TimeSpan.FromSeconds(10)))
                 {
                     WriteUninstallLog("UNINSTALL_INCOMPLETE : le processus du service n'a pas confirmé son arrêt dans le délai du callback.");
                     return;
@@ -494,41 +494,16 @@ catch {
         }
     }
 
-    private static bool WaitForServiceProcessExit(TimeSpan timeout)
+    private static bool WaitForServiceRemoval(string sc, TimeSpan timeout)
     {
-        string expectedPath = Path.GetFullPath(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            ServiceDirectoryName,
-            ModServiceProtocol.ServiceExecutableName));
         var stopwatch = Stopwatch.StartNew();
-
         while (stopwatch.Elapsed < timeout)
         {
-            bool matchingProcessFound = false;
-            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.ServiceExecutableName)))
-            {
-                try
-                {
-                    string? actualPath = process.MainModule?.FileName;
-                    if (string.IsNullOrWhiteSpace(actualPath)
-                        || !string.Equals(Path.GetFullPath(actualPath), expectedPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    matchingProcessFound = true;
-                    process.WaitForExit(250);
-                }
-                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
-                {
-                    return false;
-                }
-                finally
-                {
-                    process.Dispose();
-                }
-            }
-
-            if (!matchingProcessFound) return true;
-            Thread.Sleep(150);
+            // ServiceExists retourne false uniquement pour l'erreur SCM 1060 (service absent).
+            // Toute autre erreur reste un état incertain et bloque le nettoyage du payload.
+            if (!ServiceExists(sc))
+                return true;
+            Thread.Sleep(200);
         }
 
         return false;
@@ -568,17 +543,19 @@ catch {
                 RedirectStandardError = true,
                 CreateNoWindow = true
             });
-            if (process is null || !process.WaitForExit(3000))
+            if (process is null || !process.WaitForExit(1000))
             {
                 try { process?.Kill(entireProcessTree: true); }
                 catch { }
-                return false;
+                return true; // Résultat incertain : ne jamais supprimer le payload.
             }
-            return process.ExitCode == 0;
+
+            // 1060 = ERROR_SERVICE_DOES_NOT_EXIST. Les autres codes sont traités comme "présent/inconnu".
+            return process.ExitCode != 1060;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
         {
-            return false;
+            return true;
         }
     }
 
