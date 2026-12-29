@@ -1406,8 +1406,8 @@ public sealed partial class MainWindow : Window
         int centered = _engine.SessionCenteredCount;
         string centeredLabel = centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées";
         PaneStatsLabel.Text = centeredLabel;
-        CenteredCountBadgeText.Text = centered > 99 ? "99+" : centered.ToString();
-        ToolTipService.SetToolTip(CenteredCountBadge, $"{centeredLabel} pendant cette session.");
+        CenteredCountInfoBadge.Value = centered;
+        ToolTipService.SetToolTip(SettingsNavItem, $"{centeredLabel} pendant cette session.");
 
         int activeHotkeys = _engine.ActiveHotkeyCount;
         int totalHotkeys = WindowEngine.AllHotkeyIds.Length;
