@@ -93,7 +93,13 @@ public sealed partial class MainWindow : Window
 
         Root.SizeChanged += (_, _) => UpdateResponsiveLayout(PageHost.ActualWidth);
         Root.ActualThemeChanged += (_, _) => OnActualThemeChanged();
-        PageHost.SizeChanged += (_, e) => UpdateResponsiveLayout(e.NewSize.Width);
+        PageHost.SizeChanged += (_, e) =>
+        {
+            UpdateResponsiveLayout(e.NewSize.Width);
+            if (ModsPage.Visibility == Visibility.Visible)
+                BuildModsCatalog(refreshInstalled: false);
+        };
+        ModsCatalogList.SizeChanged += (_, _) => BuildModsCatalog(refreshInstalled: false);
         UpdateResponsiveLayout(PageHost.ActualWidth);
 
         ApplyTitleBarTheme();
@@ -1142,7 +1148,7 @@ public sealed partial class MainWindow : Window
                     CloseButtonText = "Fermer",
                     XamlRoot = Root.XamlRoot
                 };
-                await dialog.ShowAsync();
+                await ShowThemedDialogAsync(dialog);
             }
 
             ModPackageStatusText.Text = $"Tool exécuté par le moteur déclaratif CENTRUM : {name}.";
@@ -1151,6 +1157,30 @@ public sealed partial class MainWindow : Window
         {
             ModPackageStatusText.Text = $"Exécution Tool refusée ou interrompue : {exception.Message}";
         }
+    }
+
+    private async Task<ContentDialogResult> ShowThemedDialogAsync(ContentDialog dialog)
+    {
+        dialog.XamlRoot = Root.XamlRoot;
+        dialog.RequestedTheme = Root.RequestedTheme;
+        void ApplyTheme(ElementTheme theme)
+        {
+            bool dark = theme == ElementTheme.Dark;
+            dialog.Background = new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 27, 32, 42)
+                : Windows.UI.Color.FromArgb(255, 250, 252, 255));
+            dialog.Foreground = new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 243, 245, 248)
+                : Windows.UI.Color.FromArgb(255, 27, 36, 48));
+            dialog.BorderBrush = new SolidColorBrush(dark
+                ? Windows.UI.Color.FromArgb(255, 72, 84, 102)
+                : Windows.UI.Color.FromArgb(255, 214, 223, 234));
+            dialog.BorderThickness = new Thickness(1);
+        }
+
+        ApplyTheme(Root.ActualTheme);
+        dialog.ActualThemeChanged += (_, _) => ApplyTheme(dialog.ActualTheme);
+        return await dialog.ShowAsync();
     }
 
     private async Task RemoveInstalledModAsync(string id, string name)
