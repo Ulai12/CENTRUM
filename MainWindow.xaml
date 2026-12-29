@@ -961,6 +961,7 @@
                   <TextBlock Text="Extensions disponibles" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                   <TextBlock x:Name="ModPackageStatusText" Text="Les packages importés seront vérifiés avant installation." FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                   <TextBlock Text="La validation SHA-256 contrôle l’intégrité du package, pas l’identité de son éditeur. Seuls les outils déclaratifs pris en charge sont interprétés ; aucun binaire tiers n’est chargé." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="Les mods Tool sont interprétés par un moteur déclaratif limité à l’affichage de messages." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel x:Name="ModsCatalogActions" Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                   <Border Background="{ThemeResource StatusSurfaceBrush}" CornerRadius="7" Padding="9,5" HorizontalAlignment="Right">
