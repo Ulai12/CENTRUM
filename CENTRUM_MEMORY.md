@@ -1131,3 +1131,13 @@ Branche : `FRONTEND-iA` uniquement. Aucun tag ni release créé.
 - Le menu de notification et le badge de compteur doivent encore être validés visuellement sur une session Windows réelle.
 - Le workflow du commit final `c5002031` doit être vert avant installation ou publication.
 
+
+## 2026-12-29 — Correctif CI, modales globales et badge de navigation
+
+- Le workflow 52504369090 a révélé que le contrôle d'architecture cherchait l'ancien parcours `foreach (ModManifest manifest in visible)`, alors que le catalogue responsive itère désormais sur la collection filtrée/triée `items`. Le test a été aligné sur le code actuel, sans supprimer l'invariant.
+- Les ContentDialogs de MainWindow (retrait de package, confirmations, sauvegarde, raccourcis et centre de mise à jour) utilisent désormais `ShowThemedDialogAsync`. Le seul appel direct restant est à l'intérieur de cette méthode d'abstraction.
+- Le compteur dans la navigation Paramètres utilise le contrôle natif WinUI `NavigationViewItem.InfoBadge` plutôt qu'une grille personnalisée dans le contenu de l'élément. Cela permet le placement natif en mode panneau développé et compact.
+- Les invariants CI vérifient maintenant le conteneur InfoBadge et la liaison du compteur.
+- Les crédits XAML comprennent déjà .NET 11, Windows App SDK / WinUI 3, Velopack, Rust, Serde, Serde JSON, SHA-2 et zip ; aucune entité tierce supplémentaire n'a été ajoutée sans dépendance correspondante.
+- Le mapping de version est intentionnel : SemVer publique `0.17.0` ↔ package Velopack `1.17.0`. La version affichée doit être `0.17.0`, tandis que la version technique du package reste `1.17.0`. Ne pas supprimer ce pont historique.
+- La fondation service/agent est présente, mais l'agent actuel envoie un heartbeat et le runner Tool n'autorise que des actions déclaratives `show_message`. Aucun exécutable tiers ni module natif n'est chargé. La gestion complète d'extensions résidentes ou natives n'est pas déclarée terminée.
