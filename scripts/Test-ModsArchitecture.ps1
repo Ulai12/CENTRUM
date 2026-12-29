@@ -67,7 +67,7 @@ $checks = @(
     @{ Kind = "Contains"; Path = ".github/workflows/build.yml"; Text = "cargo test --manifest-path native/Centrum.ModCore/Cargo.toml"; Description = "tests Rust dans la CI" },
     @{ Kind = "Contains"; Path = ".github/workflows/build.yml"; Text = "centrum_mod_core.dll"; Description = "bibliotheque Rust embarquee dans le package de validation" },
     @{ Kind = "Contains"; Path = "Mods/ModCatalog.cs"; Text = "IReadOnlyList<ModManifest> All"; Description = "catalogue central unique" },
-    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "foreach (ModManifest manifest in manifests)"; Description = "interface generee depuis le catalogue" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "foreach (ModManifest manifest in visible)"; Description = "interface generee depuis le catalogue" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="ModsCatalogList"'; Description = "conteneur du catalogue dynamique" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "FromBase64String("; Description = "decodage des chemins sans injection PowerShell" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Get-SafeRelativePath"; Description = "copie du service compatible Windows PowerShell 5.1" },

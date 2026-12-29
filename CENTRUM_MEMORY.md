@@ -999,3 +999,11 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - La branche `FRONTEND-iA` reste la seule branche de travail. Le commit de synchronisation du thème `d498650` a un workflow en cours au moment de cette note ; le résultat final doit être vérifié avant validation.
 - Le run précédent du commit `28971513` a échoué sur des références à `Window.RequestedTheme` dans l'ancien état du code ; le correctif `d498650` remplace ces références par `SetRequestedTheme` sur les racines visuelles. Ce run historique ne constitue pas le résultat du HEAD actuel.
 - Aucun tag, release ou merge n'est créé dans cette passe.
+
+
+## 2026-12-29 — Réparation du contrôle CI Mods
+
+- Le workflow échouait dans le script d'invariants, pas dans la compilation WinUI ni dans les tests Rust/IPC/Tool.
+- Le contrôle statique attendait encore l'ancien parcours `manifests`, alors que le catalogue filtré parcourt désormais `visible` après recherche et tri.
+- Mise à jour du test d'architecture pour vérifier le parcours effectif du catalogue filtré.
+- Les résultats CI doivent être relus sur le nouveau commit ; aucune release ni fusion n'est effectuée.
