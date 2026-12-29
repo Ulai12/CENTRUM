@@ -47,6 +47,16 @@ $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
 $markerToken = '{{ServiceOwnerToken}}'
 $serviceName = '{{serviceName}}'
+$installOwnerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$existingOwnerSidPath = Join-Path $destination '.centrum-install-owner'
+if (Test-Path -LiteralPath $existingOwnerSidPath -PathType Leaf) {
+    $savedOwnerSid = (Get-Content -LiteralPath $existingOwnerSidPath -Raw).Trim()
+    try { $null = New-Object Security.Principal.SecurityIdentifier($savedOwnerSid) }
+    catch { throw 'Le SID propriétaire enregistré est invalide ; mise à jour refusée.' }
+    $installOwnerSid = $savedOwnerSid
+}
+try { $null = New-Object Security.Principal.SecurityIdentifier($installOwnerSid) }
+catch { throw 'Impossible de déterminer un SID propriétaire Windows valide.' }
 $sc = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedSc}}'))
 $parent = Split-Path -Parent $destination
 $transactionId = [Guid]::NewGuid().ToString('N')
@@ -165,6 +175,17 @@ try {
     if ($aclExitCode -ne 0) { throw "Attribution des ACL LocalService impossible (code $aclExitCode)." }
     Write-InstallLog 'LocalService ACL applied using SID S-1-5-19'
     Set-Content -LiteralPath (Join-Path $staging '.centrum-owner') -Value $markerToken -NoNewline
+    Set-Content -LiteralPath (Join-Path $staging '.centrum-install-owner') -Value $installOwnerSid -NoNewline
+
+    # Le propriétaire peut lire et supprimer les fichiers, sans droit d'écriture sur le binaire.
+    $ownerIdentity = New-Object System.Security.Principal.SecurityIdentifier($installOwnerSid)
+    $ownerRights = [System.Security.AccessControl.FileSystemRights]::ReadAndExecute -bor [System.Security.AccessControl.FileSystemRights]::Delete -bor [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles
+    $ownerInheritance = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+    $ownerRule = New-Object System.Security.AccessControl.FileSystemAccessRule($ownerIdentity, $ownerRights, $ownerInheritance, [System.Security.AccessControl.PropagationFlags]::None, [System.Security.AccessControl.AccessControlType]::Allow)
+    $ownerAcl = Get-Acl -LiteralPath $staging
+    $ownerAcl.SetAccessRule($ownerRule)
+    Set-Acl -LiteralPath $staging -AclObject $ownerAcl
+    Write-InstallLog "Owner delete-only ACL applied to service payload for SID=$installOwnerSid"
 
     # Tous les fichiers sont prêts et vérifiés : seulement maintenant arrêter le service.
     if ($service) {
@@ -199,6 +220,27 @@ try {
         $serviceCreated = $true
     }
     Invoke-Sc @('description', $serviceName, 'Supervision locale de CENTRUM Mods')
+
+    # Le SID virtuel propre au service reçoit uniquement DELETE sur son objet SCM.
+    Invoke-Sc @('sidtype', $serviceName, 'unrestricted')
+    $serviceSid = (New-Object System.Security.Principal.NTAccount("NT SERVICE\$serviceName")).Translate([System.Security.Principal.SecurityIdentifier]).Value
+    $sddlOutput = @(& $sc sdshow $serviceName 2>&1)
+    $sddlExitCode = $LASTEXITCODE
+    if ($sddlExitCode -ne 0) { throw "Lecture de la DACL SCM impossible (code $sddlExitCode)." }
+    $sddl = ($sddlOutput | ForEach-Object { [string]$_ } | Where-Object { $_.Trim() -match '^(?:O:|G:|D:|S:)' } | Select-Object -First 1)
+    if ([string]::IsNullOrWhiteSpace($sddl)) { throw 'La DACL du service est absente ou illisible.' }
+    $sddl = $sddl.Trim()
+    $selfDeleteAce = "(A;;SD;;;$serviceSid)"
+    if (-not $sddl.Contains($selfDeleteAce)) {
+        $saclIndex = $sddl.IndexOf('S:')
+        if ($saclIndex -ge 0) { $sddl = $sddl.Insert($saclIndex, $selfDeleteAce) }
+        else { $sddl += $selfDeleteAce }
+        Invoke-Sc @('sdset', $serviceName, $sddl)
+    }
+    $verifySddl = @(& $sc sdshow $serviceName 2>&1) -join ' '
+    if (-not $verifySddl.Contains($selfDeleteAce)) { throw 'Le droit de suppression limité au SID du service n''a pas été confirmé.' }
+    Write-InstallLog "Service SID self-delete permission verified: $serviceSid"
+
     $stage = 'StartAndVerifyService'
     Invoke-Sc @('start', $serviceName)
 
