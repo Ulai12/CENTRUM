@@ -747,16 +747,16 @@ public sealed partial class MainWindow : Window
 
     private void ModsSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        BuildModsCatalog();
+        BuildModsCatalog(refreshInstalled: false);
     }
 
     private void ModsSortSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_isInitializing)
-            BuildModsCatalog();
+            BuildModsCatalog(refreshInstalled: false);
     }
 
-    private void BuildModsCatalog()
+    private void BuildModsCatalog(bool refreshInstalled = true)
     {
         ModsCatalogList.Children.Clear();
         ModCoreStatusText.Text = ModCoreBridge.IsAvailable
@@ -766,11 +766,6 @@ public sealed partial class MainWindow : Window
         IReadOnlyList<ModManifest> manifests = ModCatalog.All;
         if (ModCatalog.LoadErrors.Count > 0)
             ModCoreStatusText.Text += $" · {ModCatalog.LoadErrors.Count} fiche(s) ignorée(s)";
-        int visibleCount = manifests.Count;
-        ModsCatalogCountText.Text = visibleCount == 1
-            ? "1 mod référencé"
-            : $"{visibleCount} mods référencés";
-
         string query = ModsSearchBox?.Text?.Trim() ?? string.Empty;
         IEnumerable<ModManifest> visible = manifests.Where(manifest =>
             string.IsNullOrEmpty(query)
@@ -787,9 +782,11 @@ public sealed partial class MainWindow : Window
             _ => visible.OrderBy(manifest => manifest.Name, StringComparer.CurrentCultureIgnoreCase)
         };
 
-        ModPackageStatusText.Text = string.IsNullOrEmpty(query)
-            ? "Les packages importés seront vérifiés avant installation."
-            : $"{visible.Count()} résultat(s) pour « {query} ».";
+        ModPackageStatusText.Text = ModPackageStatusText.Text;
+        int visibleCount = visible.Count();
+        ModsCatalogCountText.Text = string.IsNullOrEmpty(query)
+            ? (visibleCount == 1 ? "1 mod référencé" : $"{visibleCount} mods référencés")
+            : $"{visibleCount} / {manifests.Count} résultat(s)";
 
         foreach (ModManifest manifest in visible)
         {
@@ -895,7 +892,8 @@ public sealed partial class MainWindow : Window
             });
         }
 
-        RefreshInstalledMods();
+        if (refreshInstalled)
+            RefreshInstalledMods();
     }
 
 
