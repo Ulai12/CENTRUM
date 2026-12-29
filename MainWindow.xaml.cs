@@ -2242,6 +2242,8 @@ public sealed partial class MainWindow : Window
             () => QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor),
             () => _ = CenterAllWindowsAsync(),
             () => SetAutomatic(!_auto),
+            () => OpenPageFromTray("mods"),
+            () => OpenPageFromTray("settings"),
             RestoreFromTray,
             ExitApplication);
 
@@ -2252,6 +2254,22 @@ public sealed partial class MainWindow : Window
                 _trayMenuWindow = null;
         };
         menu.ShowAt(new PointInt32(point.X, point.Y));
+    }
+
+    private void OpenPageFromTray(string page)
+    {
+        RestoreFromTray();
+
+        IEnumerable<object> items = page == "settings"
+            ? AppNavigation.FooterMenuItems
+            : AppNavigation.MenuItems;
+
+        NavigationViewItem? target = items
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(item => string.Equals(item.Tag?.ToString(), page, StringComparison.OrdinalIgnoreCase));
+
+        if (target is not null)
+            AppNavigation.SelectedItem = target;
     }
 
     private void ExitApplication()

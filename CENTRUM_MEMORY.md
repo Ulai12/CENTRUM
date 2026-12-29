@@ -970,3 +970,13 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Commits de cette passe : `1b6d89c`, `68b4bec`, `4087047`, `ba1dbe7` (et correctifs intermédiaires associés).
 - Le build GitHub Actions du dernier commit doit être vérifié avant de considérer cette passe comme validée. Les échecs des premiers commits de la série provenaient d'un placeholder XAML malformé, corrigé ensuite ; ne pas les confondre avec l'état du dernier commit.
 - Aucun tag ni release n'a été créé dans cette passe.
+
+
+## 2026-12-29 — Validation CI et raccourcis du menu de notification
+
+- Le workflow GitHub Actions **#721** sur `FRONTEND-iA` a réussi pour le commit `4cda7b1` : build WinUI 3 x64 et contrôles du pipeline terminés sans échec.
+- Le menu de notification gagne des raccourcis directs vers **CENTRUM Mods** et **Paramètres**, en complément des commandes de centrage existantes.
+- Les raccourcis restaurent d'abord la fenêtre principale, puis sélectionnent la page via son `Tag` de navigation ; ils ne dépendent pas d'indices fragiles dans les collections NavigationView.
+- La hauteur du flyout est ajustée pour accueillir les deux commandes supplémentaires.
+- Validation à refaire sur le commit de cette modification : build CI, test d'ouverture du flyout, activation des deux raccourcis, vérification de la fermeture automatique et des limites d'écran.
+- Aucun tag ni release créé.

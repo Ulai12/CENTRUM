@@ -28,6 +28,8 @@ public sealed class TrayMenuWindow : Window
         Action nextMonitor,
         Action centerAll,
         Action toggleAutomatic,
+        Action openMods,
+        Action openSettings,
         Action openApplication,
         Action exitApplication)
     {
@@ -35,7 +37,7 @@ public sealed class TrayMenuWindow : Window
         SystemBackdrop = new MicaBackdrop();
         var root = BuildContent(
             automaticEnabled, centerActive, nextMonitor, centerAll,
-            toggleAutomatic, openApplication, exitApplication);
+            toggleAutomatic, openMods, openSettings, openApplication, exitApplication);
         Content = root;
         root.ActualThemeChanged += (_, _) => ApplyTheme(root.ActualTheme);
         ApplyTheme(root.ActualTheme);
@@ -55,7 +57,7 @@ public sealed class TrayMenuWindow : Window
             presenter.SetBorderAndTitleBar(false, false);
 
         const int width = 340;
-        const int height = 390;
+        const int height = 460;
         appWindow.Resize(new SizeInt32(width, height));
 
         var area = DisplayArea.GetFromPoint(cursor, DisplayAreaFallback.Nearest).WorkArea;
@@ -76,6 +78,8 @@ public sealed class TrayMenuWindow : Window
         Action nextMonitor,
         Action centerAll,
         Action toggleAutomatic,
+        Action openMods,
+        Action openSettings,
         Action openApplication,
         Action exitApplication)
     {
