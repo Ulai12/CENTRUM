@@ -20,6 +20,9 @@ public static class ModServiceInstaller
 
         string sc = Path.Combine(Environment.SystemDirectory, "sc.exe");
         string encodedSource = Convert.ToBase64String(Encoding.UTF8.GetBytes(sourceDirectory));
+        string installOwnerSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value
+            ?? throw new InvalidOperationException("Impossible de déterminer le SID du compte qui a lancé l'installation.");
+        string encodedOwnerSid = Convert.ToBase64String(Encoding.UTF8.GetBytes(installOwnerSid));
         string encodedSc = Convert.ToBase64String(Encoding.UTF8.GetBytes(sc));
         string installLogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "ModService-install.log");
         string encodedLogPath = Convert.ToBase64String(Encoding.UTF8.GetBytes(installLogPath));
@@ -47,7 +50,7 @@ $destination = Join-Path $env:ProgramData '{{ServiceDirectoryName}}'
 $binary = Join-Path $destination '{{ModServiceProtocol.ServiceExecutableName}}'
 $markerToken = '{{ServiceOwnerToken}}'
 $serviceName = '{{serviceName}}'
-$installOwnerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$installOwnerSid = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{encodedOwnerSid}}'))
 $existingOwnerSidPath = Join-Path $destination '.centrum-install-owner'
 if (Test-Path -LiteralPath $existingOwnerSidPath -PathType Leaf) {
     $savedOwnerSid = (Get-Content -LiteralPath $existingOwnerSidPath -Raw).Trim()
