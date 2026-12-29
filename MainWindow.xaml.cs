@@ -1193,7 +1193,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         string installRoot = Path.Combine(
@@ -1767,7 +1767,7 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annuler",
             XamlRoot = Root.XamlRoot
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary) return;
 
         _engine.ClearAllAppRules();
         BuildRulesList();
@@ -2069,7 +2069,7 @@ public sealed partial class MainWindow : Window
                 XamlRoot = Root.XamlRoot
             };
 
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            if (await ShowThemedDialogAsync(dialog) == ContentDialogResult.Primary)
             {
                 Process.Start(new ProcessStartInfo
                 {
@@ -2087,7 +2087,7 @@ public sealed partial class MainWindow : Window
                 CloseButtonText = "Fermer",
                 XamlRoot = Root.XamlRoot
             };
-            await dialog.ShowAsync();
+            await ShowThemedDialogAsync(dialog);
         }
     }
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e) =>
@@ -2142,7 +2142,7 @@ public sealed partial class MainWindow : Window
                 XamlRoot = Root.XamlRoot
             };
 
-            ContentDialogResult result = await updateDialog.ShowAsync();
+            ContentDialogResult result = await ShowThemedDialogAsync(updateDialog);
             if (result != ContentDialogResult.Primary || !updateDialog.IsDownloaded)
                 return;
 
@@ -2618,7 +2618,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary) return;
 
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
                       | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)
