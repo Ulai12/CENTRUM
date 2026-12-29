@@ -99,7 +99,6 @@ public sealed partial class MainWindow : Window
             if (ModsPage.Visibility == Visibility.Visible)
                 BuildModsCatalog(refreshInstalled: false);
         };
-        ModsCatalogList.SizeChanged += (_, _) => BuildModsCatalog(refreshInstalled: false);
         UpdateResponsiveLayout(PageHost.ActualWidth);
 
         ApplyTitleBarTheme();
