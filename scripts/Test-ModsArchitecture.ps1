@@ -82,8 +82,14 @@ $checks = @(
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not restore Paused state"; Description = "vérification du retour à l'état SCM en pause" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not confirm deletion of newly-created service"; Description = "confirmation de suppression du service créé pendant transaction" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StopCurrentInstallAgent(TimeSpan.FromSeconds(5))"; Description = "arrêt agent borné avant callback Velopack" },
-    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "TimeSpan.FromSeconds(18)"; Description = "budget borné du nettoyage non interactif dans callback Velopack" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "RequestUninstallAsync()"; Description = "auto-suppression du service via IPC dans le callback Velopack" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "UNINSTALL_INCOMPLETE"; Description = "échec de nettoyage explicitement journalisé" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "ContainsReparsePoint(serviceDirectory)"; Description = "refus de suppression récursive si un reparse point est présent" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "DeleteSubdirectoriesAndFiles"; Description = "ACL de suppression sans droit d’écriture du propriétaire" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "IsAuthorizedUninstallClient(pipe"; Description = "SID du propriétaire vérifié par impersonation du canal" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "TryMarkServiceForDeletion"; Description = "auto-suppression de l’entrée SCM par le service" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "OpenService(manager, ServiceName, 0x00010000)"; Description = "droit SCM DELETE uniquement" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "service.uninstall"; Description = "commande IPC d’auto-suppression" },
     @{ Kind = "NotContains"; Path = "Mods/ModServiceInstaller.cs"; Text = "[IO.Path]::GetRelativePath("; Description = "aucune API .NET moderne indisponible dans Windows PowerShell 5.1" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StringComparison]::OrdinalIgnoreCase"; Description = "vérification canonique du chemin source avant copie" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "S-1-5-19:(OI)(CI)M"; Description = "droits du compte de service sur les journaux" },
@@ -136,12 +142,12 @@ Write-Host "Mods architecture invariants: all checks passed."
 
 
 $uninstallSource = Get-Content "Mods/ModServiceInstaller.cs" -Raw
-$uninstallMethod = [regex]::Match($uninstallSource, 'private static int RunUninstallCleanupScript\(.*?\n    }', [System.Text.RegularExpressions.RegexOptions]::Singleline)
-if (-not $uninstallMethod.Success) { throw "Le nettoyage non interactif de désinstallation est introuvable." }
-if ($uninstallMethod.Value -match 'Verb\s*=\s*"runas"|UseShellExecute\s*=\s*true') {
-    throw "Le callback Velopack ne doit pas déclencher de demande UAC ni afficher d'interface."
+$uninstallMethod = [regex]::Match($uninstallSource, 'public static void UninstallBeforeApplicationRemoval\(\).*?\n    }', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+if (-not $uninstallMethod.Success) { throw "Le callback Velopack de désinstallation est introuvable." }
+if ($uninstallMethod.Value -match 'Verb\s*=\s*"runas"|RunElevatedScript|RunUninstallCleanupScript') {
+    throw "Le callback Velopack ne doit ni demander UAC ni lancer un script externe."
 }
-if ($uninstallMethod.Value -notmatch 'UseShellExecute\s*=\s*false' -or $uninstallMethod.Value -notmatch 'RedirectStandardOutput\s*=\s*true') {
-    throw "Le nettoyage Velopack doit s'exécuter sans interface et capturer ses diagnostics."
+if ($uninstallMethod.Value -notmatch 'RequestUninstallAsync\(\)' -or $uninstallMethod.Value -notmatch 'WaitForServiceProcessExit') {
+    throw "Le callback doit utiliser le protocole d'auto-suppression et attendre l'arrêt du service."
 }
-Write-Host "Velopack uninstall callback: mode non interactif vérifié."
+Write-Host "Velopack uninstall callback: self-cleanup IPC non interactif vérifié."
