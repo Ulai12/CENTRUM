@@ -56,6 +56,9 @@ if (Test-Path -LiteralPath $existingOwnerSidPath -PathType Leaf) {
     $savedOwnerSid = (Get-Content -LiteralPath $existingOwnerSidPath -Raw).Trim()
     try { $null = New-Object Security.Principal.SecurityIdentifier($savedOwnerSid) }
     catch { throw 'Le SID propriétaire enregistré est invalide ; mise à jour refusée.' }
+    if (-not [string]::Equals($savedOwnerSid, $installOwnerSid, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Le service CENTRUM appartient à un autre compte Windows ; mise à jour refusée.'
+    }
     $installOwnerSid = $savedOwnerSid
 }
 try { $null = New-Object Security.Principal.SecurityIdentifier($installOwnerSid) }
