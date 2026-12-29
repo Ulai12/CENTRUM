@@ -1007,3 +1007,14 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Le contrôle statique attendait encore l'ancien parcours `manifests`, alors que le catalogue filtré parcourt désormais `visible` après recherche et tri.
 - Mise à jour du test d'architecture pour vérifier le parcours effectif du catalogue filtré.
 - Les résultats CI doivent être relus sur le nouveau commit ; aucune release ni fusion n'est effectuée.
+
+
+## 2026-12-29 — Durcissement de l'affichage des fiches Mods
+
+- Vérification du catalogue actuel : un manifeste JSON est présent (drag-drop-normalizer.json) et ses URL source, release et licence sont des URL HTTPS absolues.
+- La validation du catalogue impose déjà des URL HTTPS obligatoires. La fiche détaillée ajoute néanmoins une défense locale : les liens de dépôt, release et licence ne sont créés que si leur URI est absolue et en HTTPS.
+- Le lien de licence devient une action directe plutôt qu'une simple URL affichée en texte.
+- Les lignes de métadonnées vides ou composées d'espaces ne sont plus rendues, afin d'éviter des rangées sans valeur si un manifeste est construit par un autre chemin.
+- La CI du commit 35bd84d a réussi : build WinUI 3 x64, cœur Rust, service, agent, contrats IPC, runner Tool, invariants d'architecture, scripts PowerShell et intégration package.
+- Cette validation CI ne remplace pas un essai interactif sur Windows ; les fenêtres secondaires doivent encore être vérifiées en thèmes clair/sombre et sur écran compact.
+- Aucun tag, release ou merge créé.

@@ -66,9 +66,11 @@ public sealed class ModDetailsWindow : Window
         content.Children.Add(Section("Notes techniques", FormatList(_manifest.TechnicalNotes)));
 
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, Spacing = 10 };
-        footer.Children.Add(new HyperlinkButton { Content = "Ouvrir le dépôt source", NavigateUri = new Uri(_manifest.RepositoryUrl) });
-        footer.Children.Add(new HyperlinkButton { Content = "Voir la release upstream", NavigateUri = new Uri(_manifest.ReleaseUrl) });
-        content.Children.Add(footer);
+        AddHttpsLink(footer, "Dépôt source", _manifest.RepositoryUrl);
+        AddHttpsLink(footer, "Release upstream", _manifest.ReleaseUrl);
+        AddHttpsLink(footer, "Licence", _manifest.LicenseUrl);
+        if (footer.Children.Count > 0)
+            content.Children.Add(footer);
 
         var scroll = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Grid.SetRow(scroll, 1);
@@ -89,7 +91,7 @@ public sealed class ModDetailsWindow : Window
         if (!string.IsNullOrWhiteSpace(body))
             panel.Children.Add(new TextBlock { Text = body, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = _pageText, IsTextSelectionEnabled = true });
 
-        foreach (var item in metadata)
+        foreach (var item in metadata.Where(item => !string.IsNullOrWhiteSpace(item.Value)))
         {
             var row = new Grid { ColumnSpacing = 18 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
@@ -102,6 +104,19 @@ public sealed class ModDetailsWindow : Window
         }
 
         return new Border { Padding = new Thickness(16), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = _cardStroke, Background = _cardSurface, Child = panel };
+    }
+
+    private static void AddHttpsLink(Panel footer, string label, string? value)
+    {
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && uri.Scheme == Uri.UriSchemeHttps)
+        {
+            footer.Children.Add(new HyperlinkButton
+            {
+                Content = label,
+                NavigateUri = uri
+            });
+        }
     }
 
     private static string FormatList(IReadOnlyList<string> values) =>
