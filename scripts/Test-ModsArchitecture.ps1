@@ -76,6 +76,7 @@ $checks = @(
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Get-SafeRelativePath"; Description = "copie du service compatible Windows PowerShell 5.1" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "initialServiceStartType"; Description = "capture du mode de démarrage SCM avant transaction" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "initialServicePath"; Description = "capture du chemin binaire SCM avant transaction" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "New-ItemProperty"; Description = "restauration du type DWORD DelayedAutoStart dans le registre" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback restored original SCM binary path"; Description = "restauration des paramètres SCM au rollback" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "ROLLBACK INCOMPLETE"; Description = "code distinct si le rollback ne peut pas tout restaurer" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not restore Paused state"; Description = "vérification du retour à l'état SCM en pause" },

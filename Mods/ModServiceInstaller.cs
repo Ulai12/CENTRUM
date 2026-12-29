@@ -279,7 +279,7 @@ catch {
             Invoke-Sc @('config', $serviceName, 'binPath=', $initialServicePath, 'start=', $initialServiceStartType, 'obj=', $initialServiceStartName, 'DisplayName=', $initialServiceDisplayName)
             Invoke-Sc @('description', $serviceName, $initialServiceDescription)
             if ($initialServiceStartType -eq 'auto') {
-                Set-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName" -Name DelayedAutoStart -Value $initialDelayedAutoStart -Type DWord -ErrorAction Stop
+                New-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName" -Name DelayedAutoStart -Value $initialDelayedAutoStart -PropertyType DWord -Force -ErrorAction Stop
             }
             Write-InstallLog 'Rollback restored original SCM binary path, start mode, account, display name, description and delayed-start setting'
         }
