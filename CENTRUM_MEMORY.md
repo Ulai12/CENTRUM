@@ -1028,3 +1028,14 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - La correction doit être conçue avant d'ajouter des commandes : définir une identité agent vérifiable et compatible avec les installations multi-utilisateurs/Velopack (chemin attendu fiable, identité utilisateur/session et/ou signature Authenticode), puis couvrir les cas positifs et négatifs par tests. Ne pas simplement coder en dur un chemin AppData unique dans le service LocalService.
 - Autre limite : les tests CI sont principalement compilation et tests de contrats/architecture ; ils ne prouvent pas le cycle réel SCM, les ACL sous LocalService, le multi-session, le redémarrage/upgrade ou la désinstallation sur Windows. Le protocole `docs/VALIDATION_WINDOWS_0.17.0.md` reste nécessaire.
 - Aucun changement de code service/agent n'a été effectué pendant cet audit ; aucune release, PR ou fusion créée.
+
+
+## 2026-12-29 — Drain contrôlé des connexions IPC à l'arrêt
+
+- Le run CI `52484279785` du commit documentaire `b6e303f` a été observé en cours d'exécution ; le résultat final doit être confirmé séparément.
+- Audit du cycle SCM : le serveur IPC lançait les handlers clients en fire-and-forget et pouvait signaler `Stopped` avant que tous les handlers aient terminé leur fermeture.
+- Le service suit maintenant les tâches IPC actives dans un `ConcurrentDictionary`, retire les entrées à leur terminaison et attend les handlers restants après l'arrêt du serveur, avec une limite de cinq secondes et journalisation d'un dépassement/incident.
+- Le test statique d'architecture vérifie l'enregistrement des handlers et le drain à l'arrêt. Le README du service documente le comportement.
+- Cette modification n'authentifie pas cryptographiquement l'agent. Le dépôt ne configure pas actuellement de signature Authenticode dans le workflow de release ; renforcer l'identité cryptographique exige une chaîne de signature/certificat configurée. Ne pas prétendre que le nom de fichier ou le chemin constitue une authentification forte.
+- Les scénarios SCM/IPC réels restent à exécuter sur Windows ; la compilation CI ne prouve pas le comportement réel de l'arrêt du service.
+- Aucun tag, release ou merge créé.

@@ -17,9 +17,10 @@ Service Windows de fondation pour la supervision locale et le canal IPC de CENTR
 - Vérifier le nom de l'exécutable agent et sa session avant d'accepter un heartbeat.
 - Borner les connexions simultanées, la taille des messages, le nombre de messages par connexion et le délai d'inactivité.
 - Expirer les agents silencieux et limiter la fréquence des heartbeats.
+- Suivre les tâches de chaque client IPC et attendre leur fermeture pendant l'arrêt du service (drain borné à cinq secondes).
 - Écrire un journal local rotatif dans `%ProgramData%\\CENTRUM\\Logs\\Mods\\ModService.log`.
 
-Le service ne manipule aucune fenêtre interactive et n'exécute pas de commandes arbitraires ou de payloads de mods. Les interactions de bureau appartiennent à l'agent de session.
+Le service ne manipule aucune fenêtre interactive et n'exécute pas de commandes arbitraires ou de payloads de mods. Les handlers IPC sont suivis individuellement : l'arrêt annule les lectures en cours, attend leur terminaison dans une fenêtre bornée, puis signale l'état SCM `Stopped`. Les interactions de bureau appartiennent à l'agent de session.
 
 ## Limites connues
 

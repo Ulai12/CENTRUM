@@ -26,6 +26,8 @@ internal static class Program
     private const uint ControlShutdown = 0x00000005;
     private const int ErrorFailedServiceControllerConnect = 1063;
     private static readonly ConcurrentDictionary<uint, AgentPresence> Agents = new();
+    private static readonly ConcurrentDictionary<int, Task> ClientTasks = new();
+    private static int _nextClientTaskId;
     private static readonly object LogLock = new();
     private static readonly string LogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "Mods", "ModService.log");
     private static readonly SemaphoreSlim ClientSlots = new(MaxConcurrentClients, MaxConcurrentClients);
@@ -79,6 +81,7 @@ internal static class Program
         catch (OperationCanceledException) { }
         catch (IOException) { }
 
+        DrainClientTasks(TimeSpan.FromSeconds(5));
         ReportStatus(ServiceStopped, 0, 0);
         Log("Service stopped cleanly.");
     }
@@ -140,7 +143,7 @@ internal static class Program
                     continue;
                 }
 
-                _ = HandleClientAsync(pipe, cancellationToken);
+                TrackClient(pipe, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -154,6 +157,34 @@ internal static class Program
                 if (cancellationToken.IsCancellationRequested) break;
                 await Task.Delay(500, cancellationToken);
             }
+        }
+    }
+
+    private static void TrackClient(NamedPipeServerStream pipe, CancellationToken cancellationToken)
+    {
+        int taskId = Interlocked.Increment(ref _nextClientTaskId);
+        Task task = HandleClientAsync(pipe, cancellationToken);
+        ClientTasks[taskId] = task;
+        _ = task.ContinueWith(
+            completed => ClientTasks.TryRemove(taskId, out Task? ignored),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private static void DrainClientTasks(TimeSpan timeout)
+    {
+        Task[] activeTasks = ClientTasks.Values.ToArray();
+        if (activeTasks.Length == 0) return;
+
+        try
+        {
+            if (!Task.WhenAll(activeTasks).Wait(timeout))
+                Log($"Shutdown drain timed out with {ClientTasks.Count} IPC client handler(s) still active.");
+        }
+        catch (AggregateException ex)
+        {
+            Log($"IPC client handler fault during shutdown: {ex.Flatten()}");
         }
     }
 
