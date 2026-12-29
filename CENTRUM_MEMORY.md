@@ -1039,3 +1039,15 @@ Branche de travail : `FRONTEND-iA` uniquement.
 - Cette modification n'authentifie pas cryptographiquement l'agent. Le dépôt ne configure pas actuellement de signature Authenticode dans le workflow de release ; renforcer l'identité cryptographique exige une chaîne de signature/certificat configurée. Ne pas prétendre que le nom de fichier ou le chemin constitue une authentification forte.
 - Les scénarios SCM/IPC réels restent à exécuter sur Windows ; la compilation CI ne prouve pas le comportement réel de l'arrêt du service.
 - Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Restauration SCM au rollback et limites du callback Velopack
+
+- Le rollback de l'installation du service capture maintenant le chemin binaire SCM, le mode de démarrage, le compte, le nom affiché, la description et le paramètre DelayedAutoStart avant de modifier le service.
+- En cas d'échec après le début du remplacement, le rollback restaure le payload précédent puis réapplique les paramètres SCM capturés avant de rétablir l'état initial Running/Paused. Une restauration incomplète produit désormais le code distinct 91 ; le code 90 signifie que le rollback s'est terminé sans erreur de restauration détectée.
+- Le rétablissement de l'état Running/Paused est maintenant vérifié, y compris lorsque le service était déjà en pause avant l'échec ; l'échec de suppression d'un service nouvellement créé est également détecté.
+- L'arrêt de l'agent dans le callback de désinstallation est borné à cinq secondes ; le script élevé dispose d'un budget de vingt secondes pour rester dans la fenêtre maximale de trente secondes du callback Velopack.
+- Limite importante confirmée par la documentation Velopack : le callback `OnBeforeUninstallFastCallback` ne peut pas annuler l'opération de désinstallation. Un refus UAC ou un échec du nettoyage peut donc laisser le service/fichiers ProgramData présents alors que l'application est supprimée. Le journal temporaire indique explicitement `UNINSTALL_INCOMPLETE`.
+- La CI peut vérifier la compilation et la syntaxe PowerShell, mais ne valide pas la restauration réelle de paramètres SCM, le comportement UAC ni la désinstallation sur Windows. P0-07 et P1-01 restent bloquants pour déclarer ce parcours fiable.
+- Référence officielle : https://docs.velopack.io/integrating/hooks (FastCallback : 30 secondes, aucun mécanisme de cancellation).
+- Aucun tag, release ou merge créé.

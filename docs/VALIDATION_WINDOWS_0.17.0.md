@@ -110,7 +110,9 @@ Les journaux peuvent contenir des noms d'utilisateur, chemins locaux ou autres i
 Journal d'installation du service documenté :  
 `%ProgramData%\CENTRUM\Logs\ModService-install.log`
 
-Le code de sortie `90` est un code générique du bloc d'échec/rollback PowerShell ; il ne désigne pas à lui seul la cause racine. Examiner la dernière ligne `FAIL stage=...` du journal.
+Le code de sortie `90` indique qu'une transaction d'installation a échoué et que le rollback s'est terminé sans erreur de restauration détectée. Le code `91` indique que le rollback est incomplet : examiner toutes les lignes `Rollback ... failed` et ne pas relancer une installation avant d'avoir vérifié l'état du service et du dossier de sauvegarde. Examiner aussi la dernière ligne `FAIL stage=...` du journal.
+
+**Limite connue de la désinstallation Velopack :** `OnBeforeUninstallFastCallback` dispose d'un délai maximal de 30 secondes, mais la documentation Velopack précise qu'il n'existe actuellement aucun mécanisme permettant à ce callback d'annuler la désinstallation. Si UAC est refusé ou si le nettoyage élevé échoue, le Setup peut donc poursuivre la suppression de l'application alors que le service ou son dossier ProgramData reste présent. Le callback journalise désormais explicitement cet état dans `%TEMP%\CENTRUM-Mods-Uninstall.log`, avec des budgets d'exécution bornés. Ce comportement reste un risque connu et doit être vérifié dans les scénarios P0-07 et P1-01 ; ne pas considérer la désinstallation comme garantie tant que ces essais réels ne sont pas concluants.
 
 ## 6. Critères de décision release
 

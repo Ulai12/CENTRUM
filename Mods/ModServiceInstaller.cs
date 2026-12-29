@@ -55,6 +55,13 @@ $backup = Join-Path $parent ('.Service.backup-' + $transactionId)
 $service = $null
 $hadService = $false
 $initialServiceState = 'Absent'
+$initialServicePath = ''
+$initialServiceStartType = ''
+$initialServiceStartName = ''
+$initialServiceDisplayName = ''
+$initialServiceDescription = ''
+$initialDelayedAutoStart = 0
+$rollbackIncomplete = $false
 $serviceCreated = $false
 $backupMoved = $false
 $swapStarted = $false
@@ -75,7 +82,24 @@ try {
     $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
     $hadService = [bool]$service
     $initialServiceState = if ($service) { [string]$service.State } else { 'Absent' }
-    Write-InstallLog "Source=$source; Destination=$destination; ExistingService=$hadService; InitialState=$initialServiceState"
+    if ($service) {
+        $initialServicePath = [string]$service.PathName
+        $initialServiceStartName = [string]$service.StartName
+        $initialServiceDisplayName = [string]$service.DisplayName
+        $initialServiceDescription = [string]$service.Description
+        $initialServiceStartType = switch ([string]$service.StartMode) {
+            'Auto' { 'auto' }
+            'Manual' { 'demand' }
+            'Disabled' { 'disabled' }
+            'Boot' { 'boot' }
+            'System' { 'system' }
+            default { throw "Mode de démarrage SCM non reconnu : $($service.StartMode)" }
+        }
+        $serviceRegistryPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName"
+        $registryConfig = Get-ItemProperty -LiteralPath $serviceRegistryPath -Name DelayedAutoStart -ErrorAction SilentlyContinue
+        if ($registryConfig) { $initialDelayedAutoStart = [int]$registryConfig.DelayedAutoStart }
+    }
+    Write-InstallLog "Source=$source; Destination=$destination; ExistingService=$hadService; InitialState=$initialServiceState; StartType=$initialServiceStartType; DelayedAutoStart=$initialDelayedAutoStart"
     if ($service) {
         $match = [regex]::Match([string]$service.PathName, '^\s*"([^"]+)"')
         $existingBinary = if ($match.Success) { $match.Groups[1].Value } else { ([string]$service.PathName -split '\s+', 2)[0] }
@@ -209,6 +233,11 @@ catch {
             $service = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
             if (-not $service) { break }
         }
+        $remainingService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+        if ($remainingService) {
+            $rollbackIncomplete = $true
+            Write-InstallLog "Rollback could not confirm deletion of newly-created service; state=$($remainingService.State)"
+        }
     } elseif ($hadService -and $swapStarted) {
         $current = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
         if ($current -and $current.State -ne 'Stopped') {
@@ -227,6 +256,7 @@ catch {
             Write-InstallLog 'Rollback removed the failed payload'
         }
         catch {
+            $rollbackIncomplete = $true
             Write-Output "Impossible de retirer le nouveau dossier : $($_.Exception.Message)"
             Write-InstallLog "Rollback could not remove failed payload: $($_.Exception.ToString())"
         }
@@ -238,26 +268,83 @@ catch {
             Write-InstallLog "Rollback restored backup: $destination"
         }
         catch {
+            $rollbackIncomplete = $true
             Write-Output "ATTENTION : sauvegarde conservée à $backup ; restauration impossible : $($_.Exception.Message)"
             Write-InstallLog "Rollback restore failed; backup preserved at $backup : $($_.Exception.ToString())"
         }
     }
 
-    if ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Running') {
-        & $sc start $serviceName 2>$null
-    } elseif ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Paused') {
-        & $sc start $serviceName 2>$null
-        for ($i = 0; $i -lt 20; $i++) {
-            Start-Sleep -Milliseconds 250
-            $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
-            if ($restoredService -and $restoredService.State -eq 'Running') { break }
+    if ($hadService -and -not $serviceCreated -and $swapStarted) {
+        try {
+            Invoke-Sc @('config', $serviceName, 'binPath=', $initialServicePath, 'start=', $initialServiceStartType, 'obj=', $initialServiceStartName, 'DisplayName=', $initialServiceDisplayName)
+            Invoke-Sc @('description', $serviceName, $initialServiceDescription)
+            if ($initialServiceStartType -eq 'auto') {
+                Set-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName" -Name DelayedAutoStart -Value $initialDelayedAutoStart -Type DWord -ErrorAction Stop
+            }
+            Write-InstallLog 'Rollback restored original SCM binary path, start mode, account, display name, description and delayed-start setting'
         }
-        if ($restoredService -and $restoredService.State -eq 'Running') { & $sc pause $serviceName 2>$null }
+        catch {
+            $rollbackIncomplete = $true
+            Write-Output "ATTENTION : configuration initiale du service non restaurée : $($_.Exception.Message)"
+            Write-InstallLog "Rollback service configuration restore failed: $($_.Exception.ToString())"
+        }
+    }
+
+    if ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Running') {
+        try {
+            $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+            if ($restoredService.State -eq 'Paused') {
+                Invoke-Sc @('continue', $serviceName)
+            } elseif ($restoredService.State -ne 'Running') {
+                Invoke-Sc @('start', $serviceName)
+            }
+            $running = $false
+            for ($i = 0; $i -lt 20; $i++) {
+                Start-Sleep -Milliseconds 250
+                $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+                if ($restoredService -and $restoredService.State -eq 'Running') { $running = $true; break }
+            }
+            if (-not $running) { throw 'Le service restauré n’a pas retrouvé l’état Running.' }
+        }
+        catch {
+            $rollbackIncomplete = $true
+            Write-InstallLog "Rollback could not restore Running state: $($_.Exception.ToString())"
+        }
+    } elseif ($hadService -and -not $serviceCreated -and $initialServiceState -eq 'Paused') {
+        try {
+            $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+            if ($restoredService.State -ne 'Running' -and $restoredService.State -ne 'Paused') {
+                Invoke-Sc @('start', $serviceName)
+            }
+            $ready = $false
+            for ($i = 0; $i -lt 20; $i++) {
+                Start-Sleep -Milliseconds 250
+                $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+                if ($restoredService -and $restoredService.State -in @('Running', 'Paused')) { $ready = $true; break }
+            }
+            if (-not $ready) { throw 'Le service restauré n’a pas atteint un état stable avant pause.' }
+            if ($restoredService.State -ne 'Paused') { Invoke-Sc @('pause', $serviceName) }
+            $paused = $false
+            for ($i = 0; $i -lt 20; $i++) {
+                Start-Sleep -Milliseconds 250
+                $restoredService = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction SilentlyContinue
+                if ($restoredService -and $restoredService.State -eq 'Paused') { $paused = $true; break }
+            }
+            if (-not $paused) { throw 'Le service restauré n’a pas retrouvé l’état Paused.' }
+        }
+        catch {
+            $rollbackIncomplete = $true
+            Write-InstallLog "Rollback could not restore Paused state: $($_.Exception.ToString())"
+        }
     }
     if (Test-Path -LiteralPath $staging) {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
-    Write-InstallLog 'ROLLBACK phase finished; inspect preceding entries for incomplete recovery steps. Process exit code 90.'
+    if ($rollbackIncomplete) {
+        Write-InstallLog 'ROLLBACK INCOMPLETE; manual recovery may be required. Process exit code 91.'
+        exit 91
+    }
+    Write-InstallLog 'ROLLBACK completed; previous payload and service configuration restored where applicable. Process exit code 90.'
     exit 90
 }
 """;
@@ -300,7 +387,8 @@ catch {
 
         try
         {
-            StopCurrentInstallAgent();
+            WriteUninstallLog($"UNINSTALL_BEGIN serviceDirectory={serviceDirectory}");
+            StopCurrentInstallAgent(TimeSpan.FromSeconds(5));
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -389,18 +477,18 @@ if ((Test-Path -LiteralPath $centrumParent) -and -not (Get-ChildItem -LiteralPat
 exit 0
 """;
 
-            int result = RunElevatedScript(script, TimeSpan.FromSeconds(24));
+            int result = RunElevatedScript(script, TimeSpan.FromSeconds(20));
             WriteUninstallLog(result == 0
-                ? "Nettoyage Velopack terminé : agent arrêté, service supprimé et dossier ProgramData nettoyé."
-                : $"Nettoyage Velopack incomplet (code {result}). Le service ou ses fichiers peuvent nécessiter une intervention administrateur.");
+                ? "UNINSTALL_SUCCESS : agent arrêté, service supprimé et dossier ProgramData nettoyé."
+                : $"UNINSTALL_INCOMPLETE : code={result}; service ou fichiers conservés pour éviter une suppression non vérifiée.");
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            WriteUninstallLog("Élévation refusée pendant la désinstallation : le service n'a pas été supprimé.");
+            WriteUninstallLog("UNINSTALL_INCOMPLETE : élévation UAC refusée ; Velopack ne permet pas à ce callback d'annuler l'opération. Le service/fichiers ProgramData peuvent rester présents.");
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
-            WriteUninstallLog($"Échec du nettoyage avant désinstallation : {ex}");
+            WriteUninstallLog($"UNINSTALL_INCOMPLETE : échec du nettoyage avant désinstallation : {ex}");
         }
     }
 
@@ -429,10 +517,11 @@ exit 0
         }
     }
 
-    private static void StopCurrentInstallAgent()
+    private static void StopCurrentInstallAgent(TimeSpan timeout)
     {
         string expectedPath = Path.GetFullPath(
             Path.Combine(AppContext.BaseDirectory, "Mods", "Agent", ModServiceProtocol.AgentExecutableName));
+        var stopwatch = Stopwatch.StartNew();
 
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ModServiceProtocol.AgentExecutableName)))
         {
@@ -444,7 +533,9 @@ exit 0
                     continue;
 
                 process.Kill(entireProcessTree: true);
-                process.WaitForExit(3000);
+                TimeSpan remaining = timeout - stopwatch.Elapsed;
+                if (remaining > TimeSpan.Zero)
+                    process.WaitForExit((int)Math.Min(remaining.TotalMilliseconds, 1000));
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
             {
