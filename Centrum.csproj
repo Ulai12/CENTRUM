@@ -5,7 +5,6 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Centrum</RootNamespace>
     <AssemblyName>CENTRUM</AssemblyName>
-    <Version>1.20.0</Version>
     <AssemblyTitle>CENTRUM</AssemblyTitle>
     <Product>CENTRUM</Product>
     <FileDescription>CENTRUM — Windows window management</FileDescription>
