@@ -56,17 +56,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
     {
         // Windhawk expose son toolchain sous <Windhawk>\\Compiler\\bin.
         // WINDHAWK_COMPILER_PATH est défini par Windhawk pour ses processus éditeur.
-        string? windhawkCompiler = FindWindhawkCompiler();
+        DetectedCppCompiler? windhawkCompiler = FindWindhawkCompiler();
         if (windhawkCompiler is not null)
-        {
-            string compilerRoot = Directory.GetParent(Path.GetDirectoryName(windhawkCompiler)!)!.FullName;
-            return new DetectedCppCompiler(
-                CppCompilerKind.Clang,
-                windhawkCompiler,
-                "Windhawk Clang++ (toolchain intégrée)",
-                compilerRoot,
-                IsWindhawkToolchain: true);
-        }
+            return windhawkCompiler;
 
         string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
