@@ -14,7 +14,12 @@ public enum CppCompilerKind
     Msvc
 }
 
-public sealed record DetectedCppCompiler(CppCompilerKind Kind, string ExecutablePath, string DisplayName);
+public sealed record DetectedCppCompiler(
+    CppCompilerKind Kind,
+    string ExecutablePath,
+    string DisplayName,
+    string? WorkingDirectory = null,
+    bool IsWindhawkToolchain = false);
 
 public sealed record CppCompileResult(bool Success, string CompilerName, string OutputLog);
 
@@ -29,18 +34,18 @@ public static class ModCodeCompiler
     public const string DefaultCppTemplate = """
 #include <windows.h>
 
-// Point d'entrée du mod CENTRUM (compilé en DLL x64).
-// Cette DLL est injectée automatiquement dans les processus cibles sélectionnés.
+// Point d'entrée du mod CENTRUM (DLL x64).
+// Cette DLL utilise le contrat natif CENTRUM, pas l'API Windhawk.
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 {
     switch (reason)
     {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hModule);
-        OutputDebugStringW(L"[CENTRUM Mod] DLL chargee dans le processus cible.\n");
+        OutputDebugStringW(L"[CENTRUM Mod] DLL chargee dans le processus cible.\\n");
         break;
     case DLL_PROCESS_DETACH:
-        OutputDebugStringW(L"[CENTRUM Mod] DLL dechargee.\n");
+        OutputDebugStringW(L"[CENTRUM Mod] DLL dechargee.\\n");
         break;
     }
     return TRUE;
@@ -49,9 +54,18 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 
     public static DetectedCppCompiler? DetectCompiler()
     {
+        // Windhawk expose son toolchain sous <Windhawk>\\Compiler\\bin.
+        // WINDHAWK_COMPILER_PATH est défini par Windhawk pour ses processus éditeur.
+        DetectedCppCompiler? windhawkCompiler = FindWindhawkCompiler();
+        if (windhawkCompiler is not null)
+            return windhawkCompiler;
+
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
         string? clang = FindExecutable("clang++.exe",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LLVM", "bin", "clang++.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "LLVM", "bin", "clang++.exe"));
+            Path.Combine(programFiles, "LLVM", "bin", "clang++.exe"),
+            Path.Combine(programFilesX86, "LLVM", "bin", "clang++.exe"));
         if (clang is not null)
             return new DetectedCppCompiler(CppCompilerKind.Clang, clang, "LLVM Clang++");
 
@@ -66,6 +80,68 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             return new DetectedCppCompiler(CppCompilerKind.Msvc, cl, "MSVC cl.exe");
 
         return null;
+    }
+
+    private static DetectedCppCompiler? FindWindhawkCompiler()
+    {
+        var roots = new List<string>();
+
+        // WINDHAWK_COMPILER_PATH peut désigner le dossier racine ou le binaire.
+        string? configuredRoot = Environment.GetEnvironmentVariable("WINDHAWK_COMPILER_PATH");
+        if (!string.IsNullOrWhiteSpace(configuredRoot))
+        {
+            string normalized = Environment.ExpandEnvironmentVariables(configuredRoot.Trim().Trim('"'));
+            if (File.Exists(normalized) &&
+                (Path.GetFileName(normalized).Equals("g++.exe", StringComparison.OrdinalIgnoreCase) ||
+                 Path.GetFileName(normalized).Equals("clang++.exe", StringComparison.OrdinalIgnoreCase)))
+                return CreateWindhawkCompiler(normalized);
+
+            roots.Add(normalized);
+        }
+
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        if (!string.IsNullOrWhiteSpace(programFiles))
+            roots.Add(Path.Combine(programFiles, "Windhawk", "Compiler"));
+        if (!string.IsNullOrWhiteSpace(programFilesX86))
+            roots.Add(Path.Combine(programFilesX86, "Windhawk", "Compiler"));
+
+        foreach (string root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                string bin = Path.Combine(root, "bin");
+                // Windhawk utilise le toolchain LLVM/MinGW et expose g++.exe.
+                foreach (string name in new[] { "g++.exe", "clang++.exe" })
+                {
+                    string executable = Path.Combine(bin, name);
+                    if (File.Exists(executable))
+                        return CreateWindhawkCompiler(executable);
+                }
+            }
+            catch (ArgumentException)
+            {
+                // Une variable mal formée ne bloque pas les autres chemins.
+            }
+        }
+
+        return null;
+    }
+
+    private static DetectedCppCompiler CreateWindhawkCompiler(string executable)
+    {
+        string binDirectory = Path.GetDirectoryName(executable)!;
+        string compilerRoot = Directory.GetParent(binDirectory)?.FullName ?? binDirectory;
+        CppCompilerKind kind = Path.GetFileName(executable).Equals("g++.exe", StringComparison.OrdinalIgnoreCase)
+            ? CppCompilerKind.Gcc
+            : CppCompilerKind.Clang;
+
+        return new DetectedCppCompiler(
+            kind,
+            executable,
+            "Windhawk LLVM/MinGW (toolchain intégrée)",
+            compilerRoot,
+            IsWindhawkToolchain: true);
     }
 
     private static string? FindExecutable(string fileName, params string[] extraCandidates)
@@ -96,13 +172,39 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
         string outputDllPath,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+            return new CppCompileResult(false, "Validation", "Le fichier source C++ est introuvable.");
+
+        if (string.IsNullOrWhiteSpace(outputDllPath))
+            return new CppCompileResult(false, "Validation", "Le chemin de sortie DLL est invalide.");
+
+        string fullSourcePath;
+        string fullOutputPath;
+        try
+        {
+            fullSourcePath = Path.GetFullPath(sourcePath);
+            fullOutputPath = Path.GetFullPath(outputDllPath);
+            string? outputDirectory = Path.GetDirectoryName(fullOutputPath);
+            if (string.IsNullOrWhiteSpace(outputDirectory))
+                return new CppCompileResult(false, "Validation", "Le dossier de sortie DLL est invalide.");
+            Directory.CreateDirectory(outputDirectory);
+
+            // Évite qu'une ancienne DLL soit prise à tort pour le résultat de cette compilation.
+            if (File.Exists(fullOutputPath))
+                File.Delete(fullOutputPath);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return new CppCompileResult(false, "Préparation", ex.Message);
+        }
+
         DetectedCppCompiler? compiler = DetectCompiler();
         if (compiler is null)
         {
             return new CppCompileResult(
                 false,
                 "Aucun compilateur",
-                "Aucun compilateur C++ (clang++, g++ ou cl.exe) détecté. Installez LLVM (ex. `winget install LLVM.LLVM`) pour compiler des mods C++ à la volée.");
+                "Aucun compilateur C++ détecté. CENTRUM recherche la toolchain Windhawk, puis LLVM, MinGW et MSVC. Vérifiez que les outils de développement Windhawk sont installés ou configurez un compilateur C++ x64.");
         }
 
         var startInfo = new ProcessStartInfo(compiler.ExecutablePath)
@@ -111,15 +213,62 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(sourcePath)!
+            WorkingDirectory = compiler.WorkingDirectory
+                ?? Path.GetDirectoryName(fullSourcePath)!
         };
+
+        if (compiler.IsWindhawkToolchain)
+        {
+            string compilerBin = Path.GetDirectoryName(compiler.ExecutablePath)!;
+            string currentPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            startInfo.Environment["PATH"] = string.IsNullOrEmpty(currentPath)
+                ? compilerBin
+                : compilerBin + Path.PathSeparator + currentPath;
+        }
 
         switch (compiler.Kind)
         {
+            case CppCompilerKind.Clang when compiler.IsWindhawkToolchain:
+                // La toolchain Windhawk est une distribution Clang/MinGW autonome.
+                // On fixe explicitement la cible GNU x64 et le répertoire racine pour
+                // que clang trouve ses headers, runtimes et binutils embarqués.
+                startInfo.ArgumentList.Add("-std=c++23");
+                startInfo.ArgumentList.Add("-target");
+                startInfo.ArgumentList.Add("x86_64-w64-mingw32");
+                startInfo.ArgumentList.Add("-DUNICODE");
+                startInfo.ArgumentList.Add("-D_UNICODE");
+                startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
+                startInfo.ArgumentList.Add("-D_WIN32_WINNT=0x0A00");
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add(fullSourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(fullOutputPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
             case CppCompilerKind.Clang:
                 startInfo.ArgumentList.Add("-shared");
                 startInfo.ArgumentList.Add("-O2");
                 startInfo.ArgumentList.Add("-m64");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(outputDllPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
+            case CppCompilerKind.Gcc when compiler.IsWindhawkToolchain:
+                startInfo.ArgumentList.Add("-std=c++23");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-DUNICODE");
+                startInfo.ArgumentList.Add("-D_UNICODE");
+                startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
+                startInfo.ArgumentList.Add("-D_WIN32_WINNT=0x0A00");
+                startInfo.ArgumentList.Add("-target");
+                startInfo.ArgumentList.Add("x86_64-w64-mingw32");
                 startInfo.ArgumentList.Add(sourcePath);
                 startInfo.ArgumentList.Add("-o");
                 startInfo.ArgumentList.Add(outputDllPath);
@@ -145,7 +294,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
                 startInfo.ArgumentList.Add("/LD");
                 startInfo.ArgumentList.Add("/O2");
                 startInfo.ArgumentList.Add(sourcePath);
-                startInfo.ArgumentList.Add($"/Fe:{outputDllPath}");
+                startInfo.ArgumentList.Add($"/Fe:{fullOutputPath}");
                 startInfo.ArgumentList.Add("user32.lib");
                 startInfo.ArgumentList.Add("kernel32.lib");
                 break;
@@ -161,15 +310,15 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             await process.WaitForExitAsync(cancellationToken);
 
             string output = (await stdoutTask + Environment.NewLine + await stderrTask).Trim();
-            if (process.ExitCode != 0 || !File.Exists(outputDllPath))
+            if (process.ExitCode != 0 || !File.Exists(fullOutputPath))
                 return new CppCompileResult(false, compiler.DisplayName, string.IsNullOrWhiteSpace(output) ? $"Code de sortie {process.ExitCode}." : output);
 
-            if (!ModDllInjector.Is64BitDll(outputDllPath))
+            if (!ModDllInjector.Is64BitDll(fullOutputPath))
                 return new CppCompileResult(false, compiler.DisplayName, "La DLL compilée n'est pas une DLL x64 valide.");
 
             return new CppCompileResult(true, compiler.DisplayName, string.IsNullOrWhiteSpace(output) ? "Compilation x64 réussie." : output);
         }
-        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
             return new CppCompileResult(false, compiler.DisplayName, ex.Message);
         }
@@ -198,12 +347,14 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 
         await File.WriteAllTextAsync(sourcePath, sourceCode, new UTF8Encoding(false), cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(existingId))
-            NativeModManager.EjectMod(modId);
-
         CppCompileResult compileResult = await CompileToDllAsync(sourcePath, dllPath, cancellationToken);
         if (!compileResult.Success)
             return (false, null, compileResult);
+
+        // Ne décharge l'ancienne version qu'après une compilation validée :
+        // une erreur de compilation ne doit pas interrompre un mod déjà fonctionnel.
+        if (!string.IsNullOrWhiteSpace(existingId))
+            NativeModManager.EjectMod(modId);
 
         byte[] bytes = await File.ReadAllBytesAsync(dllPath, cancellationToken);
         string sha256 = Convert.ToHexString(SHA256.HashData(bytes));

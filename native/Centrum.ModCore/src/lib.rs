@@ -7,6 +7,18 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 
+/// Calcule l'origine d'un contenu centré dans un axe de zone de travail.
+/// Le calcul intermédiaire en i64 évite les débordements sur les coordonnées négatives/multi-écrans.
+#[no_mangle]
+pub extern "C" fn centrum_mod_center_axis(start: i32, end: i32, content_size: i32) -> i32 {
+    if end <= start || content_size <= 0 {
+        return start;
+    }
+    let available = i64::from(end) - i64::from(start);
+    let centered = i64::from(start) + (available - i64::from(content_size)).max(0) / 2;
+    centered.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
 /// Version de l'ABI C exposée à l'application .NET.
 #[no_mangle]
 pub extern "C" fn centrum_mod_core_abi_version() -> u32 {
@@ -255,9 +267,7 @@ pub unsafe extern "C" fn centrum_mod_install_package(
     }
 }
 
-/// Inspecte un binaire Windows PE (.dll / .exe) : vérifie l'architecture x64 (IMAGE_FILE_MACHINE_AMD64)
-/// et écrit son empreinte SHA-256 en hexadécimal (64 octets ASCII) dans `out_sha256_hex`.
-/// Retourne 0 si valide, < 0 en cas d'erreur (-40: args, -41: UTF-8, -42: IO, -43: non PE x64).
+/// Inspecte un binaire PE x64 et écrit son empreinte SHA-256 hexadécimale dans le buffer fourni.
 #[no_mangle]
 pub unsafe extern "C" fn centrum_mod_inspect_pe_x64(
     file_path: *const u8,
@@ -266,34 +276,25 @@ pub unsafe extern "C" fn centrum_mod_inspect_pe_x64(
     out_sha256_capacity: usize,
 ) -> i32 {
     use sha2::{Digest, Sha256};
-    use std::io::Read;
 
     let result = catch_unwind(AssertUnwindSafe(|| {
-        if file_path.is_null() || file_path_length == 0 || file_path_length > 4096 {
-            return Err(-40);
-        }
-        if out_sha256_hex.is_null() || out_sha256_capacity < 64 {
+        if file_path.is_null() || file_path_length == 0 || file_path_length > 4096
+            || out_sha256_hex.is_null() || out_sha256_capacity < 64
+        {
             return Err(-40);
         }
 
         let path_bytes = unsafe { std::slice::from_raw_parts(file_path, file_path_length) };
-        let path_str = std::str::from_utf8(path_bytes).map_err(|_| -41)?;
-        let bytes = std::fs::read(path_str).map_err(|_| -42)?;
-
+        let path = std::str::from_utf8(path_bytes).map_err(|_| -41)?;
+        let bytes = std::fs::read(path).map_err(|_| -42)?;
         if !is_pe_x64_bytes(&bytes) {
             return Err(-43);
         }
 
         let digest = Sha256::digest(&bytes);
         let hex = format!("{digest:x}");
-        let hex_bytes = hex.as_bytes();
-        if hex_bytes.len() != 64 {
-            return Err(-40);
-        }
-
         let out_slice = unsafe { std::slice::from_raw_parts_mut(out_sha256_hex, out_sha256_capacity) };
-        out_slice[..64].copy_from_slice(hex_bytes);
-        let _ = Read::bytes;
+        out_slice[..64].copy_from_slice(hex.as_bytes());
         Ok::<(), i32>(())
     }));
 
@@ -315,9 +316,82 @@ pub fn is_pe_x64_bytes(bytes: &[u8]) -> bool {
     if &bytes[pe_offset..pe_offset + 4] != b"PE\0\0" {
         return false;
     }
-    let machine = u16::from_le_bytes([bytes[pe_offset + 4], bytes[pe_offset + 5]]);
-    machine == 0x8664
+    u16::from_le_bytes([bytes[pe_offset + 4], bytes[pe_offset + 5]]) == 0x8664
 }
+
+/// Énumère les processus Windows via Toolhelp32. Les noms UTF-16 ne vivent que pendant le callback.
+/// Retourne le nombre d'entrées transmises, ou une valeur négative en cas d'échec.
+#[cfg(windows)]
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_enumerate_processes(
+    callback: Option<unsafe extern "C" fn(u32, *const u16, usize, *mut std::ffi::c_void)>,
+    context: *mut std::ffi::c_void,
+) -> i32 {
+    use std::ffi::c_void;
+    use std::mem::size_of;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        size: u32,
+        usage: u32,
+        process_id: u32,
+        default_heap_id: usize,
+        module_id: u32,
+        threads: u32,
+        parent_process_id: u32,
+        priority_class_base: i32,
+        flags: u32,
+        executable_name: [u16; 260],
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> *mut c_void;
+        fn Process32FirstW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snapshot: *mut c_void, entry: *mut ProcessEntry32W) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    let Some(callback) = callback else { return -1; };
+    // SAFETY: Win32 API returns a handle that is closed on every successful acquisition path.
+    let snapshot = unsafe { CreateToolhelp32Snapshot(0x00000002, 0) };
+    if snapshot as isize == -1 || snapshot.is_null() { return -2; }
+
+    let mut entry = ProcessEntry32W {
+        size: size_of::<ProcessEntry32W>() as u32,
+        usage: 0,
+        process_id: 0,
+        default_heap_id: 0,
+        module_id: 0,
+        threads: 0,
+        parent_process_id: 0,
+        priority_class_base: 0,
+        flags: 0,
+        executable_name: [0; 260],
+    };
+    let mut count = 0_i32;
+    // SAFETY: entry has the exact PROCESSENTRY32W layout and size required by Toolhelp32.
+    let mut has_entry = unsafe { Process32FirstW(snapshot, &mut entry) } != 0;
+    while has_entry {
+        let length = entry.executable_name.iter().position(|value| *value == 0).unwrap_or(260);
+        // SAFETY: the callback receives a read-only pointer valid for this synchronous call only.
+        unsafe { callback(entry.process_id, entry.executable_name.as_ptr(), length, context) };
+        count = count.saturating_add(1);
+        entry.size = size_of::<ProcessEntry32W>() as u32;
+        // SAFETY: same initialized entry buffer is reused for the next Toolhelp32 record.
+        has_entry = unsafe { Process32NextW(snapshot, &mut entry) } != 0;
+    }
+    // SAFETY: snapshot is the valid handle acquired above.
+    unsafe { CloseHandle(snapshot); }
+    count
+}
+
+#[cfg(not(windows))]
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_enumerate_processes(
+    _callback: Option<unsafe extern "C" fn(u32, *const u16, usize, *mut std::ffi::c_void)>,
+    _context: *mut std::ffi::c_void,
+) -> i32 { -3 }
 
 #[cfg(test)]
 mod tests {
@@ -332,6 +406,16 @@ mod tests {
     }"#;
 
     #[test] fn exposes_expected_abi_version() { assert_eq!(centrum_mod_core_abi_version(), 1); }
+    #[test] fn centers_axis_inside_work_area() {
+        assert_eq!(centrum_mod_center_axis(0, 1000, 400), 300);
+        assert_eq!(centrum_mod_center_axis(-1920, 0, 800), -1360);
+        assert_eq!(centrum_mod_center_axis(100, 500, 600), 100);
+    }
+    #[test] fn invalid_axis_keeps_start_coordinate() {
+        assert_eq!(centrum_mod_center_axis(25, 25, 100), 25);
+        assert_eq!(centrum_mod_center_axis(25, 10, 100), 25);
+        assert_eq!(centrum_mod_center_axis(25, 500, 0), 25);
+    }
     #[test] fn accepts_valid_manifest() { assert_eq!(validate_manifest_json(VALID), Ok(())); }
     #[test] fn rejects_unknown_schema() {
         let json = VALID.replace("\"schemaVersion\":1", "\"schemaVersion\":99");

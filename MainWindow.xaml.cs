@@ -1836,17 +1836,46 @@ public sealed partial class MainWindow : Window
         try
         {
             int sessionId = Process.GetCurrentProcess().SessionId;
-            var activeNames = Process.GetProcesses()
-                .Where(p =>
+            var activeNames = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool nativeEnumerationSucceeded = Centrum.Mods.ModCoreBridge.TryEnumerateProcesses(out var nativeProcesses);
+
+            if (nativeEnumerationSucceeded)
+            {
+                foreach (var entry in nativeProcesses)
                 {
-                    try { return p.SessionId == sessionId && p.MainWindowHandle != 0; }
-                    catch { return false; }
-                })
-                .Select(p => $"{p.ProcessName}.exe")
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                .Take(40);
-            foreach (string procName in activeNames)
+                    try
+                    {
+                        using Process process = Process.GetProcessById(checked((int)entry.ProcessId));
+                        if (process.SessionId == sessionId && process.MainWindowHandle != 0)
+                            activeNames.Add(entry.ProcessName);
+                    }
+                    catch
+                    {
+                        // Le processus peut se terminer ou devenir inaccessible pendant l'énumération.
+                    }
+                }
+            }
+            else
+            {
+                // Repli .NET si la bibliothèque Rust n'est pas disponible.
+                foreach (Process process in Process.GetProcesses())
+                {
+                    using (process)
+                    {
+                        try
+                        {
+                            if (process.SessionId == sessionId && process.MainWindowHandle != 0)
+                                activeNames.Add($"{process.ProcessName}.exe");
+                        }
+                        catch
+                        {
+                            // Ignore les processus protégés ou déjà terminés.
+                        }
+                    }
+                }
+            }
+
+            foreach (string procName in activeNames.Take(40))
                 runningCombo.Items.Add(procName);
         }
         catch { }
@@ -1955,7 +1984,7 @@ public sealed partial class MainWindow : Window
         {
             Text = compiler is not null
                 ? $"Compilateur détecté : {compiler.DisplayName}"
-                : "Aucun compilateur C++ détecté (clang++, g++ ou cl.exe). Installez LLVM via : winget install LLVM.LLVM",
+                : "Aucun compilateur détecté. CENTRUM recherche aussi la toolchain Windhawk 2.0 (Compiler\\bin\\clang++.exe). Vérifiez que les outils de développement Windhawk sont installés ; LLVM reste une solution alternative.",
             FontSize = 12,
             Foreground = ResolveThemeBrush(compiler is not null ? "SuccessTextBrush" : "WarningTextBrush"),
             TextWrapping = TextWrapping.Wrap

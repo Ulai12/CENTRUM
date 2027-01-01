@@ -16,10 +16,21 @@ public static class ModCoreBridge
     private static ValidateManifestDelegate? _validateManifest;
     private static InstallPackageDelegate? _installPackage;
     private static InspectPeX64Delegate? _inspectPeX64;
+    private static CenterAxisDelegate? _centerAxis;
+    private static EnumerateProcessesDelegate? _enumerateProcesses;
     private static string? _unavailableReason;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint GetAbiVersionDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CenterAxisDelegate(int start, int end, int contentSize);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void ProcessEntryCallback(uint processId, IntPtr executableName, nuint characterCount, IntPtr context);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int EnumerateProcessesDelegate(ProcessEntryCallback callback, IntPtr context);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int ValidateManifestDelegate(IntPtr data, nuint length);
@@ -47,6 +58,8 @@ public static class ModCoreBridge
                 IntPtr versionExport = NativeLibrary.GetExport(handle, "centrum_mod_core_abi_version");
                 IntPtr validateExport = NativeLibrary.GetExport(handle, "centrum_mod_validate_manifest_json");
                 IntPtr installExport = NativeLibrary.GetExport(handle, "centrum_mod_install_package");
+                IntPtr centerAxisExport = NativeLibrary.GetExport(handle, "centrum_mod_center_axis");
+                bool hasProcessEnumeration = NativeLibrary.TryGetExport(handle, "centrum_mod_enumerate_processes", out IntPtr enumerateProcessesExport);
                 var getVersion = Marshal.GetDelegateForFunctionPointer<GetAbiVersionDelegate>(versionExport);
                 uint actualVersion = getVersion();
                 if (actualVersion != ExpectedAbiVersion)
@@ -59,6 +72,10 @@ public static class ModCoreBridge
                 _installPackage = Marshal.GetDelegateForFunctionPointer<InstallPackageDelegate>(installExport);
                 if (NativeLibrary.TryGetExport(handle, "centrum_mod_inspect_pe_x64", out IntPtr inspectExport))
                     _inspectPeX64 = Marshal.GetDelegateForFunctionPointer<InspectPeX64Delegate>(inspectExport);
+                _centerAxis = Marshal.GetDelegateForFunctionPointer<CenterAxisDelegate>(centerAxisExport);
+                _enumerateProcesses = hasProcessEnumeration
+                    ? Marshal.GetDelegateForFunctionPointer<EnumerateProcessesDelegate>(enumerateProcessesExport)
+                    : null;
                 _libraryHandle = handle;
             }
             catch
@@ -71,12 +88,68 @@ public static class ModCoreBridge
         {
             _validateManifest = null;
             _installPackage = null;
+            _inspectPeX64 = null;
+            _centerAxis = null;
+            _enumerateProcesses = null;
             _unavailableReason = $"ModCore indisponible : {exception.Message}";
         }
     }
 
     public static bool IsAvailable => _validateManifest is not null;
     public static string? UnavailableReason => _unavailableReason;
+
+    /// <summary>Calcule une coordonnée centrée via le cœur natif Rust, avec repli local sûr.</summary>
+    public static int CenterAxis(int start, int end, int contentSize)
+    {
+        CenterAxisDelegate? calculator = _centerAxis;
+        if (calculator is not null)
+            return calculator(start, end, contentSize);
+
+        if (end <= start || contentSize <= 0)
+            return start;
+        long centered = (long)start + Math.Max(0L, (long)end - start - contentSize) / 2;
+        return (int)Math.Clamp(centered, int.MinValue, int.MaxValue);
+    }
+
+    /// <summary>Énumère les processus via Rust. Le callback Win32 reste synchrone et ne conserve aucun pointeur natif.</summary>
+    public static bool TryEnumerateProcesses(out IReadOnlyList<(uint ProcessId, string ProcessName)> processes)
+    {
+        var results = new List<(uint ProcessId, string ProcessName)>();
+        EnumerateProcessesDelegate? enumerator = _enumerateProcesses;
+        if (enumerator is null)
+        {
+            processes = results;
+            return false;
+        }
+
+        ProcessEntryCallback callback = (processId, executableName, characterCount, _) =>
+        {
+            try
+            {
+                string? name = executableName == IntPtr.Zero || characterCount == 0
+                    ? null
+                    : Marshal.PtrToStringUni(executableName, checked((int)characterCount));
+                if (!string.IsNullOrWhiteSpace(name))
+                    results.Add((processId, name));
+            }
+            catch
+            {
+                // Une entrée invalide ne doit pas interrompre l'énumération native.
+            }
+        };
+
+        try
+        {
+            int count = enumerator(callback, IntPtr.Zero);
+            processes = results;
+            return count >= 0;
+        }
+        catch
+        {
+            processes = Array.Empty<(uint ProcessId, string ProcessName)>();
+            return false;
+        }
+    }
 
     /// <summary>Valide un manifeste avec le cœur Rust, sans exécuter ni installer le mod.</summary>
     public static ModCoreValidationResult ValidateManifestJson(string json)
