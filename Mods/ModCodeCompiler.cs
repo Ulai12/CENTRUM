@@ -199,6 +199,15 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
                 ?? Path.GetDirectoryName(sourcePath)!
         };
 
+        if (compiler.IsWindhawkToolchain)
+        {
+            string compilerBin = Path.GetDirectoryName(compiler.ExecutablePath)!;
+            string currentPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            startInfo.Environment["PATH"] = string.IsNullOrEmpty(currentPath)
+                ? compilerBin
+                : compilerBin + Path.PathSeparator + currentPath;
+        }
+
         switch (compiler.Kind)
         {
             case CppCompilerKind.Clang when compiler.IsWindhawkToolchain:
@@ -225,6 +234,23 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
                 startInfo.ArgumentList.Add("-shared");
                 startInfo.ArgumentList.Add("-O2");
                 startInfo.ArgumentList.Add("-m64");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(outputDllPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
+            case CppCompilerKind.Gcc when compiler.IsWindhawkToolchain:
+                startInfo.ArgumentList.Add("-std=c++23");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-DUNICODE");
+                startInfo.ArgumentList.Add("-D_UNICODE");
+                startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
+                startInfo.ArgumentList.Add("-D_WIN32_WINNT=0x0A00");
+                startInfo.ArgumentList.Add("-target");
+                startInfo.ArgumentList.Add("x86_64-w64-mingw32");
                 startInfo.ArgumentList.Add(sourcePath);
                 startInfo.ArgumentList.Add("-o");
                 startInfo.ArgumentList.Add(outputDllPath);
