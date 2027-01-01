@@ -65,10 +65,14 @@ public sealed partial class MainWindow : Window
     private bool _nativeReconcileInProgress;
     private TrayFlyoutWindow? _trayFlyout;
     private string _currentPageTag = "overview";
+    private bool _languageInitialized;
+    private bool _useEnglish;
 
     public MainWindow()
     {
         InitializeComponent();
+        InitializeLanguagePreference();
+        LanguageSelector.SelectionChanged += LanguageSelector_SelectionChanged;
         Root.Loaded += (_, _) => AttachButtonMotion(Root);
         AppNavigation.Loaded += (_, _) => InitializeNavigationShell();
         ExtendsContentIntoTitleBar = true;
@@ -719,6 +723,50 @@ public sealed partial class MainWindow : Window
 
             AttachButtonMotion(child);
         }
+    }
+
+    private void InitializeLanguagePreference()
+    {
+        try
+        {
+            string directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Centrum");
+            string preferencePath = Path.Combine(directory, "language.txt");
+            _useEnglish = File.Exists(preferencePath) &&
+                string.Equals(File.ReadAllText(preferencePath).Trim(), "en", StringComparison.OrdinalIgnoreCase);
+            LanguageSelector.SelectedIndex = _useEnglish ? 1 : 0;
+        }
+        catch
+        {
+            _useEnglish = false;
+            LanguageSelector.SelectedIndex = 0;
+        }
+
+        LocalizationService.Apply(Root, _useEnglish);
+        _languageInitialized = true;
+    }
+
+    private void LanguageSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_languageInitialized)
+            return;
+
+        _useEnglish = LanguageSelector.SelectedIndex == 1;
+        try
+        {
+            string directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Centrum");
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "language.txt"), _useEnglish ? "en" : "fr");
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Unable to save CENTRUM language preference: {ex.Message}");
+        }
+
+        LocalizationService.Apply(Root, _useEnglish);
     }
 
     private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
