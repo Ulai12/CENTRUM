@@ -90,16 +90,19 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
         return null;
     }
 
-    private static string? FindWindhawkCompiler()
+    private static DetectedCppCompiler? FindWindhawkCompiler()
     {
         var roots = new List<string>();
 
+        // WINDHAWK_COMPILER_PATH peut désigner le dossier racine ou le binaire.
         string? configuredRoot = Environment.GetEnvironmentVariable("WINDHAWK_COMPILER_PATH");
         if (!string.IsNullOrWhiteSpace(configuredRoot))
         {
             string normalized = Environment.ExpandEnvironmentVariables(configuredRoot.Trim().Trim('"'));
-            if (Path.GetFileName(normalized).Equals("clang++.exe", StringComparison.OrdinalIgnoreCase))
-                return File.Exists(normalized) ? normalized : null;
+            if (File.Exists(normalized) &&
+                (Path.GetFileName(normalized).Equals("g++.exe", StringComparison.OrdinalIgnoreCase) ||
+                 Path.GetFileName(normalized).Equals("clang++.exe", StringComparison.OrdinalIgnoreCase)))
+                return CreateWindhawkCompiler(normalized);
 
             roots.Add(normalized);
         }
@@ -115,17 +118,38 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
         {
             try
             {
-                string executable = Path.Combine(root, "bin", "clang++.exe");
-                if (File.Exists(executable))
-                    return executable;
+                string bin = Path.Combine(root, "bin");
+                // Windhawk utilise le toolchain LLVM/MinGW et expose g++.exe.
+                foreach (string name in new[] { "g++.exe", "clang++.exe" })
+                {
+                    string executable = Path.Combine(bin, name);
+                    if (File.Exists(executable))
+                        return CreateWindhawkCompiler(executable);
+                }
             }
             catch (ArgumentException)
             {
-                // Une variable d'environnement mal formée ne doit pas bloquer les autres détections.
+                // Une variable mal formée ne bloque pas les autres chemins.
             }
         }
 
         return null;
+    }
+
+    private static DetectedCppCompiler CreateWindhawkCompiler(string executable)
+    {
+        string binDirectory = Path.GetDirectoryName(executable)!;
+        string compilerRoot = Directory.GetParent(binDirectory)?.FullName ?? binDirectory;
+        CppCompilerKind kind = Path.GetFileName(executable).Equals("g++.exe", StringComparison.OrdinalIgnoreCase)
+            ? CppCompilerKind.Gcc
+            : CppCompilerKind.Clang;
+
+        return new DetectedCppCompiler(
+            kind,
+            executable,
+            "Windhawk LLVM/MinGW (toolchain intégrée)",
+            compilerRoot,
+            IsWindhawkToolchain: true);
     }
 
     private static string? FindExecutable(string fileName, params string[] extraCandidates)
@@ -183,7 +207,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
                 // que clang trouve ses headers, runtimes et binutils embarqués.
                 startInfo.ArgumentList.Add("-std=c++23");
                 startInfo.ArgumentList.Add("-target");
-                startInfo.ArgumentList.Add("x86_64-w64-windows-gnu");
+                startInfo.ArgumentList.Add("x86_64-w64-mingw32");
                 startInfo.ArgumentList.Add("-DUNICODE");
                 startInfo.ArgumentList.Add("-D_UNICODE");
                 startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
