@@ -68,22 +68,13 @@
             </Grid>
           </NavigationViewItem.Content>
         </NavigationViewItem>
-        <NavigationViewItem x:Name="SettingsNavItem" Tag="settings" ToolTipService.ToolTip="Paramètres · fenêtres centrées pendant cette session">
+        <NavigationViewItem x:Name="SettingsNavItem" Tag="settings" Content="Paramètres" ToolTipService.ToolTip="Paramètres · fenêtres centrées pendant cette session">
           <NavigationViewItem.Icon>
             <FontIcon Glyph="&#xE713;" FontSize="18" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </NavigationViewItem.Icon>
-          <NavigationViewItem.Content>
-            <Grid HorizontalAlignment="Stretch" ColumnSpacing="8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="Paramètres" VerticalAlignment="Center" Foreground="{ThemeResource PageTextBrush}" />
-              <Border x:Name="CenteredCountBadge" Grid.Column="1" MinWidth="20" Height="18" Padding="6,0" CornerRadius="9" Background="{ThemeResource SuccessDotBrush}" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <TextBlock x:Name="CenteredCountBadgeText" Text="0" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-            </Grid>
-          </NavigationViewItem.Content>
+          <NavigationViewItem.InfoBadge>
+            <InfoBadge x:Name="CenteredCountInfoBadge" Value="0" />
+          </NavigationViewItem.InfoBadge>
         </NavigationViewItem>
       </NavigationView.FooterMenuItems>
 

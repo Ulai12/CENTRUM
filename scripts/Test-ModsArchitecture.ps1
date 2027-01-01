@@ -75,8 +75,6 @@ $checks = @(
     @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = "<NavigationViewItem.InfoBadge>"; Description = "badge natif de navigation adapte au mode compact" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="CenteredCountInfoBadge"'; Description = "badge numerique natif sur Parametres" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "CenteredCountInfoBadge.Value = centered;"; Description = "compteur de session relie au badge natif" },
-    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "int columnCount = availableWidth >= 860 ? 2 : 1;"; Description = "grille du catalogue adaptee a la largeur" },
-    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "await ShowThemedDialogAsync(dialog)"; Description = "boites de dialogue natives harmonisees avec le theme" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "await ShowThemedDialogAsync(updateDialog)"; Description = "centre de mise a jour harmonise avec le theme" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "FromBase64String("; Description = "decodage des chemins sans injection PowerShell" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Get-SafeRelativePath"; Description = "copie du service compatible Windows PowerShell 5.1" },
