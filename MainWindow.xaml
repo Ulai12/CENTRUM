@@ -50,6 +50,9 @@
         <NavigationViewItem Content="Crédits" Tag="credits">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE734;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
+        <NavigationViewItem Content="Journal des modifications" Tag="changelog">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
       </NavigationView.MenuItems>
 
       <NavigationView.FooterMenuItems>
@@ -1143,6 +1146,47 @@
                     <HyperlinkButton Content="Langage Rust" NavigateUri="https://www.rust-lang.org/" Padding="0" />
                     <HyperlinkButton Content="Inspiration Modding · Windhawk" NavigateUri="https://windhawk.net/" Padding="0" />
                   </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- JOURNAL DES MODIFICATIONS -->
+          <ScrollViewer x:Name="ChangeLogPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ChangeLogContent" Width="{Binding ViewportWidth, ElementName=ChangeLogPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,24" MaxWidth="1160">
+              <StackPanel Spacing="4">
+                <TextBlock Text="CENTRUM · HISTORIQUE DES VERSIONS" Style="{StaticResource SectionLabelStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Journal des modifications" FontSize="28" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="Retrouve les nouveautés, améliorations et correctifs de chaque version de CENTRUM." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="10">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="CENTRUM 0.17.0" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                      <TextBlock Text="Version actuelle · Fondation CENTRUM Mods" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{ThemeResource BrandSoftBrush}" CornerRadius="6" Padding="9,4" VerticalAlignment="Center">
+                      <TextBlock Text="ACTUELLE" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+                    </Border>
+                  </Grid>
+                  <TextBlock Text="Nouveautés" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                  <TextBlock Text="• Introduction du cœur natif CENTRUM ModCore en Rust et de son pont C#." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock Text="• Catalogue de mods JSON avec validation, contrôle des chemins et vérification SHA-256." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock Text="• Service Mods et agent de session avec contrats IPC partagés et heartbeat." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock Text="• Améliorations de la fiabilité du démarrage, de l’icône de notification et des raccourcis." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock Text="Correctifs et fiabilité" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" Margin="0,6,0,0" />
+                  <TextBlock Text="• Validation renforcée des manifestes et des packages ; meilleure gestion des erreurs et des replis." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <TextBlock Text="• Vérifications CI du package, des composants Mods et de la ressource PRI WinUI." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <HyperlinkButton Content="Consulter les notes détaillées de la version 0.17.0" NavigateUri="https://github.com/Ulai12/CENTRUM/blob/FRONTEND-iA/docs/releases/0.017.md" Padding="0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Historique complet" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                  <TextBlock Text="Les notes de version sont conservées dans le dépôt officiel. Chaque publication ajoute son propre document afin de garder un historique vérifiable." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
+                  <HyperlinkButton Content="Ouvrir l’historique des versions sur GitHub" NavigateUri="https://github.com/Ulai12/CENTRUM/tree/FRONTEND-iA/docs/releases" Padding="0" />
                 </StackPanel>
               </Border>
             </StackPanel>
