@@ -55,7 +55,7 @@ public static class ModCoreBridge
                 IntPtr validateExport = NativeLibrary.GetExport(handle, "centrum_mod_validate_manifest_json");
                 IntPtr installExport = NativeLibrary.GetExport(handle, "centrum_mod_install_package");
                 IntPtr centerAxisExport = NativeLibrary.GetExport(handle, "centrum_mod_center_axis");
-                IntPtr enumerateProcessesExport = NativeLibrary.GetExport(handle, "centrum_mod_enumerate_processes");
+                bool hasProcessEnumeration = NativeLibrary.TryGetExport(handle, "centrum_mod_enumerate_processes", out IntPtr enumerateProcessesExport);
                 var getVersion = Marshal.GetDelegateForFunctionPointer<GetAbiVersionDelegate>(versionExport);
                 uint actualVersion = getVersion();
                 if (actualVersion != ExpectedAbiVersion)
@@ -67,7 +67,9 @@ public static class ModCoreBridge
                 _validateManifest = Marshal.GetDelegateForFunctionPointer<ValidateManifestDelegate>(validateExport);
                 _installPackage = Marshal.GetDelegateForFunctionPointer<InstallPackageDelegate>(installExport);
                 _centerAxis = Marshal.GetDelegateForFunctionPointer<CenterAxisDelegate>(centerAxisExport);
-                _enumerateProcesses = Marshal.GetDelegateForFunctionPointer<EnumerateProcessesDelegate>(enumerateProcessesExport);
+                _enumerateProcesses = hasProcessEnumeration
+                    ? Marshal.GetDelegateForFunctionPointer<EnumerateProcessesDelegate>(enumerateProcessesExport)
+                    : null;
                 _libraryHandle = handle;
             }
             catch
