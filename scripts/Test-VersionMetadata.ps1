@@ -1,14 +1,28 @@
 $ErrorActionPreference = 'Stop'
 
+$versionSourcePath = 'Directory.Build.props'
+if (-not (Test-Path -LiteralPath $versionSourcePath -PathType Leaf)) {
+    throw "Central version source not found: $versionSourcePath"
+}
+
+[xml]$versionSource = Get-Content -LiteralPath $versionSourcePath -Raw
+$centralVersions = @(
+    $versionSource.Project.PropertyGroup |
+        ForEach-Object { $_.Version } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+)
+$semVerPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
+if ($centralVersions.Count -ne 1 -or $centralVersions[0] -notmatch $semVerPattern) {
+    throw "Directory.Build.props must define exactly one valid package SemVer."
+}
+$centralVersion = $centralVersions[0]
+
 $projectPaths = @(
     'Centrum.csproj',
     'ModService/Centrum.ModService.csproj',
     'ModAgent/Centrum.ModAgent.csproj',
     'ModContracts/Centrum.ModContracts.csproj'
 )
-
-$semVerPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$'
-$versions = [System.Collections.Generic.List[string]]::new()
 
 foreach ($path in $projectPaths) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
@@ -17,27 +31,29 @@ foreach ($path in $projectPaths) {
 
     [xml]$project = Get-Content -LiteralPath $path -Raw
     $groups = @($project.Project.PropertyGroup)
-    $version = @($groups | ForEach-Object { $_.Version } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+    $localVersions = @(
+        $groups | ForEach-Object { $_.Version } |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    )
+    if ($localVersions.Count -gt 0) {
+        throw "$path overrides the central version. Keep Directory.Build.props as the only version source."
+    }
+
     $assemblyVersion = @($groups | ForEach-Object { $_.AssemblyVersion } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
     $fileVersion = @($groups | ForEach-Object { $_.FileVersion } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+    $informationalVersion = @($groups | ForEach-Object { $_.InformationalVersion } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
 
-    if ($version.Count -ne 1 -or $version[0] -notmatch $semVerPattern) {
-        throw "Invalid or missing stable package SemVer in $path."
-    }
     if ($assemblyVersion.Count -ne 1 -or $assemblyVersion[0] -ne '$(Version).0') {
-        throw "AssemblyVersion must derive from Version in $path."
+        throw "AssemblyVersion must derive from central Version in $path."
     }
     if ($fileVersion.Count -ne 1 -or $fileVersion[0] -ne '$(Version).0') {
-        throw "FileVersion must derive from Version in $path."
+        throw "FileVersion must derive from central Version in $path."
+    }
+    if ($informationalVersion.Count -ne 1 -or $informationalVersion[0] -ne '$(Version)+build.$(BuildNumber).sha.$(BuildCommit)') {
+        throw "InformationalVersion must include central Version, BuildNumber and BuildCommit in $path."
     }
 
-    $versions.Add($version[0])
-    Write-Host "$path : package $($version[0]); assembly/file versions derive from Version."
+    Write-Host "$path : central package $centralVersion; assembly/file/informational metadata validated."
 }
 
-$distinctVersions = @($versions | Select-Object -Unique)
-if ($distinctVersions.Count -ne 1) {
-    throw "CENTRUM components have inconsistent package versions: $($distinctVersions -join ', ')."
-}
-
-Write-Host "Version metadata validation passed: $($distinctVersions[0])."
+Write-Host "Version metadata validation passed: $centralVersion (single source: $versionSourcePath)."
