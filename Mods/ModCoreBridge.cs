@@ -15,10 +15,14 @@ public static class ModCoreBridge
     private static IntPtr _libraryHandle;
     private static ValidateManifestDelegate? _validateManifest;
     private static InstallPackageDelegate? _installPackage;
+    private static CenterAxisDelegate? _centerAxis;
     private static string? _unavailableReason;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint GetAbiVersionDelegate();
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int CenterAxisDelegate(int start, int end, int contentSize);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int ValidateManifestDelegate(IntPtr data, nuint length);
@@ -43,6 +47,7 @@ public static class ModCoreBridge
                 IntPtr versionExport = NativeLibrary.GetExport(handle, "centrum_mod_core_abi_version");
                 IntPtr validateExport = NativeLibrary.GetExport(handle, "centrum_mod_validate_manifest_json");
                 IntPtr installExport = NativeLibrary.GetExport(handle, "centrum_mod_install_package");
+                IntPtr centerAxisExport = NativeLibrary.GetExport(handle, "centrum_mod_center_axis");
                 var getVersion = Marshal.GetDelegateForFunctionPointer<GetAbiVersionDelegate>(versionExport);
                 uint actualVersion = getVersion();
                 if (actualVersion != ExpectedAbiVersion)
@@ -53,6 +58,7 @@ public static class ModCoreBridge
 
                 _validateManifest = Marshal.GetDelegateForFunctionPointer<ValidateManifestDelegate>(validateExport);
                 _installPackage = Marshal.GetDelegateForFunctionPointer<InstallPackageDelegate>(installExport);
+                _centerAxis = Marshal.GetDelegateForFunctionPointer<CenterAxisDelegate>(centerAxisExport);
                 _libraryHandle = handle;
             }
             catch
@@ -65,12 +71,26 @@ public static class ModCoreBridge
         {
             _validateManifest = null;
             _installPackage = null;
+            _centerAxis = null;
             _unavailableReason = $"ModCore indisponible : {exception.Message}";
         }
     }
 
     public static bool IsAvailable => _validateManifest is not null;
     public static string? UnavailableReason => _unavailableReason;
+
+    /// <summary>Calcule une coordonnée centrée via le cœur natif Rust, avec repli local sûr.</summary>
+    public static int CenterAxis(int start, int end, int contentSize)
+    {
+        CenterAxisDelegate? calculator = _centerAxis;
+        if (calculator is not null)
+            return calculator(start, end, contentSize);
+
+        if (end <= start || contentSize <= 0)
+            return start;
+        long centered = (long)start + Math.Max(0L, (long)end - start - contentSize) / 2;
+        return (int)Math.Clamp(centered, int.MinValue, int.MaxValue);
+    }
 
     /// <summary>Valide un manifeste avec le cœur Rust, sans exécuter ni installer le mod.</summary>
     public static ModCoreValidationResult ValidateManifestJson(string json)
