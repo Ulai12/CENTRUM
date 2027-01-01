@@ -64,7 +64,7 @@ internal static class LocalizationService
             ["Licence .NET"] = ".NET license",
             ["Licence Velopack"] = "Velopack license",
             ["Langage Rust"] = "Rust language",
-            ["Inspiration Modding · Windhawk"] = "Modding inspiration · Windhawk"
+            ["Inspiration Modding · Windhawk"] = "Modding inspiration · Windhawk",
             ["Centre tes fenêtres manuellement ou automatiquement sur l’écran de ton choix."] = "Center your windows manually or automatically on the screen of your choice.",
             ["Centrer la fenêtre active"] = "Center active window",
             ["Aucune fenêtre cible détectée pour le moment."] = "No target window detected yet.",
