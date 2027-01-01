@@ -1197,7 +1197,7 @@
                   <TextBlock Text="Correctifs et fiabilité" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" Margin="0,6,0,0" />
                   <TextBlock Text="• Validation renforcée des manifestes et des packages ; meilleure gestion des erreurs et des replis." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
                   <TextBlock Text="• Vérifications CI du package, des composants Mods et de la ressource PRI WinUI." TextWrapping="Wrap" Foreground="{ThemeResource SecondaryTextBrush}" />
-                  <HyperlinkButton Content="Consulter les notes détaillées de la version 0.17.0" NavigateUri="https://github.com/Ulai12/CENTRUM/blob/FRONTEND-iA/docs/releases/0.017.md" Padding="0" />
+                  <HyperlinkButton Content="Consulter les notes détaillées de la version 0.20.0" NavigateUri="https://github.com/Ulai12/CENTRUM/blob/FRONTEND-iA/docs/releases/0.020.md" Padding="0" />
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource CentrumCardStyle}">
