@@ -575,6 +575,7 @@ public sealed partial class MainWindow : Window
         ShortcutsContent.Padding = pagePadding;
         SettingsContent.Padding = pagePadding;
         CreditsContent.Padding = pagePadding;
+        ChangeLogContent.Padding = pagePadding;
         CreditsLinks.Orientation = compactLayout ? Orientation.Vertical : Orientation.Horizontal;
     }
 
@@ -735,6 +736,7 @@ public sealed partial class MainWindow : Window
         ShortcutsPage.Visibility = page == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
         CreditsPage.Visibility = page == "credits" ? Visibility.Visible : Visibility.Collapsed;
+        ChangeLogPage.Visibility = page == "changelog" ? Visibility.Visible : Visibility.Collapsed;
         ModsPage.Visibility = page == "mods" ? Visibility.Visible : Visibility.Collapsed;
 
         MotionSystem.PlayPageTransition(PageHost, _engine.AnimationsEnabled);
