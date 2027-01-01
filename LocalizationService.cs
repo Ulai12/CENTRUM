@@ -166,7 +166,8 @@ internal static class LocalizationService
         };
 
     private static readonly IReadOnlyDictionary<string, string> EnglishToFrench =
-        FrenchToEnglish.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
+        FrenchToEnglish.GroupBy(pair => pair.Value, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Key, StringComparer.Ordinal);
 
     public static void Apply(DependencyObject root, bool useEnglish)
     {
