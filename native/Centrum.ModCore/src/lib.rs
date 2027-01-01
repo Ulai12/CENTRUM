@@ -7,6 +7,18 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 
+/// Calcule l'origine d'un contenu centré dans un axe de zone de travail.
+/// Le calcul intermédiaire en i64 évite les débordements sur les coordonnées négatives/multi-écrans.
+#[no_mangle]
+pub extern "C" fn centrum_mod_center_axis(start: i32, end: i32, content_size: i32) -> i32 {
+    if end <= start || content_size <= 0 {
+        return start;
+    }
+    let available = i64::from(end) - i64::from(start);
+    let centered = i64::from(start) + (available - i64::from(content_size)).max(0) / 2;
+    centered.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
 /// Version de l'ABI C exposée à l'application .NET.
 #[no_mangle]
 pub extern "C" fn centrum_mod_core_abi_version() -> u32 {
@@ -268,6 +280,16 @@ mod tests {
     }"#;
 
     #[test] fn exposes_expected_abi_version() { assert_eq!(centrum_mod_core_abi_version(), 1); }
+    #[test] fn centers_axis_inside_work_area() {
+        assert_eq!(centrum_mod_center_axis(0, 1000, 400), 300);
+        assert_eq!(centrum_mod_center_axis(-1920, 0, 800), -1360);
+        assert_eq!(centrum_mod_center_axis(100, 500, 600), 100);
+    }
+    #[test] fn invalid_axis_keeps_start_coordinate() {
+        assert_eq!(centrum_mod_center_axis(25, 25, 100), 25);
+        assert_eq!(centrum_mod_center_axis(25, 10, 100), 25);
+        assert_eq!(centrum_mod_center_axis(25, 500, 0), 25);
+    }
     #[test] fn accepts_valid_manifest() { assert_eq!(validate_manifest_json(VALID), Ok(())); }
     #[test] fn rejects_unknown_schema() {
         let json = VALID.replace("\"schemaVersion\":1", "\"schemaVersion\":99");
