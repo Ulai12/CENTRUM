@@ -2013,7 +2013,7 @@ public sealed partial class MainWindow : Window
         {
             Text = compiler is not null
                 ? $"Compilateur détecté : {compiler.DisplayName}"
-                : "Aucun compilateur détecté. CENTRUM recherche aussi la toolchain Windhawk 2.0 (Compiler\\bin\\clang++.exe). Vérifiez que les outils de développement Windhawk sont installés ; LLVM reste une solution alternative.",
+                : "Aucun compilateur disponible dans ce package. Vérifiez la présence de Tools\\Compiler\\bin\\clang++.exe ; Windhawk, LLVM ou MinGW restent des solutions externes de secours.",
             FontSize = 12,
             Foreground = ResolveThemeBrush(compiler is not null ? "SuccessTextBrush" : "WarningTextBrush"),
             TextWrapping = TextWrapping.Wrap
