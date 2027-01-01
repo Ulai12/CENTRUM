@@ -265,7 +265,10 @@ public sealed partial class MainWindow : Window
         AutoOnLaunchToggle.IsOn = _engine.AutoOnLaunch;
         StartMinimizedToggle.IsOn = _engine.StartMinimizedToTray;
         MinimizeToTrayToggle.IsOn = _engine.MinimizeToTrayOnClose;
-        StartWithWindowsToggle.IsOn = IsStartupEnabled();
+        bool runAtStartup = IsStartupEnabled();
+        if (runAtStartup)
+            RefreshStartupPathIfStale();
+        StartWithWindowsToggle.IsOn = runAtStartup;
     }
 
     private void ThemeSettings_Changed(ThemeSettings sender, object args)
@@ -1664,7 +1667,8 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = "Rechercher la release",
             CloseButtonText = "Annuler",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Root.XamlRoot
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -1971,7 +1975,8 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annuler",
             DefaultButton = ContentDialogButton.Primary,
             IsPrimaryButtonEnabled = compiler is not null,
-            XamlRoot = Root.XamlRoot
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -2062,7 +2067,8 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = "Enregistrer et appliquer",
             CloseButtonText = "Annuler",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Root.XamlRoot
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -2150,7 +2156,8 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = "Enregistrer",
             CloseButtonText = "Annuler",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Root.XamlRoot
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -2976,6 +2983,21 @@ public sealed partial class MainWindow : Window
         _engine.MinimizeToTrayOnClose = MinimizeToTrayToggle.IsOn;
     }
 
+    private static void RefreshStartupPathIfStale()
+    {
+        try
+        {
+            string? exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath)) return;
+            using var key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, writable: true);
+            if (key?.GetValue(RunRegistryValueName) is not string current) return;
+            string expected = $"\"{exePath}\"";
+            if (!string.Equals(current, expected, StringComparison.OrdinalIgnoreCase))
+                key.SetValue(RunRegistryValueName, expected, RegistryValueKind.String);
+        }
+        catch { }
+    }
+
     private static bool IsStartupEnabled()
     {
         try
@@ -3373,7 +3395,7 @@ public sealed partial class MainWindow : Window
             },
             centerActive: () => QueueWindowOperation(() => _engine.CenterLastForeground()),
             centerAll: () => _ = CenterAllWindowsAsync(),
-            nextMonitor: () => QueueWindowOperation(_engine.MoveActiveWindowToNextMonitor),
+            nextMonitor: () => QueueWindowOperation(_engine.MoveLastForegroundToNextMonitor),
             toggleAuto: () => SetAutomatic(!_auto),
             reconcileMods: () =>
             {

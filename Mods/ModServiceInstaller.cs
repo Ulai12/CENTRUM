@@ -456,48 +456,68 @@ exit 0
     private static async Task<int> RunElevatedScriptAsync(string script, CancellationToken cancellationToken)
     {
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        var startInfo = new ProcessStartInfo(powershell)
+        string tempScript = Path.Combine(Path.GetTempPath(), $"centrum-svc-{Guid.NewGuid():N}.ps1");
+        await File.WriteAllTextAsync(tempScript, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken);
+        try
         {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-EncodedCommand");
-        startInfo.ArgumentList.Add(encodedScript);
+            var startInfo = new ProcessStartInfo(powershell)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            startInfo.ArgumentList.Add("-NoProfile");
+            startInfo.ArgumentList.Add("-NonInteractive");
+            startInfo.ArgumentList.Add("-ExecutionPolicy");
+            startInfo.ArgumentList.Add("Bypass");
+            startInfo.ArgumentList.Add("-File");
+            startInfo.ArgumentList.Add(tempScript);
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
-        await process.WaitForExitAsync(cancellationToken);
-        return process.ExitCode;
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Le processus d'installation du service n'a pas démarré.");
+            await process.WaitForExitAsync(cancellationToken);
+            return process.ExitCode;
+        }
+        finally
+        {
+            try { if (File.Exists(tempScript)) File.Delete(tempScript); } catch { }
+        }
     }
 
     private static int RunElevatedScript(string script, TimeSpan timeout)
     {
         string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        var startInfo = new ProcessStartInfo(powershell)
+        string tempScript = Path.Combine(Path.GetTempPath(), $"centrum-svc-{Guid.NewGuid():N}.ps1");
+        File.WriteAllText(tempScript, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        try
         {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
-        startInfo.ArgumentList.Add("-NoProfile");
-        startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-EncodedCommand");
-        startInfo.ArgumentList.Add(encodedScript);
+            var startInfo = new ProcessStartInfo(powershell)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            startInfo.ArgumentList.Add("-NoProfile");
+            startInfo.ArgumentList.Add("-NonInteractive");
+            startInfo.ArgumentList.Add("-ExecutionPolicy");
+            startInfo.ArgumentList.Add("Bypass");
+            startInfo.ArgumentList.Add("-File");
+            startInfo.ArgumentList.Add(tempScript);
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
-        if (!process.WaitForExit((int)timeout.TotalMilliseconds))
-        {
-            try { process.Kill(entireProcessTree: true); }
-            catch { }
-            throw new TimeoutException("Le nettoyage du service a dépassé le délai autorisé par Velopack.");
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Le processus de nettoyage du service n'a pas démarré.");
+            if (!process.WaitForExit((int)timeout.TotalMilliseconds))
+            {
+                try { process.Kill(entireProcessTree: true); }
+                catch { }
+                throw new TimeoutException("Le nettoyage du service a dépassé le délai autorisé par Velopack.");
+            }
+            return process.ExitCode;
         }
-        return process.ExitCode;
+        finally
+        {
+            try { if (File.Exists(tempScript)) File.Delete(tempScript); } catch { }
+        }
     }
 
     private static void WriteUninstallLog(string message)
