@@ -1122,12 +1122,10 @@ internal sealed class WindowEngine : IDisposable
 
             int offsetX = visible.Left - outer.Left;
             int offsetY = visible.Top - outer.Top;
-            int centeredVisibleLeft = targetVisibleWidth >= areaWidth
-                ? info.Work.Left
-                : info.Work.Left + (areaWidth - targetVisibleWidth) / 2;
-            int centeredVisibleTop = targetVisibleHeight >= areaHeight
-                ? info.Work.Top
-                : info.Work.Top + (areaHeight - targetVisibleHeight) / 2;
+            int centeredVisibleLeft = global::Centrum.Mods.ModCoreBridge.CenterAxis(
+                info.Work.Left, info.Work.Right, targetVisibleWidth);
+            int centeredVisibleTop = global::Centrum.Mods.ModCoreBridge.CenterAxis(
+                info.Work.Top, info.Work.Bottom, targetVisibleHeight);
 
             int x = centeredVisibleLeft - offsetX;
             int y = centeredVisibleTop - offsetY;
