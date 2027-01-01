@@ -36,7 +36,7 @@ This bridge is deliberately chosen so that `1.17.0` sorts above the last legacy 
 
 ## 3. Build identity
 
-The product version and CI build identity are separate.
+The product version and CI build identity are separate. `Directory.Build.props` is the single source for the package version shared by the app, Mods service, agent and contracts; CI validates that project files do not override it.
 
 Windows binaries receive informational version metadata:
 
