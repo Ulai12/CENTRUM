@@ -29,6 +29,7 @@ $cases = @(
     @{ Public = '0.17.0'; Package = '1.17.0'; Tag = 'v1.17.0'; Display = '0.17.0' },
     @{ Public = '0.17.1'; Package = '1.17.1'; Tag = 'v1.17.1'; Display = '0.17.1' },
     @{ Public = '0.18.0'; Package = '1.18.0'; Tag = 'v1.18.0'; Display = '0.18.0' },
+    @{ Public = '0.20.0'; Package = '1.20.0'; Tag = 'v1.20.0'; Display = '0.20.0' },
     @{ Public = '1.0.0'; Package = '2.0.0'; Tag = 'v2.0.0'; Display = '1.0.0' },
     @{ Public = '0.16.0'; Package = '1.16.0'; Tag = 'v1.16.0'; Display = '0.16.0' }
 )
@@ -50,7 +51,7 @@ foreach ($invalid in @('00.17.0', '0.017.0', '0.17.00', '0.17', '0.17.0-beta.1',
 }
 
 $legacyPackage = [version]'1.0.17'
-$newPackage = [version](Convert-PublicVersionToPackage '0.17.0')
+$newPackage = [version](Convert-PublicVersionToPackage '0.20.0')
 if ($newPackage -le $legacyPackage) { throw "New package version must sort above legacy 1.0.17." }
 
 Write-Host 'Release version mapping tests passed.'
