@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Source unique de la version package CENTRUM ; le mapping public/package est documenté dans docs/VERSIONING.md. -->
+    <Version>1.20.0</Version>
+  </PropertyGroup>
+</Project>
