@@ -664,6 +664,24 @@
                 <TextBlock Text="Personnalise l’apparence, le comportement du placement et le démarrage de Centrum." Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
               </StackPanel>
 
+              <!-- Langue de l’interface -->
+              <Border Style="{StaticResource CentrumCardStyle}">
+                <Grid ColumnSpacing="18">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="Langue de l’interface" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                    <TextBlock Text="Choisis la langue utilisée dans CENTRUM." FontSize="13" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ComboBox x:Name="LanguageSelector" Grid.Column="1" MinWidth="170" SelectedIndex="0" SelectionChanged="LanguageSelector_SelectionChanged">
+                    <ComboBoxItem Content="Français" />
+                    <ComboBoxItem Content="English" />
+                  </ComboBox>
+                </Grid>
+              </Border>
+
               <!-- Apparence -->
               <Border Style="{StaticResource CentrumCardStyle}">
                 <StackPanel Spacing="14">
