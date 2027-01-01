@@ -788,17 +788,17 @@ public sealed partial class MainWindow : Window
             : $"{manifests.Count} mods référencés";
 
         string search = ModsSearchBox?.Text?.Trim() ?? string.Empty;
+        var items = manifests
+            .Where(manifest => string.IsNullOrEmpty(search)
+                || manifest.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || manifest.Summary.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || manifest.Publisher.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || manifest.Id.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        foreach (ModManifest manifest in manifests)
+        for (int index = 0; index < items.Count; index++)
         {
-            if (!string.IsNullOrEmpty(search)
-                && !manifest.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-                && !manifest.Summary.Contains(search, StringComparison.OrdinalIgnoreCase)
-                && !manifest.Publisher.Contains(search, StringComparison.OrdinalIgnoreCase)
-                && !manifest.Id.Contains(search, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+            ModManifest manifest = items[index];
             var grid = new Grid { ColumnSpacing = 16, RowSpacing = 12 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -2434,8 +2434,8 @@ public sealed partial class MainWindow : Window
         string centeredLabel = centered == 1 ? "1 fenêtre centrée" : $"{centered} fenêtres centrées";
         PaneStatsLabel.Text = centered > 99 ? "99+" : centered.ToString();
         ToolTipService.SetToolTip(AutoStatusNavItem, $"Centrage automatique · {centeredLabel} cette session");
-        CenteredCountBadgeText.Text = centered > 99 ? "99+" : centered.ToString();
-        ToolTipService.SetToolTip(CenteredCountBadge, $"{centeredLabel} pendant cette session.");
+        CenteredCountInfoBadge.Value = centered;
+        ToolTipService.SetToolTip(CenteredCountInfoBadge, $"{centeredLabel} pendant cette session.");
 
         int activeHotkeys = _engine.ActiveHotkeyCount;
         int totalHotkeys = WindowEngine.AllHotkeyIds.Length;
@@ -3144,6 +3144,13 @@ public sealed partial class MainWindow : Window
             await CheckForUpdatesAsync();
     }
 
+    private Task<ContentDialogResult> ShowThemedDialogAsync(ContentDialog dialog)
+    {
+        dialog.XamlRoot ??= Root.XamlRoot;
+        dialog.RequestedTheme = Root.ActualTheme;
+        return dialog.ShowAsync().AsTask();
+    }
+
     internal async Task CheckForUpdatesAsync(bool manual = false)
     {
         if (_updateInProgress) return;
@@ -3171,20 +3178,19 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            string displayVersion = FormatDisplayVersion(update.TargetFullRelease.Version.ToString());
+            string packageVersion = update.TargetFullRelease.Version.ToString();
+            string displayVersion = FormatDisplayVersion(packageVersion);
             UpdateStatusText.Text = $"Mise à jour {displayVersion} disponible.";
 
             var updateDialog = new UpdateCenterDialog(
                 updates,
                 update,
                 GetDisplayVersion(),
-                displayVersion)
-            {
-                XamlRoot = Root.XamlRoot,
-                RequestedTheme = Root.ActualTheme
-            };
+                displayVersion,
+                packageVersion,
+                Root.ActualTheme);
 
-            ContentDialogResult result = await updateDialog.ShowAsync();
+            ContentDialogResult result = await ShowThemedDialogAsync(updateDialog);
             if (result != ContentDialogResult.Primary || !updateDialog.IsDownloaded)
                 return;
 

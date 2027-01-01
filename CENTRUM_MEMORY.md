@@ -928,3 +928,216 @@ Validation du contexte :
 - Statut : protocole préparé, aucun test Windows réel exécuté par l'assistant. La release `v1.17.0` demeure bloquée jusqu'à réussite documentée des scénarios P0 et validation explicite avant publication. Aucun tag ni GitHub Release créé.
 
 - Artefact de validation CI repéré pour démarrer les tests portables : run #52114803974, artefact `Centrum-validation-win-x64`, commit source `1ba2f46a9c33bf2bba61f2372253110980834ee1`, expiration annoncée le 03/01/2027. Il ne contient pas de Setup Velopack ; il ne permet donc pas de valider l'installation propre, l'upgrade ou la désinstallation via l'installateur. La documentation précise cette limite et l'empreinte SHA-256 de l'archive.
+
+
+## 32. Compatibilité de l'installateur Mods avec Windows PowerShell 5.1 — 27/12/2026
+
+- Retour utilisateur après installation de la version package 1.17.0 : les Mods ne fonctionnaient pas et le service Windows ne s'installait pas.
+- Le journal réel `%ProgramData%\\CENTRUM\\Logs\\ModService-install.log` établit la cause : étape `CopyAndVerifyPayload`, exception PowerShell `[System.IO.Path] ne contient pas de méthode nommée GetRelativePath`, puis code de rollback 90.
+- Cause racine : `ModServiceInstaller.cs` lance explicitement `powershell.exe` de Windows PowerShell 5.1. Son runtime .NET Framework ne fournit pas `System.IO.Path.GetRelativePath`, méthode utilisée par le script d'installation.
+- Vérifications utilisateur : aucun service CENTRUM n'est enregistré ; les exécutables ModService/ModAgent et `native/centrum_mod_core.dll` existent bien dans `%LOCALAPPDATA%\\CENTRUM\\current`. Le problème observé est donc bien le script d'installation, pas l'absence de ces composants dans le package.
+- Correctif sur `FRONTEND-iA` : remplacement de `Path.GetRelativePath` par `Get-SafeRelativePath`, qui canonicalise le chemin racine et le candidat, vérifie le préfixe avec `OrdinalIgnoreCase`, puis calcule le chemin relatif avec `Substring`. Cette approche reste compatible avec .NET Framework/Windows PowerShell 5.1 et empêche un fichier hors du dossier source d'être copié.
+- Contrôles statiques ajoutés dans `scripts/Test-ModsArchitecture.ps1` pour exiger le helper et interdire le retour de `[IO.Path]::GetRelativePath(`.
+- Commits : correctif installateur `12457627745b2fddad4758650cf21e7eca49f116` ; garde CI `71ea74fde4fbd13c90c324aac0ab7effefc90d87`.
+- CI build validation run #706 / ID `52119084469` déclenché sur le commit de test ; état observé en cours, résultat final à vérifier.
+- La version 1.17.0 déjà installée reste affectée : ce correctif n'est pas encore dans une release publique. Ne pas demander à l'utilisateur de réessayer le même installateur. Après CI, PR vers main puis nouvelle version corrective/release seulement avec accord explicite.
+- Limite : ce correctif traite la cause du non-enregistrement du service. Le fonctionnement de bout en bout des Mods et le runtime du service doivent encore être testés sur Windows après installation d'un package corrigé. Ne pas annoncer l'ensemble du moteur Mods comme fonctionnel.
+
+
+## 2026-12-29 — Mods, thèmes et menu de notification
+
+Branche de travail : `FRONTEND-iA` uniquement.
+
+### Modifications intégrées
+
+- La fiche détaillée des mods utilise désormais une palette claire/sombre réactive au thème Windows, avec une hiérarchie plus lisible pour provenance, licence, exécution, permissions, compatibilité, capacités et notes techniques.
+- Les cartes du catalogue Mods ont été réorganisées en deux zones (informations puis actions), avec textes multilignes et adaptation de la zone d'actions aux largeurs compactes.
+- Le catalogue et les packages installés sont reconstruits lors d'un changement de thème afin de ne pas conserver les anciens pinceaux clair/sombre.
+- Le compteur de fenêtres centrées a été déplacé dans l'icône du bouton Paramètres de la navigation, pour rester visible en mode compact.
+- Les crédits mentionnent désormais ModCore Rust et les dépendances Serde, Serde JSON, SHA-2 et zip, avec leurs dépôts upstream. Les liens restent des références de projet ; vérifier les notices exactes avant toute redistribution.
+- La boîte de mise à jour distingue la version publique affichée (ex. `0.17.0`) de la version package GitHub/Velopack (ex. `1.17.0`). Le décalage est le mapping SemVer prévu dans `docs/VERSIONING.md`, pas une seconde version de l'application.
+- Le menu de zone de notification Win32 a été remplacé par une petite fenêtre WinUI native, ancrée près du pointeur, sans bouton de barre des tâches, avec actions de centrage, bascule automatique, ouverture et fermeture de CENTRUM.
+
+### Limites à conserver clairement
+
+- `ModService` et `ModAgent` sont bien des processus distincts distribués avec l'application, mais le protocole actuel couvre principalement l'état du service et le heartbeat des agents. Ne pas présenter cette fondation comme un gestionnaire complet de cycle de vie des mods.
+- Le moteur ne doit pas charger ou exécuter arbitrairement des binaires tiers. Toute extension du cycle de vie doit conserver une liste d'opérations autorisées, l'isolation par session, la validation des manifestes et une séparation stricte entre service privilégié et agent utilisateur.
+- Les fiches détaillées concernent le catalogue connu ; une fiche dédiée aux packages importés hors catalogue reste une amélioration distincte.
+- La version GitHub existante `v1.17.0` désigne le package. Le titre historique de cette release peut encore afficher `1.17.0`, tandis que le numéro public de l'application est `0.17.0`.
+
+### Validation
+
+- Commits de cette passe : `1b6d89c`, `68b4bec`, `4087047`, `ba1dbe7` (et correctifs intermédiaires associés).
+- Le build GitHub Actions du dernier commit doit être vérifié avant de considérer cette passe comme validée. Les échecs des premiers commits de la série provenaient d'un placeholder XAML malformé, corrigé ensuite ; ne pas les confondre avec l'état du dernier commit.
+- Aucun tag ni release n'a été créé dans cette passe.
+
+
+## 2026-12-29 — Validation CI et raccourcis du menu de notification
+
+- Le workflow GitHub Actions **#721** sur `FRONTEND-iA` a réussi pour le commit `4cda7b1` : build WinUI 3 x64 et contrôles du pipeline terminés sans échec.
+- Le menu de notification gagne des raccourcis directs vers **CENTRUM Mods** et **Paramètres**, en complément des commandes de centrage existantes.
+- Les raccourcis restaurent d'abord la fenêtre principale, puis sélectionnent la page via son `Tag` de navigation ; ils ne dépendent pas d'indices fragiles dans les collections NavigationView.
+- La hauteur du flyout est ajustée pour accueillir les deux commandes supplémentaires.
+- Validation à refaire sur le commit de cette modification : build CI, test d'ouverture du flyout, activation des deux raccourcis, vérification de la fermeture automatique et des limites d'écran.
+- Aucun tag ni release créé.
+
+
+## 2026-12-29 — Synchronisation du thème des fenêtres secondaires
+
+- Les fiches détaillées Mods et le menu de notification reçoivent désormais le thème choisi dans les paramètres de CENTRUM au moment de leur création.
+- `ApplyRequestedTheme` propage également les changements de thème aux fiches Mods déjà ouvertes et au menu de notification actuellement visible.
+- Cette synchronisation évite que les fenêtres secondaires restent calées sur le thème Windows alors que l'application principale utilise un thème explicite différent.
+- Validation attendue : build WinUI 3 x64, puis essais en thèmes Sombre, Clair et Automatique, y compris lors d'un changement de thème avec une fiche Mods déjà ouverte.
+
+
+## 2026-12-29 — Recherche Mods et validation de la synchronisation du thème
+
+- La recherche du catalogue couvre maintenant l'identifiant, le nom, le résumé, la description, l'éditeur, la version, la licence, le modèle d'exécution, les capacités et les notes techniques.
+- La frappe et le changement de tri reconstruisent uniquement le catalogue ; le rafraîchissement des packages installés reste réservé aux reconstructions complètes afin d'éviter des accès disque inutiles.
+- Suppression d'une auto-affectation sans effet de `ModPackageStatusText` qui n'apportait aucune conservation d'état.
+- La fiche détaillée s'appuie sur les champs effectivement présents dans `ModManifest` : provenance, version, dépôt/release upstream, licence, distribution, modèle d'exécution, permissions, compatibilité, vérification, capacités et notes techniques. Aucun statut de signature ou hash n'est inventé.
+- La branche `FRONTEND-iA` reste la seule branche de travail. Le commit de synchronisation du thème `d498650` a un workflow en cours au moment de cette note ; le résultat final doit être vérifié avant validation.
+- Le run précédent du commit `28971513` a échoué sur des références à `Window.RequestedTheme` dans l'ancien état du code ; le correctif `d498650` remplace ces références par `SetRequestedTheme` sur les racines visuelles. Ce run historique ne constitue pas le résultat du HEAD actuel.
+- Aucun tag, release ou merge n'est créé dans cette passe.
+
+
+## 2026-12-29 — Réparation du contrôle CI Mods
+
+- Le workflow échouait dans le script d'invariants, pas dans la compilation WinUI ni dans les tests Rust/IPC/Tool.
+- Le contrôle statique attendait encore l'ancien parcours `manifests`, alors que le catalogue filtré parcourt désormais `visible` après recherche et tri.
+- Mise à jour du test d'architecture pour vérifier le parcours effectif du catalogue filtré.
+- Les résultats CI doivent être relus sur le nouveau commit ; aucune release ni fusion n'est effectuée.
+
+
+## 2026-12-29 — Durcissement de l'affichage des fiches Mods
+
+- Vérification du catalogue actuel : un manifeste JSON est présent (drag-drop-normalizer.json) et ses URL source, release et licence sont des URL HTTPS absolues.
+- La validation du catalogue impose déjà des URL HTTPS obligatoires. La fiche détaillée ajoute néanmoins une défense locale : les liens de dépôt, release et licence ne sont créés que si leur URI est absolue et en HTTPS.
+- Le lien de licence devient une action directe plutôt qu'une simple URL affichée en texte.
+- Les lignes de métadonnées vides ou composées d'espaces ne sont plus rendues, afin d'éviter des rangées sans valeur si un manifeste est construit par un autre chemin.
+- La CI du commit 35bd84d a réussi : build WinUI 3 x64, cœur Rust, service, agent, contrats IPC, runner Tool, invariants d'architecture, scripts PowerShell et intégration package.
+- Cette validation CI ne remplace pas un essai interactif sur Windows ; les fenêtres secondaires doivent encore être vérifiées en thèmes clair/sombre et sur écran compact.
+- Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Audit complémentaire du canal ModService / ModAgent
+
+- Le workflow Build validation #730 (run ID `52483781340`) a réussi sur le commit `1832a9f8943e6980eefc5604197515ea44b8155d` : compilation WinUI x64, ModCore Rust, service, agent, tests de contrats IPC, runner Tool, invariants d'architecture, scripts PowerShell et intégration package sont verts.
+- Revue statique du cycle service/agent : le service utilise un canal nommé local avec ACL explicite, refuse les clients distants, borne les messages, le nombre de clients et les requêtes, compare PID/session aux identifiants du canal, et expire les heartbeats inactifs. L'agent vérifie le chemin absolu du binaire service avant d'envoyer ses messages.
+- Point de durcissement restant : `IsTrustedAgentProcess` dans `ModService/Program.cs` valide actuellement le nom de fichier `CENTRUM.ModAgent.exe` et la session Windows, mais pas le chemin absolu ni l'identité de signature du binaire. Un autre exécutable renommé pourrait donc satisfaire ce contrôle de présence. Le canal n'expose actuellement aucune commande privilégiée d'exécution, mais ce contrôle est insuffisant comme frontière de confiance pour de futures commandes Mods.
+- La correction doit être conçue avant d'ajouter des commandes : définir une identité agent vérifiable et compatible avec les installations multi-utilisateurs/Velopack (chemin attendu fiable, identité utilisateur/session et/ou signature Authenticode), puis couvrir les cas positifs et négatifs par tests. Ne pas simplement coder en dur un chemin AppData unique dans le service LocalService.
+- Autre limite : les tests CI sont principalement compilation et tests de contrats/architecture ; ils ne prouvent pas le cycle réel SCM, les ACL sous LocalService, le multi-session, le redémarrage/upgrade ou la désinstallation sur Windows. Le protocole `docs/VALIDATION_WINDOWS_0.17.0.md` reste nécessaire.
+- Aucun changement de code service/agent n'a été effectué pendant cet audit ; aucune release, PR ou fusion créée.
+
+
+## 2026-12-29 — Drain contrôlé des connexions IPC à l'arrêt
+
+- Le run CI `52484279785` du commit documentaire `b6e303f` a été observé en cours d'exécution ; le résultat final doit être confirmé séparément.
+- Audit du cycle SCM : le serveur IPC lançait les handlers clients en fire-and-forget et pouvait signaler `Stopped` avant que tous les handlers aient terminé leur fermeture.
+- Le service suit maintenant les tâches IPC actives dans un `ConcurrentDictionary`, retire les entrées à leur terminaison et attend les handlers restants après l'arrêt du serveur, avec une limite de cinq secondes et journalisation d'un dépassement/incident.
+- Le test statique d'architecture vérifie l'enregistrement des handlers et le drain à l'arrêt. Le README du service documente le comportement.
+- Cette modification n'authentifie pas cryptographiquement l'agent. Le dépôt ne configure pas actuellement de signature Authenticode dans le workflow de release ; renforcer l'identité cryptographique exige une chaîne de signature/certificat configurée. Ne pas prétendre que le nom de fichier ou le chemin constitue une authentification forte.
+- Les scénarios SCM/IPC réels restent à exécuter sur Windows ; la compilation CI ne prouve pas le comportement réel de l'arrêt du service.
+- Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Restauration SCM au rollback et limites du callback Velopack
+
+- Le rollback de l'installation du service capture maintenant le chemin binaire SCM, le mode de démarrage, le compte, le nom affiché, la description et le paramètre DelayedAutoStart avant de modifier le service.
+- En cas d'échec après le début du remplacement, le rollback restaure le payload précédent puis réapplique les paramètres SCM capturés avant de rétablir l'état initial Running/Paused. Une restauration incomplète produit désormais le code distinct 91 ; le code 90 signifie que le rollback s'est terminé sans erreur de restauration détectée.
+- Le rétablissement de l'état Running/Paused est maintenant vérifié, y compris lorsque le service était déjà en pause avant l'échec ; l'échec de suppression d'un service nouvellement créé est également détecté.
+- L'arrêt de l'agent dans le callback de désinstallation est borné à cinq secondes ; le script élevé dispose d'un budget de vingt secondes pour rester dans la fenêtre maximale de trente secondes du callback Velopack.
+- Limite importante confirmée par la documentation Velopack : le callback `OnBeforeUninstallFastCallback` ne peut pas annuler l'opération de désinstallation. Un refus UAC ou un échec du nettoyage peut donc laisser le service/fichiers ProgramData présents alors que l'application est supprimée. Le journal temporaire indique explicitement `UNINSTALL_INCOMPLETE`.
+- La CI peut vérifier la compilation et la syntaxe PowerShell, mais ne valide pas la restauration réelle de paramètres SCM, le comportement UAC ni la désinstallation sur Windows. P0-07 et P1-01 restent bloquants pour déclarer ce parcours fiable.
+- Référence officielle : https://docs.velopack.io/integrating/hooks (FastCallback : 30 secondes, aucun mécanisme de cancellation).
+- Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Callback de désinstallation Velopack rendu non interactif
+
+- Le run CI 52485592478 du commit d1a5449 échouait à l'analyse PowerShell : deux messages de rollback contenaient des apostrophes typographiques dans des chaînes délimitées par apostrophes simples. Les chaînes ont été passées en guillemets doubles ; le contrôle CI des scripts embarqués détecte ce type de régression.
+- Le callback OnBeforeUninstallFastCallback n'ouvre désormais plus de demande UAC : le script de nettoyage est lancé sans Verb=runas, sans fenêtre, avec redirection des sorties et un délai de 18 secondes.
+- Cette correction respecte le contrat non interactif du FastCallback, mais ne résout pas à elle seule le retrait du service système lorsque Velopack lance le callback avec un jeton utilisateur standard. L'échec de droits est consigné en UNINSTALL_INCOMPLETE ; le service peut rester présent.
+- Le Setup Velopack standard est per-user, tandis que ModService est un service système. Une suppression fiable exige une étape de désinstallation réellement élevée ou une refonte de cette frontière. Le MSI Velopack ne doit pas être considéré comme une solution sans vérification : les hooks MSI per-machine peuvent également s'exécuter sans élévation.
+- Le workflow actuel ne produit pas de MSI ni de custom action privilégiée. P0-07 reste bloquant ; aucune release, aucun tag ni merge.
+
+
+## 2026-12-29 — Désinstallation autonome du service pour le callback Velopack
+
+- CI précédente confirmée : le run Build validation #735 (ID 52486330664) sur a7763da est terminé avec success.
+- Le FastCallback Velopack ne peut ni afficher une UI ni demander une élévation ; le service Windows système ne doit donc pas dépendre d'un script runas pendant ce callback.
+- Le protocole IPC accepte désormais service.uninstall. Le service vérifie le SID réel du client via NamedPipeServerStream.RunAsClient et le compare au SID propriétaire enregistré dans ProgramData. Il marque sa propre entrée SCM pour suppression avec OpenService(..., DELETE), puis signale son arrêt.
+- Le script d'installation élevé configure SERVICE_SID_TYPE_UNRESTRICTED et ajoute au DACL SCM une ACE limitée à DELETE pour le SID virtuel du service. Le droit n'est pas accordé au groupe Users ni au compte générique LocalService.
+- Le propriétaire initial est conservé lors des mises à jour dans .centrum-install-owner. Sur le payload ProgramData, il reçoit lecture + suppression (DELETE/DELETE_CHILD) mais pas écriture ; le binaire reste non modifiable par le propriétaire depuis son compte utilisateur.
+- Le callback Velopack envoie la demande IPC, attend la sortie du processus, vérifie que l'entrée SCM a disparu, valide le marqueur, le SID propriétaire et l'absence de reparse points, puis supprime le payload. Aucun UAC, aucun script PowerShell externe.
+- Les installations antérieures à cette migration doivent d'abord faire installer/mettre à jour le service par le mécanisme Mods pour recevoir le fichier SID propriétaire et les ACL dédiées. Sinon, l'opération échoue de façon sûre et le log indique UNINSTALL_INCOMPLETE.
+- CI à lancer sur ce commit ; les tests réels restent impératifs : SID du service dans le jeton LocalService, droit SCM DELETE, impersonation pipe avec utilisateur propriétaire/non propriétaire, suppression différée de l'entrée SCM, suppression NTFS avec ACL Delete-only, migration d'une installation précédente et refus sûr en cas d'échec. P0-07 reste bloquant jusqu'à ces tests.
+- Référence Velopack : https://docs.velopack.io/integrating/hooks — le callback ne peut ni afficher d'UI ni annuler la désinstallation et reste borné à 30 secondes.
+- Aucun tag, release ou merge créé.
+
+- Durcissement complémentaire : le SID propriétaire est capturé dans le processus CENTRUM avant l'élévation UAC puis transmis au script élevé ; on ne déduit pas le propriétaire du compte éventuellement saisi dans la boîte UAC. Une mise à jour est refusée si le SID du compte appelant diffère du propriétaire déjà enregistré, afin d'éviter qu'un autre utilisateur prenne le contrôle du service global.
+- Le contrôle d'absence SCM est conservateur : seul le code Win32 1060 est interprété comme « service absent » ; délai, erreur d'accès ou autre code laisse le service en état incertain et bloque la suppression du payload.
+
+
+## 2026-12-29 — Correction du contrôle de syntaxe PowerShell après refonte Velopack
+
+- Le run CI Build validation #745 (ID `52488609961`) a compilé l'application WinUI x64, le service et l'agent Mods ; les tests Rust, IPC, Tool et invariants d'architecture ont réussi.
+- L'unique échec provenait d'un contrôle CI obsolète : il attendait deux scripts PowerShell interpolés dans `ModServiceInstaller.cs`, alors que la refonte du callback Velopack a supprimé le script de désinstallation externe et conservé un seul script embarqué d'installation. Le script de récupération MSI reste vérifié séparément depuis `scripts/Remove-CentrumModService.ps1`.
+- Le workflow vérifie désormais exactement un script embarqué d'installation et le script de récupération externe. Ce changement ajuste le test au nouvel agencement ; il ne modifie pas le code d'installation ou de désinstallation.
+- Le nouveau run CI doit confirmer la correction. Les tests SCM, ACL, SID, Named Pipe et désinstallation restent à réaliser sur Windows réel.
+- Aucun tag, release ou merge créé.
+
+
+## 2026-12-29 — Récupération contrôlée d'un service Mods arrêté à la désinstallation
+
+- Le workflow Build validation #746 (run ID `52490466671`) a réussi sur le commit `e44bc9185dc3834bc656058043f594fa0ba206f4` ; compilation WinUI x64, service, agent, tests et contrôles d'architecture sont terminés avec succès.
+- Le callback Velopack peut désormais traiter le cas d'un service arrêté, mais uniquement après validation du marqueur CENTRUM, du SID propriétaire courant, de la présence du binaire et de l'absence de points de réanalyse.
+- Le script d'installation accorde au seul SID propriétaire le droit SCM START (`RP`) ; le SID virtuel du service conserve le droit DELETE (`SD`). Aucun droit STOP, CHANGE_CONFIG ou écriture sur le binaire n'est ajouté au propriétaire.
+- Le callback interroge l'état SCM via API Win32. Il démarre seulement l'état Stopped, attend un état StartPending/Running dans une fenêtre de quatre secondes, puis utilise l'IPC propriétaire authentifié pour demander l'auto-suppression. Un service StopPending, désactivé, inaccessible ou non prêt est laissé intact.
+- Budgets resserrés : arrêt agent 5 s, démarrage SCM 4 s, IPC 6 s, attente de suppression 8 s. Ces délais gardent une marge théorique sous les 30 secondes du FastCallback, mais les appels SCM et l'I/O doivent encore être mesurés sur Windows réel.
+- Le script d'architecture vérifie le démarrage conditionnel, le contrôle propriétaire préalable et la limitation des droits SCM.
+- Risques non couverts par CI : interprétation effective de l'ACE RP pour un SID utilisateur standard, démarrage du service depuis un callback Velopack non élevé, délais SCM sur machine lente, pipe prêt après démarrage et suppression différée de l'entrée SCM. Exécuter les scénarios Windows de `docs/VALIDATION_WINDOWS_0.17.0.md` avant toute release.
+- Aucun tag, release, PR ou merge créé.
+
+
+## 2026-12-29 — Tolérance au délai de disponibilité du pipe IPC
+
+- Après démarrage SCM, l'état `RUNNING` peut précéder de peu l'ouverture effective du listener IPC. Le client de désinstallation réessaie maintenant la connexion avec de nouveaux handles pendant 5,5 secondes maximum, dans le timeout global de six secondes.
+- La vérification du processus serveur (chemin exact du binaire) reste obligatoire avant l'envoi de `service.uninstall`. Les retries ne rejouent jamais une commande après connexion.
+- Les tests d'architecture vérifient la présence du retry et son budget. Le workflow CI doit confirmer la compilation ; le comportement de timing reste à tester sur Windows réel.
+
+
+## 2026-12-29 — Refonte catalogue Mods et cohérence des modales
+
+Branche : `FRONTEND-iA` uniquement. Aucun tag ni release créé.
+
+### Modifications
+- Catalogue Mods converti en grille adaptative à une ou deux colonnes selon la largeur disponible, avec cartes alignées, métadonnées lisibles, résumé limité et état vide explicite.
+- Le recalcul de la grille est déclenché par le redimensionnement de la zone de page ; le catalogue est également reconstruit au changement de thème.
+- Toutes les boîtes de dialogue natives utilisées par MainWindow passent par `ShowThemedDialogAsync`, qui impose le thème choisi dans CENTRUM et applique une surface, un texte et une bordure cohérents.
+- `UpdateCenterDialog` applique sa propre palette claire/sombre et écoute `ActualThemeChanged`.
+- `ModDetailsWindow` utilise une vraie surface de page adaptée au thème au lieu de laisser le fond entièrement transparent ; les cartes et textes suivent le thème demandé.
+- Le catalogue conserve la recherche, le tri, les métadonnées de provenance et les liens vers les fiches détaillées.
+
+### Commits
+- `93de4dd1` — grille adaptative Mods et premières corrections de thème.
+- `a4937116` — palette commune pour les modales.
+- `c5002031` — suppression d'un recalcul redondant pendant les changements de layout.
+
+### Limites fonctionnelles
+- Le service Windows et l'agent de session existent, mais ne constituent pas encore un runtime général pour tous les modèles d'extensions.
+- Le modèle Tool reste volontairement limité à une liste d'actions déclaratives ; ne pas charger arbitrairement de DLL ou d'exécutables tiers.
+- Mise à jour/rollback des packages, restauration depuis quarantaine, signatures Authenticode, authentification cryptographique de l'agent et tests d'intégration Windows réels restent distincts de cette passe UI.
+- Le menu de notification et le badge de compteur doivent encore être validés visuellement sur une session Windows réelle.
+- Le workflow du commit final `c5002031` doit être vert avant installation ou publication.
+
+
+## 2026-12-29 — Correctif CI, modales globales et badge de navigation
+
+- Le workflow 52504369090 a révélé que le contrôle d'architecture cherchait l'ancien parcours `foreach (ModManifest manifest in visible)`, alors que le catalogue responsive itère désormais sur la collection filtrée/triée `items`. Le test a été aligné sur le code actuel, sans supprimer l'invariant.
+- Les ContentDialogs de MainWindow (retrait de package, confirmations, sauvegarde, raccourcis et centre de mise à jour) utilisent désormais `ShowThemedDialogAsync`. Le seul appel direct restant est à l'intérieur de cette méthode d'abstraction.
+- Le compteur dans la navigation Paramètres utilise le contrôle natif WinUI `NavigationViewItem.InfoBadge` plutôt qu'une grille personnalisée dans le contenu de l'élément. Cela permet le placement natif en mode panneau développé et compact.
+- Les invariants CI vérifient maintenant le conteneur InfoBadge et la liaison du compteur.
+- Les crédits XAML comprennent déjà .NET 11, Windows App SDK / WinUI 3, Velopack, Rust, Serde, Serde JSON, SHA-2 et zip ; aucune entité tierce supplémentaire n'a été ajoutée sans dépendance correspondante.
+- Le mapping de version est intentionnel : SemVer publique `0.17.0` ↔ package Velopack `1.17.0`. La version affichée doit être `0.17.0`, tandis que la version technique du package reste `1.17.0`. Ne pas supprimer ce pont historique.
+- La fondation service/agent est présente, mais l'agent actuel envoie un heartbeat et le runner Tool n'autorise que des actions déclaratives `show_message`. Aucun exécutable tiers ni module natif n'est chargé. La gestion complète d'extensions résidentes ou natives n'est pas déclarée terminée.

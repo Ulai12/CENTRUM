@@ -6,6 +6,7 @@ using Microsoft.Win32.SafeHandles;
 using Centrum.Mods.Contracts;
 using System.Text;
 using System.Text.Json;
+using System.Security.Principal;
 
 namespace Centrum.ModService;
 
@@ -26,7 +27,12 @@ internal static class Program
     private const uint ControlShutdown = 0x00000005;
     private const int ErrorFailedServiceControllerConnect = 1063;
     private static readonly ConcurrentDictionary<uint, AgentPresence> Agents = new();
+    private static readonly ConcurrentDictionary<int, Task> ClientTasks = new();
+    private static int _nextClientTaskId;
+    private static int _uninstallRequested;
     private static readonly object LogLock = new();
+    private static readonly string ServiceDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Mods", "Service");
+    private static readonly string InstallOwnerSidPath = Path.Combine(ServiceDirectory, ".centrum-install-owner");
     private static readonly string LogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CENTRUM", "Logs", "Mods", "ModService.log");
     private static readonly SemaphoreSlim ClientSlots = new(MaxConcurrentClients, MaxConcurrentClients);
     private static readonly ServiceMainDelegate ServiceMainCallback = ServiceMain;
@@ -79,6 +85,7 @@ internal static class Program
         catch (OperationCanceledException) { }
         catch (IOException) { }
 
+        DrainClientTasks(TimeSpan.FromSeconds(5));
         ReportStatus(ServiceStopped, 0, 0);
         Log("Service stopped cleanly.");
     }
@@ -140,7 +147,7 @@ internal static class Program
                     continue;
                 }
 
-                _ = HandleClientAsync(pipe, cancellationToken);
+                TrackClient(pipe, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -154,6 +161,34 @@ internal static class Program
                 if (cancellationToken.IsCancellationRequested) break;
                 await Task.Delay(500, cancellationToken);
             }
+        }
+    }
+
+    private static void TrackClient(NamedPipeServerStream pipe, CancellationToken cancellationToken)
+    {
+        int taskId = Interlocked.Increment(ref _nextClientTaskId);
+        Task task = HandleClientAsync(pipe, cancellationToken);
+        ClientTasks[taskId] = task;
+        _ = task.ContinueWith(
+            completed => ClientTasks.TryRemove(taskId, out Task? ignored),
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private static void DrainClientTasks(TimeSpan timeout)
+    {
+        Task[] activeTasks = ClientTasks.Values.ToArray();
+        if (activeTasks.Length == 0) return;
+
+        try
+        {
+            if (!Task.WhenAll(activeTasks).Wait(timeout))
+                Log($"Shutdown drain timed out with {ClientTasks.Count} IPC client handler(s) still active.");
+        }
+        catch (AggregateException ex)
+        {
+            Log($"IPC client handler fault during shutdown: {ex.Flatten()}");
         }
     }
 
@@ -204,7 +239,43 @@ internal static class Program
                             break;
                         }
 
-                        if (request.Type == "agent.heartbeat")
+                        if (request.Type == "service.uninstall")
+                        {
+                            if (clientSessionId == 0 || !IsAuthorizedUninstallClient(pipe, out string callerSid))
+                            {
+                                Log($"Rejected unauthorized service uninstall request. PID={clientProcessId}; Session={clientSessionId}.");
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                    new ModServiceResponse("rejected", "running", Environment.ProcessId, Agents.Count,
+                                        "Seul le compte propriétaire de l'installation peut désinstaller le service.")));
+                                break;
+                            }
+
+                            if (Interlocked.CompareExchange(ref _uninstallRequested, 1, 0) != 0)
+                            {
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                    new ModServiceResponse("busy", "running", Environment.ProcessId, Agents.Count,
+                                        "Une désinstallation du service est déjà en cours.")));
+                                break;
+                            }
+
+                            if (!TryMarkServiceForDeletion(out int deleteError))
+                            {
+                                Interlocked.Exchange(ref _uninstallRequested, 0);
+                                Log($"Self-uninstall SCM request failed for owner SID={callerSid}; Win32Error={deleteError}.");
+                                await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                    new ModServiceResponse("error", "running", Environment.ProcessId, Agents.Count,
+                                        $"Le gestionnaire de services a refusé la suppression (code {deleteError}).")));
+                                break;
+                            }
+
+                            Log($"Service self-uninstall authorized for owner SID={callerSid}; SCM deletion marked.");
+                            await writer.WriteLineAsync(JsonSerializer.Serialize(
+                                new ModServiceResponse("ok", "stopping", Environment.ProcessId, Agents.Count,
+                                    "Suppression du service enregistrée ; arrêt en cours.")));
+                            StopSignal.Set();
+                            return;
+                        }
+                        else if (request.Type == "agent.heartbeat")
                         {
                             if (clientSessionId == 0 || !IsTrustedAgentProcess(clientProcessId, clientSessionId))
                             {
@@ -258,6 +329,80 @@ internal static class Program
         finally
         {
             ClientSlots.Release();
+        }
+    }
+
+    private static bool IsAuthorizedUninstallClient(NamedPipeServerStream pipe, out string callerSid)
+    {
+        callerSid = string.Empty;
+        try
+        {
+            string? clientSid = null;
+            pipe.RunAsClient(() =>
+            {
+                using WindowsIdentity? identity = WindowsIdentity.GetCurrent(ifImpersonating: true);
+                clientSid = identity?.User?.Value;
+            });
+
+            if (string.IsNullOrWhiteSpace(clientSid) || !File.Exists(InstallOwnerSidPath))
+                return false;
+
+            if ((File.GetAttributes(InstallOwnerSidPath) & FileAttributes.ReparsePoint) != 0)
+                return false;
+
+            string ownerSid = File.ReadAllText(InstallOwnerSidPath).Trim();
+            _ = new SecurityIdentifier(ownerSid);
+            if (!string.Equals(clientSid, ownerSid, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            callerSid = clientSid;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or System.Security.SecurityException or InvalidOperationException)
+        {
+            Log($"Uninstall caller identity validation failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    private static bool TryMarkServiceForDeletion(out int error)
+    {
+        nint manager = OpenSCManager(null, null, 0x0001); // SC_MANAGER_CONNECT
+        if (manager == 0)
+        {
+            error = Marshal.GetLastWin32Error();
+            return false;
+        }
+
+        try
+        {
+            nint service = OpenService(manager, ServiceName, 0x00010000); // DELETE
+            if (service == 0)
+            {
+                error = Marshal.GetLastWin32Error();
+                return false;
+            }
+
+            try
+            {
+                if (!DeleteService(service))
+                {
+                    error = Marshal.GetLastWin32Error();
+                    return false;
+                }
+
+                error = 0;
+                return true;
+            }
+            finally
+            {
+                CloseServiceHandle(service);
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(manager);
         }
     }
 
@@ -440,6 +585,20 @@ internal static class Program
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate uint HandlerDelegate(uint control, uint eventType, nint eventData, nint context);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenSCManager(string? machineName, string? databaseName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenService(nint serviceManager, string serviceName, uint desiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeleteService(nint serviceHandle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseServiceHandle(nint handle);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool StartServiceCtrlDispatcher([In] ServiceTableEntry[] serviceTable);

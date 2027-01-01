@@ -25,6 +25,9 @@ $checks = @(
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "fileFlagFirstPipeInstance"; Description = "premiere instance protegee" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "pipeRejectRemoteClients"; Description = "clients distants refuses" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "IsTrustedAgentProcess("; Description = "identite de agent controlee" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "private static readonly ConcurrentDictionary<int, Task> ClientTasks"; Description = "handlers IPC suivis pendant leur cycle de vie" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "TrackClient(pipe, cancellationToken)"; Description = "chaque client IPC est enregistré" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "DrainClientTasks(TimeSpan.FromSeconds(5))"; Description = "arrêt attend la fermeture des clients IPC" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "MaximumConcurrentClients"; Description = "quota de clients applique" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "MaximumMessageCharacters"; Description = "taille maximale des messages" },
     @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "MaximumRequestsPerConnection"; Description = "quota de requetes par connexion" },
@@ -67,9 +70,38 @@ $checks = @(
     @{ Kind = "Contains"; Path = ".github/workflows/build.yml"; Text = "cargo test --manifest-path native/Centrum.ModCore/Cargo.toml"; Description = "tests Rust dans la CI" },
     @{ Kind = "Contains"; Path = ".github/workflows/build.yml"; Text = "centrum_mod_core.dll"; Description = "bibliotheque Rust embarquee dans le package de validation" },
     @{ Kind = "Contains"; Path = "Mods/ModCatalog.cs"; Text = "IReadOnlyList<ModManifest> All"; Description = "catalogue central unique" },
-    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "foreach (ModManifest manifest in manifests)"; Description = "interface generee depuis le catalogue" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "ModManifest manifest = items[index]"; Description = "interface generee depuis le catalogue trie et filtre" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="ModsCatalogList"'; Description = "conteneur du catalogue dynamique" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = "<NavigationViewItem.InfoBadge>"; Description = "badge natif de navigation adapte au mode compact" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml"; Text = 'x:Name="CenteredCountInfoBadge"'; Description = "badge numerique natif sur Parametres" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "CenteredCountInfoBadge.Value = centered;"; Description = "compteur de session relie au badge natif" },
+    @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = "await ShowThemedDialogAsync(updateDialog)"; Description = "centre de mise a jour harmonise avec le theme" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "FromBase64String("; Description = "decodage des chemins sans injection PowerShell" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Get-SafeRelativePath"; Description = "copie du service compatible Windows PowerShell 5.1" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "initialServiceStartType"; Description = "capture du mode de démarrage SCM avant transaction" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "initialServicePath"; Description = "capture du chemin binaire SCM avant transaction" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "New-ItemProperty"; Description = "restauration du type DWORD DelayedAutoStart dans le registre" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback restored original SCM binary path"; Description = "restauration des paramètres SCM au rollback" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "ROLLBACK INCOMPLETE"; Description = "code distinct si le rollback ne peut pas tout restaurer" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not restore Paused state"; Description = "vérification du retour à l'état SCM en pause" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "Rollback could not confirm deletion of newly-created service"; Description = "confirmation de suppression du service créé pendant transaction" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StopCurrentInstallAgent(TimeSpan.FromSeconds(5))"; Description = "arrêt agent borné avant callback Velopack" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "RequestUninstallAsync()"; Description = "auto-suppression du service via IPC dans le callback Velopack" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "IsOwnedServicePayload(serviceDirectory"; Description = "propriété vérifiée avant tout démarrage de récupération" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "TryEnsureServiceRunning(TimeSpan.FromSeconds(4)"; Description = "démarrage conditionnel avec délai strict" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "ServiceQueryStatus | ServiceStart"; Description = "droits SCM limités à lecture d'état et démarrage" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = 'ownerStartAce = "(A;;RP;;;$installOwnerSid)"'; Description = "droit SCM START limité au SID propriétaire" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "UNINSTALL_INCOMPLETE"; Description = "échec de nettoyage explicitement journalisé" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "ContainsReparsePoint(serviceDirectory)"; Description = "refus de suppression récursive si un reparse point est présent" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "DeleteSubdirectoriesAndFiles"; Description = "ACL de suppression sans droit d’écriture du propriétaire" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "IsAuthorizedUninstallClient(pipe"; Description = "SID du propriétaire vérifié par impersonation du canal" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "TryMarkServiceForDeletion"; Description = "auto-suppression de l’entrée SCM par le service" },
+    @{ Kind = "Contains"; Path = "ModService/Program.cs"; Text = "OpenService(manager, ServiceName, 0x00010000)"; Description = "droit SCM DELETE uniquement" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "service.uninstall"; Description = "commande IPC d’auto-suppression" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "ConnectToServicePipeAsync(timeout.Token)"; Description = "reconnexion IPC bornée après démarrage du service" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceClient.cs"; Text = "totalTimeoutMilliseconds = 5500"; Description = "budget de reconnexion IPC inférieur au timeout global" },
+    @{ Kind = "NotContains"; Path = "Mods/ModServiceInstaller.cs"; Text = "[IO.Path]::GetRelativePath("; Description = "aucune API .NET moderne indisponible dans Windows PowerShell 5.1" },
+    @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "StringComparison]::OrdinalIgnoreCase"; Description = "vérification canonique du chemin source avant copie" },
     @{ Kind = "Contains"; Path = "Mods/ModServiceInstaller.cs"; Text = "S-1-5-19:(OI)(CI)M"; Description = "droits du compte de service sur les journaux" },
     @{ Kind = "Contains"; Path = "Program.cs"; Text = 'SetCurrentProcessExplicitAppUserModelID("Ulai12.CENTRUM")'; Description = "identite Windows stable" },
     @{ Kind = "Contains"; Path = "MainWindow.xaml.cs"; Text = 'RunRegistryValueName = "CENTRUM"'; Description = "nom canonique des applications de demarrage" },
@@ -117,3 +149,15 @@ foreach ($check in $checks) {
 }
 
 Write-Host "Mods architecture invariants: all checks passed."
+
+
+$uninstallSource = Get-Content "Mods/ModServiceInstaller.cs" -Raw
+$uninstallMethod = [regex]::Match($uninstallSource, 'public static void UninstallBeforeApplicationRemoval\(\).*?\n    }', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+if (-not $uninstallMethod.Success) { throw "Le callback Velopack de désinstallation est introuvable." }
+if ($uninstallMethod.Value -match 'Verb\s*=\s*"runas"|RunElevatedScript|RunUninstallCleanupScript') {
+    throw "Le callback Velopack ne doit ni demander UAC ni lancer un script externe."
+}
+if ($uninstallMethod.Value -notmatch 'RequestUninstallAsync\(\)' -or $uninstallMethod.Value -notmatch 'WaitForServiceRemoval') {
+    throw "Le callback doit utiliser le protocole d'auto-suppression et attendre l'arrêt du service."
+}
+Write-Host "Velopack uninstall callback: self-cleanup IPC non interactif vérifié."

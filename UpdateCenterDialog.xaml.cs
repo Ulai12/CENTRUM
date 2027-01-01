@@ -20,15 +20,21 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         UpdateManager manager,
         UpdateInfo update,
         string currentVersion,
-        string targetVersion)
+        string targetVersion,
+        string packageVersion,
+        ElementTheme requestedTheme = ElementTheme.Default)
     {
         InitializeComponent();
+        RequestedTheme = requestedTheme;
+        ApplyDialogTheme(requestedTheme == ElementTheme.Default ? ActualTheme : requestedTheme);
+        ActualThemeChanged += (_, _) => ApplyDialogTheme(ActualTheme);
 
         _manager = manager;
         _update = update;
 
         CurrentVersionText.Text = currentVersion;
         TargetVersionText.Text = targetVersion;
+        PackageVersionText.Text = $"Package GitHub / Velopack : {packageVersion}";
 
         Closing += (_, args) =>
         {
@@ -38,6 +44,18 @@ public sealed partial class UpdateCenterDialog : ContentDialog
         };
 
         PrimaryButtonClick += OnPrimaryButtonClick;
+    }
+
+    private void ApplyDialogTheme(ElementTheme theme)
+    {
+        bool dark = theme == ElementTheme.Dark;
+        Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            dark ? Windows.UI.Color.FromArgb(255, 27, 32, 42) : Windows.UI.Color.FromArgb(255, 250, 252, 255));
+        Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            dark ? Windows.UI.Color.FromArgb(255, 243, 245, 248) : Windows.UI.Color.FromArgb(255, 27, 36, 48));
+        BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            dark ? Windows.UI.Color.FromArgb(255, 72, 84, 102) : Windows.UI.Color.FromArgb(255, 214, 223, 234));
+        BorderThickness = new Thickness(1);
     }
 
     private async void OnPrimaryButtonClick(

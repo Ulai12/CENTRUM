@@ -110,8 +110,13 @@ Les journaux peuvent contenir des noms d'utilisateur, chemins locaux ou autres i
 Journal d'installation du service documenté :  
 `%ProgramData%\CENTRUM\Logs\ModService-install.log`
 
-Le code de sortie `90` est un code générique du bloc d'échec/rollback PowerShell ; il ne désigne pas à lui seul la cause racine. Examiner la dernière ligne `FAIL stage=...` du journal.
+Le code de sortie `90` indique qu'une transaction d'installation a échoué et que le rollback s'est terminé sans erreur de restauration détectée. Le code `91` indique que le rollback est incomplet : examiner toutes les lignes `Rollback ... failed` et ne pas relancer une installation avant d'avoir vérifié l'état du service et du dossier de sauvegarde. Examiner aussi la dernière ligne `FAIL stage=...` du journal.
 
+**Architecture de désinstallation autonome :** le callback Velopack reste non interactif et ne demande jamais UAC. Le nettoyage du service est délégué au service lui-même : pendant l'installation élevée, un SID de service dédié reçoit uniquement le droit SCM DELETE, et le SID du propriétaire reçoit sur le payload ProgramData les droits NTFS de lecture/suppression, sans droit d'écriture. Le callback envoie une commande IPC ; le service authentifie le SID réel du client par impersonation du canal, marque sa propre entrée SCM pour suppression, puis s'arrête. Le callback attend la disparition confirmée de l'entrée SCM (seul le code 1060 « service absent » est considéré comme succès ; toute autre erreur reste incertaine), vérifie le marqueur de propriété et l'absence de reparse points, puis supprime le payload. Le SID propriétaire est capturé avant l'élévation UAC ; une mise à jour par un autre compte Windows est refusée.
+
+**Migration requise :** les installations antérieures à cette architecture ne disposent pas forcément des ACL/SID nécessaires. Elles doivent d'abord mettre à jour/réinstaller le service via la page Mods. Si le service ne répond pas à la commande, si le SID propriétaire ne correspond pas, si la suppression SCM échoue ou si le processus ne s'arrête pas, le callback journalise UNINSTALL_INCOMPLETE et laisse les fichiers en place. Le callback ne tente aucun contournement UAC.
+
+**Limite restante :** ce changement élimine la dépendance à l'élévation interactive au moment de la désinstallation, mais il n'est pas encore validé sur Windows réel. Les droits SCM et NTFS, l'impersonation, la suppression différée SCM et le nettoyage du payload doivent être vérifiés dans P0-07/P1-01. Une CI verte ne suffit pas à déclarer la désinstallation garantie.
 ## 6. Critères de décision release
 
 La release `v1.17.0` reste **bloquée** tant que les points suivants ne sont pas réunis :
@@ -157,3 +162,16 @@ Décision : GO / NO-GO
 ---
 
 **Règle de publication :** ne pas lancer le workflow de release, ne pas créer le tag `v1.17.0` et ne pas publier la release avant validation explicite des scénarios bloquants.
+
+
+### Cas supplémentaires — récupération d'un service arrêté (P0-07)
+
+- Arrêter manuellement `CentrumModService`, puis lancer une désinstallation Velopack depuis le compte propriétaire : le callback doit vérifier le marqueur/SID, démarrer le service dans la limite de quatre secondes, envoyer `service.uninstall`, puis confirmer la disparition SCM.
+- Refaire le test depuis un autre compte Windows : aucun démarrage ni retrait ne doit être autorisé.
+- Retirer temporairement le fichier `.centrum-install-owner` ou invalider le marqueur dans un environnement de test : le callback doit refuser le démarrage et conserver le service/payload.
+- Tester un service désactivé, en `StopPending`, ou qui échoue au démarrage : le callback doit abandonner proprement et inscrire `UNINSTALL_INCOMPLETE`.
+- Vérifier avec `sc.exe sdshow CentrumModService` que le SID propriétaire possède uniquement l'ACE `RP` ajoutée par CENTRUM pour le démarrage, et que le SID virtuel `NT SERVICE\\CentrumModService` possède l'ACE `SD` d'auto-suppression. Confirmer l'absence de droits `WP` (STOP), `DC` (CHANGE_CONFIG) et d'écriture NTFS pour le propriétaire.
+- Mesurer la durée totale du callback sur une machine lente : elle doit rester strictement inférieure à 30 secondes, avec marge. La CI ne valide pas ce critère temporel réel.
+
+
+- Après récupération d'un service arrêté, vérifier le cas où SCM annonce `RUNNING` avant que le listener du pipe soit prêt : le client doit réessayer dans sa fenêtre bornée, valider le chemin du processus serveur, puis envoyer une seule commande de désinstallation.

@@ -57,8 +57,11 @@
         <StackPanel Grid.Column="2" Spacing="3">
           <TextBlock Text="NOUVELLE VERSION" FontSize="10" FontWeight="SemiBold"
                      Foreground="{ThemeResource SecondaryTextBrush}" />
-          <TextBlock x:Name="TargetVersionText" Text="0.000" FontSize="14"
+          <TextBlock x:Name="TargetVersionText" Text="0.17.0" FontSize="14"
                      FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+          <TextBlock x:Name="PackageVersionText" Text="Package GitHub : 1.17.0"
+                     FontSize="10" Foreground="{ThemeResource SecondaryTextBrush}"
+                     TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
     </Border>
