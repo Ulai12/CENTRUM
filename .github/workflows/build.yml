@@ -53,6 +53,47 @@ jobs:
           Copy-Item -LiteralPath $library -Destination (Join-Path $native.FullName 'centrum_mod_core.dll') -Force
           Write-Host "CENTRUM ModCore Rust intégré au package de validation."
 
+      - name: Intégrer le compilateur C++ autonome CENTRUM
+        shell: pwsh
+        run: |
+          $version = '20261215'
+          $archiveName = "llvm-mingw-$version-ucrt-x86_64.zip"
+          $archivePath = Join-Path $env:RUNNER_TEMP $archiveName
+          $archiveUrl = "https://github.com/mstorsjo/llvm-mingw/releases/download/$version/$archiveName"
+          Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath
+          $expectedHash = '3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797'
+          $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "Empreinte SHA-256 invalide pour llvm-mingw : $actualHash"
+          }
+          $extractRoot = Join-Path $env:RUNNER_TEMP 'centrum-llvm-mingw'
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $extractRoot -Force
+          $compiler = Get-ChildItem -LiteralPath $extractRoot -Filter 'clang++.exe' -File -Recurse |
+            Where-Object { $_.Directory.Name -eq 'bin' } |
+            Select-Object -First 1
+          if (-not $compiler) {
+            throw 'clang++.exe absent de l’archive LLVM-MinGW vérifiée.'
+          }
+          $compilerRoot = $compiler.Directory.Parent.FullName
+          $destination = New-Item -ItemType Directory -Force -Path 'artifacts/publish/Tools/Compiler'
+          Copy-Item -Path (Join-Path $compilerRoot '*') -Destination $destination.FullName -Recurse -Force
+          $bundledCompiler = Join-Path $destination.FullName 'bin/clang++.exe'
+          if (-not (Test-Path -LiteralPath $bundledCompiler -PathType Leaf)) {
+            throw 'Le compilateur CENTRUM n’a pas été copié au chemin attendu.'
+          }
+          $smokeSource = Join-Path $env:RUNNER_TEMP 'centrum-compiler-smoke.cpp'
+          $smokeOutput = Join-Path $env:RUNNER_TEMP 'centrum-compiler-smoke.dll'
+          @'
+          #include <windows.h>
+          BOOL WINAPI DllMain(HINSTANCE, DWORD, LPVOID) { return TRUE; }
+          '@ | Set-Content -LiteralPath $smokeSource -Encoding ascii
+          & $bundledCompiler -std=c++23 --target=x86_64-w64-windows-gnu -shared -O2 $smokeSource -o $smokeOutput -luser32 -lkernel32
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $smokeOutput -PathType Leaf)) {
+            throw 'Le test de compilation DLL x64 avec le compilateur intégré a échoué.'
+          }
+          Write-Host "Compilateur CENTRUM intégré et testé : $bundledCompiler"
+          Write-Host "DLL smoke test : $smokeOutput"
+
       - name: Compiler le service Mods
         shell: pwsh
         run: dotnet publish ModService/Centrum.ModService.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/mod-service
