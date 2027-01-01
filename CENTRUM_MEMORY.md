@@ -1141,3 +1141,49 @@ Branche : `FRONTEND-iA` uniquement. Aucun tag ni release créé.
 - Les crédits XAML comprennent déjà .NET 11, Windows App SDK / WinUI 3, Velopack, Rust, Serde, Serde JSON, SHA-2 et zip ; aucune entité tierce supplémentaire n'a été ajoutée sans dépendance correspondante.
 - Le mapping de version est intentionnel : SemVer publique `0.17.0` ↔ package Velopack `1.17.0`. La version affichée doit être `0.17.0`, tandis que la version technique du package reste `1.17.0`. Ne pas supprimer ce pont historique.
 - La fondation service/agent est présente, mais l'agent actuel envoie un heartbeat et le runner Tool n'autorise que des actions déclaratives `show_message`. Aucun exécutable tiers ni module natif n'est chargé. La gestion complète d'extensions résidentes ou natives n'est pas déclarée terminée.
+
+
+## 2027-01-01 — Compilateur autonome, journal des versions et localisation FR/EN
+
+- Branche de travail : `FRONTEND-iA`.
+- HEAD observé après cette passe : `ab3c831821087e202441d05465cbceedb2358445`.
+- Aucun changement volontaire sur `main`.
+- Le PR #17 avait déjà été fusionné dans `main` avant cette intervention ; les changements de cette passe ont été écrits directement sur `FRONTEND-iA`.
+
+### Compilateur C++ autonome
+- `Mods/ModCodeCompiler.cs` recherche désormais en priorité `Tools/Compiler/bin/clang++.exe` sous le répertoire de l'application.
+- Le compilateur embarqué est identifié comme `CENTRUM C++ Compiler (LLVM-MinGW)` et utilise la cible Windows x64 GNU.
+- Les toolchains Windhawk, LLVM, MinGW et MSVC restent des solutions de repli.
+- `.github/workflows/build.yml` et `.github/workflows/release.yml` téléchargent LLVM-MinGW UCRT x64 version `20261215`, vérifient le SHA-256 attendu `3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797`, copient la toolchain dans `Tools/Compiler` et lancent un test de compilation DLL x64.
+- L'archive est volumineuse (environ 191 MB). La taille finale du package Velopack et l'impact sur les mises à jour doivent être mesurés.
+- La validation GitHub Actions du commit `35b089d91d140e6232939194b620d0a902527f2f` était encore en cours lors de la dernière vérification ; l'étape de publication .NET était en cours et le test du compilateur intégré n'avait pas encore été atteint. Ne pas déclarer le compilateur validé avant le résultat final du workflow.
+
+### Journal des modifications
+- Ajout d'une entrée de navigation `changelog` et d'une page dédiée dans `MainWindow.xaml`.
+- La page affiche les principaux changements de la version 0.17.0 et renvoie vers les notes détaillées.
+- Ajout de `docs/releases/0.018.md` comme document de préparation, explicitement non publiable avant les validations restantes.
+- Le workflow de release choisit désormais le fichier de notes selon la version publique (par exemple 0.18.0 → `docs/releases/0.018.md`).
+
+### Localisation
+- Ajout de `LanguageSelector` dans les paramètres, avec français et anglais.
+- Le choix est conservé dans `%LOCALAPPDATA%\\Centrum\\language.txt`.
+- Ajout de `LocalizationService.cs` et d'une première couverture des textes statiques XAML, y compris navigation, tableau de bord, règles, paramètres, mods, crédits et journal.
+- La localisation est réappliquée après la navigation pour couvrir les éléments dynamiques ajoutés aux pages.
+- Limite connue : les textes dynamiques générés dans les boîtes de dialogue, les messages d'état et certaines fenêtres secondaires ne sont pas encore intégralement localisés. Ne pas annoncer une couverture totale tant que ces cas ne sont pas traités et testés.
+- Une vérification statique des libellés XAML a trouvé 227 valeurs distinctes, dont les noms propres, nombres et termes techniques qui restent volontairement inchangés ; les libellés visibles principaux sont couverts par le dictionnaire.
+
+### Commits notables
+- `45aa281d560861f9ce2e41d02888ce4810945ee6` — détection et invocation du compilateur CENTRUM embarqué.
+- `e3e50b3a47f36a6c06b9aebdbe2418f3f3f48968` — toolchain intégrée au build de validation.
+- `86f6869be3ff6289c1282a941e842c2fcadb315c` — toolchain intégrée au workflow de release.
+- `505f10f54dec287926d0f8689e0922ee5cc79bc5` / `3043de85c4115808130dd0e0a3c331858d30bfff` — page Change Log et navigation.
+- `bb622ccbfbd8bba735af3896ac26bab35b60e0e1` / `6ae03e74919049fe4c23978b46d52e465c285d27` / `b2477fec8e9a1fbf65fce1696f3b448ac99f69b4` — sélecteur de langue et première couche de localisation.
+- `36b8b80ad665e2156f4f08db7a38de5cd5123343` / `ba8b10c59c1209f5354cf744406a08fa089738bf` / `ab3c831821087e202441d05465cbceedb2358445` — extension du dictionnaire, traduction des infobulles et réapplication après navigation.
+
+### À faire avant livraison
+- Attendre le résultat du dernier build GitHub Actions de `FRONTEND-iA` et corriger toute erreur.
+- Vérifier que le package de validation contient `Tools/Compiler/bin/clang++.exe` et que le smoke test DLL x64 réussit.
+- Tester sur Windows réel avec Windhawk absent, puis vérifier la compilation d'un mod de test et le chargement prévu par le runtime CENTRUM.
+- Compléter les traductions des dialogues, messages dynamiques et fenêtres secondaires ; vérifier le changement de langue et sa persistance après redémarrage.
+- Tester la page Change Log et la navigation en mode compact et développé.
+- Ne pas publier de release tant que les validations Windows réelles et la taille finale du package ne sont pas confirmées.
