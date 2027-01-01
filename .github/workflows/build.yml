@@ -79,7 +79,7 @@ jobs:
           Copy-Item -Path (Join-Path $compilerRoot '*') -Destination $destination.FullName -Recurse -Force
           $bundledCompiler = Join-Path $destination.FullName 'bin/clang++.exe'
           if (-not (Test-Path -LiteralPath $bundledCompiler -PathType Leaf)) {
-            throw 'Le compilateur CENTRUM n’a pas été copié au chemin attendu.'
+            throw "Le compilateur CENTRUM n'a pas été copié au chemin attendu."
           }
           $smokeSource = Join-Path $env:RUNNER_TEMP 'centrum-compiler-smoke.cpp'
           $smokeOutput = Join-Path $env:RUNNER_TEMP 'centrum-compiler-smoke.dll'
