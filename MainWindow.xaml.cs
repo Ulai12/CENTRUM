@@ -1826,7 +1826,7 @@ public sealed partial class MainWindow : Window
                     {
                         using Process process = Process.GetProcessById(checked((int)entry.ProcessId));
                         if (process.SessionId == sessionId && process.MainWindowHandle != 0)
-                            activeNames.Add($"{entry.ProcessName}.exe");
+                            activeNames.Add(entry.ProcessName);
                     }
                     catch
                     {
