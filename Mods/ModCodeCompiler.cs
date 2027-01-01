@@ -19,7 +19,8 @@ public sealed record DetectedCppCompiler(
     string ExecutablePath,
     string DisplayName,
     string? WorkingDirectory = null,
-    bool IsWindhawkToolchain = false);
+    bool IsWindhawkToolchain = false,
+    bool IsBundledToolchain = false);
 
 public sealed record CppCompileResult(bool Success, string CompilerName, string OutputLog);
 
@@ -54,6 +55,11 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 
     public static DetectedCppCompiler? DetectCompiler()
     {
+        // La toolchain CENTRUM est prioritaire et distribuée avec l'application.
+        DetectedCppCompiler? bundledCompiler = FindBundledCompiler();
+        if (bundledCompiler is not null)
+            return bundledCompiler;
+
         // Windhawk expose son toolchain sous <Windhawk>\\Compiler\\bin.
         // WINDHAWK_COMPILER_PATH est défini par Windhawk pour ses processus éditeur.
         DetectedCppCompiler? windhawkCompiler = FindWindhawkCompiler();
@@ -80,6 +86,21 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             return new DetectedCppCompiler(CppCompilerKind.Msvc, cl, "MSVC cl.exe");
 
         return null;
+    }
+
+    private static DetectedCppCompiler? FindBundledCompiler()
+    {
+        string compilerRoot = Path.Combine(AppContext.BaseDirectory, "Tools", "Compiler");
+        string executable = Path.Combine(compilerRoot, "bin", "clang++.exe");
+        if (!File.Exists(executable))
+            return null;
+
+        return new DetectedCppCompiler(
+            CppCompilerKind.Clang,
+            executable,
+            "CENTRUM C++ Compiler (LLVM-MinGW)",
+            compilerRoot,
+            IsBundledToolchain: true);
     }
 
     private static DetectedCppCompiler? FindWindhawkCompiler()
@@ -217,7 +238,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
                 ?? Path.GetDirectoryName(fullSourcePath)!
         };
 
-        if (compiler.IsWindhawkToolchain)
+        if (compiler.IsWindhawkToolchain || compiler.IsBundledToolchain)
         {
             string compilerBin = Path.GetDirectoryName(compiler.ExecutablePath)!;
             string currentPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
@@ -228,6 +249,24 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 
         switch (compiler.Kind)
         {
+            case CppCompilerKind.Clang when compiler.IsBundledToolchain:
+                // llvm-mingw embarque Clang, le runtime MinGW-w64 et les bibliothèques Windows.
+                // Le compilateur fonctionne depuis le répertoire Tools/Compiler sans installation externe.
+                startInfo.ArgumentList.Add("-std=c++23");
+                startInfo.ArgumentList.Add("--target=x86_64-w64-windows-gnu");
+                startInfo.ArgumentList.Add("-DUNICODE");
+                startInfo.ArgumentList.Add("-D_UNICODE");
+                startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
+                startInfo.ArgumentList.Add("-D_WIN32_WINNT=0x0A00");
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add(fullSourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(fullOutputPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
             case CppCompilerKind.Clang when compiler.IsWindhawkToolchain:
                 // La toolchain Windhawk est une distribution Clang/MinGW autonome.
                 // On fixe explicitement la cible GNU x64 et le répertoire racine pour
