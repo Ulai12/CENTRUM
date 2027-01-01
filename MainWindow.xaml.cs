@@ -814,6 +814,9 @@ public sealed partial class MainWindow : Window
         {
             _ = RefreshModInfrastructureStatusAsync();
         }
+
+        // Les éléments construits dynamiquement doivent recevoir la langue active eux aussi.
+        LocalizationService.Apply(Root, _useEnglish);
     }
 
     private void BuildModsCatalog()
