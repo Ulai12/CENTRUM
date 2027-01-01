@@ -215,6 +215,16 @@ internal static class LocalizationService
             ["CENTRUM · INFORMATIONS"] = "CENTRUM · INFORMATION",
             ["CENTRUM MODS & ARCHITECTURES"] = "CENTRUM MODS & ARCHITECTURE",
             ["COMPORTEMENT DU CENTRAGE"] = "CENTERING BEHAVIOR",
+            ["Service"] = "Service",
+            ["ModCore Rust"] = "Rust ModCore",
+            ["Agent session"] = "Session agent",
+            ["CENTRUM 0.17.0"] = "CENTRUM 0.17.0",
+            ["• Introduction du cœur natif CENTRUM ModCore en Rust et de son pont C#."] = "• Introduced the native CENTRUM ModCore in Rust and its C# bridge.",
+            ["• Catalogue de mods JSON avec validation, contrôle des chemins et vérification SHA-256."] = "• JSON mod catalog with validation, path checks, and SHA-256 verification.",
+            ["• Service Mods et agent de session avec contrats IPC partagés et heartbeat."] = "• Mods service and session agent with shared IPC contracts and heartbeat.",
+            ["• Améliorations de la fiabilité du démarrage, de l’icône de notification et des raccourcis."] = "• Improved startup reliability, notification icon behavior, and shortcuts.",
+            ["• Validation renforcée des manifestes et des packages ; meilleure gestion des erreurs et des replis."] = "• Stronger manifest and package validation, with improved error handling and fallbacks.",
+            ["• Vérifications CI du package, des composants Mods et de la ressource PRI WinUI."] = "• CI checks for the package, Mods components, and WinUI PRI resource.",
         };
 
     private static readonly IReadOnlyDictionary<string, string> EnglishToFrench =
@@ -266,6 +276,12 @@ internal static class LocalizationService
         {
             toggleSwitch.OnContent = Translate(toggleSwitch.OnContent?.ToString() ?? string.Empty);
             toggleSwitch.OffContent = Translate(toggleSwitch.OffContent?.ToString() ?? string.Empty);
+        }
+
+        if (element is FrameworkElement frameworkElement &&
+            ToolTipService.GetToolTip(frameworkElement) is string toolTip)
+        {
+            ToolTipService.SetToolTip(frameworkElement, Translate(toolTip));
         }
     }
 }
