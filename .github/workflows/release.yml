@@ -94,6 +94,10 @@ jobs:
 
           Write-Output "Public version: $displayVersion; package version: $packageVersion"
           "display=$displayVersion" >> $env:GITHUB_OUTPUT
+          $displayParts = $displayVersion.Split('.')
+          if ($displayParts.Count -ne 3) { throw "Invalid display version for release notes: $displayVersion" }
+          $notesFile = "docs/releases/0.{0:D3}.md" -f [int]$displayParts[1]
+          "notes_file=$notesFile" >> $env:GITHUB_OUTPUT
           "package=$packageVersion" >> $env:GITHUB_OUTPUT
 
       - name: Publish self-contained app
@@ -261,5 +265,5 @@ jobs:
           name: CENTRUM ${{ steps.version.outputs.display }}
           tag_name: v${{ steps.version.outputs.package }}
           target_commitish: ${{ github.sha }}
-          body_path: docs/releases/0.017.md
+          body_path: ${{ steps.version.outputs.notes_file }}
           files: Releases/*
