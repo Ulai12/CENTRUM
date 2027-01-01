@@ -7,9 +7,17 @@ using Centrum.Mods.Contracts;
 
 namespace Centrum.Mods;
 
+public sealed record ModServiceStatusInfo(bool IsAvailable, int? ServiceProcessId, int ConnectedAgents, string Message);
+
 public static class ModServiceClient
 {
     public static async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+    {
+        var status = await GetStatusAsync(cancellationToken);
+        return status.IsAvailable;
+    }
+
+    public static async Task<ModServiceStatusInfo> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -17,24 +25,69 @@ public static class ModServiceClient
             timeout.CancelAfter(TimeSpan.FromSeconds(ModServiceContract.ClientResponseTimeoutSeconds));
             using var pipe = new NamedPipeClientStream(".", ModServiceProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
             await pipe.ConnectAsync(1200, timeout.Token);
-            if (!IsTrustedServiceServer(pipe)) return false;
+            if (!IsTrustedServiceServer(pipe))
+                return new(false, null, 0, "Identité du service non vérifiée.");
             using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
             await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
 
             var request = new ModServiceRequest("status", Environment.ProcessId, Process.GetCurrentProcess().SessionId);
             await writer.WriteLineAsync(JsonSerializer.Serialize(request));
             string? responseLine = await reader.ReadLineAsync(timeout.Token);
-            if (string.IsNullOrWhiteSpace(responseLine)) return false;
+            if (string.IsNullOrWhiteSpace(responseLine))
+                return new(false, null, 0, "Le service a fermé le canal sans réponse.");
 
             var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
-            return response is not null
+            bool ok = response is not null
                 && ModServiceContract.SupportsProtocolVersion(response.ProtocolVersion)
                 && response.Status == "ok"
                 && response.ServiceState == "running";
+
+            return ok
+                ? new(true, response!.ServiceProcessId, response.ConnectedAgents, response.Message ?? "Service opérationnel.")
+                : new(false, null, 0, response?.Message ?? "Réponse du service incompatible.");
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or JsonException or OperationCanceledException)
         {
-            return false;
+            return new(false, null, 0, "Canal local indisponible.");
+        }
+    }
+
+    public static Task<(bool Success, string Message)> InjectDllViaServiceAsync(int processId, string dllPath, CancellationToken cancellationToken = default) =>
+        SendDllIpcAsync("dll.inject", processId, dllPath, cancellationToken);
+
+    public static Task<(bool Success, string Message)> EjectDllViaServiceAsync(int processId, string dllPath, CancellationToken cancellationToken = default) =>
+        SendDllIpcAsync("dll.eject", processId, dllPath, cancellationToken);
+
+    private static async Task<(bool Success, string Message)> SendDllIpcAsync(string type, int processId, string dllPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            using var pipe = new NamedPipeClientStream(".", ModServiceProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+            await pipe.ConnectAsync(1500, timeout.Token);
+            if (!IsTrustedServiceServer(pipe))
+                return (false, "Identité du service non vérifiée.");
+
+            using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
+
+            string payload = JsonSerializer.Serialize(new { ProcessId = processId, DllPath = dllPath });
+            var request = new ModServiceRequest(type, Environment.ProcessId, Process.GetCurrentProcess().SessionId, payload);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(request));
+            string? responseLine = await reader.ReadLineAsync(timeout.Token);
+            if (string.IsNullOrWhiteSpace(responseLine))
+                return (false, "Le service n'a pas répondu.");
+
+            var response = JsonSerializer.Deserialize<ModServiceResponse>(responseLine);
+            if (response is null || !ModServiceContract.SupportsProtocolVersion(response.ProtocolVersion))
+                return (false, "Réponse IPC incompatible.");
+
+            return (response.Status == "ok", response.Message ?? "Opération terminée.");
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or JsonException or OperationCanceledException)
+        {
+            return (false, $"Service indisponible : {ex.Message}");
         }
     }
 

@@ -5,7 +5,9 @@
     Title="Mise à jour de CENTRUM"
     PrimaryButtonText="Télécharger la mise à jour"
     CloseButtonText="Plus tard"
-    DefaultButton="Primary">
+    DefaultButton="Primary"
+    Background="{ThemeResource CardSurfaceBrush}"
+    Foreground="{ThemeResource PageTextBrush}">
   <Grid MaxWidth="520" RowSpacing="18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />

@@ -1,0 +1,245 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Centrum.Mods;
+
+public enum CppCompilerKind
+{
+    Clang,
+    Gcc,
+    Msvc
+}
+
+public sealed record DetectedCppCompiler(CppCompilerKind Kind, string ExecutablePath, string DisplayName);
+
+public sealed record CppCompileResult(bool Success, string CompilerName, string OutputLog);
+
+public static class ModCodeCompiler
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true
+    };
+
+    public const string DefaultCppTemplate = """
+#include <windows.h>
+
+// Point d'entrée du mod CENTRUM (compilé en DLL x64).
+// Cette DLL est injectée automatiquement dans les processus cibles sélectionnés.
+BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
+{
+    switch (reason)
+    {
+    case DLL_PROCESS_ATTACH:
+        DisableThreadLibraryCalls(hModule);
+        OutputDebugStringW(L"[CENTRUM Mod] DLL chargee dans le processus cible.\n");
+        break;
+    case DLL_PROCESS_DETACH:
+        OutputDebugStringW(L"[CENTRUM Mod] DLL dechargee.\n");
+        break;
+    }
+    return TRUE;
+}
+""";
+
+    public static DetectedCppCompiler? DetectCompiler()
+    {
+        string? clang = FindExecutable("clang++.exe",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LLVM", "bin", "clang++.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "LLVM", "bin", "clang++.exe"));
+        if (clang is not null)
+            return new DetectedCppCompiler(CppCompilerKind.Clang, clang, "LLVM Clang++");
+
+        string? gpp = FindExecutable("g++.exe",
+            @"C:\msys64\ucrt64\bin\g++.exe",
+            @"C:\msys64\mingw64\bin\g++.exe");
+        if (gpp is not null)
+            return new DetectedCppCompiler(CppCompilerKind.Gcc, gpp, "MinGW G++");
+
+        string? cl = FindExecutable("cl.exe");
+        if (cl is not null)
+            return new DetectedCppCompiler(CppCompilerKind.Msvc, cl, "MSVC cl.exe");
+
+        return null;
+    }
+
+    private static string? FindExecutable(string fileName, params string[] extraCandidates)
+    {
+        foreach (string candidate in extraCandidates)
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+                return candidate;
+        }
+
+        string? pathEnv = Environment.GetEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(pathEnv)) return null;
+
+        foreach (string dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            try
+            {
+                string full = Path.Combine(dir, fileName);
+                if (File.Exists(full)) return full;
+            }
+            catch (ArgumentException) { }
+        }
+        return null;
+    }
+
+    public static async Task<CppCompileResult> CompileToDllAsync(
+        string sourcePath,
+        string outputDllPath,
+        CancellationToken cancellationToken = default)
+    {
+        DetectedCppCompiler? compiler = DetectCompiler();
+        if (compiler is null)
+        {
+            return new CppCompileResult(
+                false,
+                "Aucun compilateur",
+                "Aucun compilateur C++ (clang++, g++ ou cl.exe) détecté. Installez LLVM (ex. `winget install LLVM.LLVM`) pour compiler des mods C++ à la volée.");
+        }
+
+        var startInfo = new ProcessStartInfo(compiler.ExecutablePath)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(sourcePath)!
+        };
+
+        switch (compiler.Kind)
+        {
+            case CppCompilerKind.Clang:
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add("-m64");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(outputDllPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
+            case CppCompilerKind.Gcc:
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add("-m64");
+                startInfo.ArgumentList.Add("-static-libgcc");
+                startInfo.ArgumentList.Add("-static-libstdc++");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(outputDllPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
+            case CppCompilerKind.Msvc:
+                startInfo.ArgumentList.Add("/nologo");
+                startInfo.ArgumentList.Add("/LD");
+                startInfo.ArgumentList.Add("/O2");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add($"/Fe:{outputDllPath}");
+                startInfo.ArgumentList.Add("user32.lib");
+                startInfo.ArgumentList.Add("kernel32.lib");
+                break;
+        }
+
+        try
+        {
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Le compilateur n'a pas démarré.");
+
+            Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            Task<string> stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+
+            string output = (await stdoutTask + Environment.NewLine + await stderrTask).Trim();
+            if (process.ExitCode != 0 || !File.Exists(outputDllPath))
+                return new CppCompileResult(false, compiler.DisplayName, string.IsNullOrWhiteSpace(output) ? $"Code de sortie {process.ExitCode}." : output);
+
+            if (!ModDllInjector.Is64BitDll(outputDllPath))
+                return new CppCompileResult(false, compiler.DisplayName, "La DLL compilée n'est pas une DLL x64 valide.");
+
+            return new CppCompileResult(true, compiler.DisplayName, string.IsNullOrWhiteSpace(output) ? "Compilation x64 réussie." : output);
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or InvalidOperationException)
+        {
+            return new CppCompileResult(false, compiler.DisplayName, ex.Message);
+        }
+    }
+
+    public static async Task<(bool Success, NativeModDescriptor? Mod, CppCompileResult CompileResult)> SaveAndCompileModAsync(
+        string? existingId,
+        string name,
+        string sourceCode,
+        IReadOnlyList<string> targetProcesses,
+        CancellationToken cancellationToken = default)
+    {
+        string cleanName = string.IsNullOrWhiteSpace(name) ? "MonModCpp" : name.Trim();
+        string modId = !string.IsNullOrWhiteSpace(existingId)
+            ? existingId
+            : SanitizeId($"cpp.{cleanName}");
+
+        string root = NativeModManager.GetInstallRoot();
+        string modDir = Path.Combine(root, modId);
+        Directory.CreateDirectory(modDir);
+
+        string sourceFile = "source.cpp";
+        string dllFile = $"{SanitizeFileName(cleanName)}.dll";
+        string sourcePath = Path.Combine(modDir, sourceFile);
+        string dllPath = Path.Combine(modDir, dllFile);
+
+        await File.WriteAllTextAsync(sourcePath, sourceCode, new UTF8Encoding(false), cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(existingId))
+            NativeModManager.EjectMod(modId);
+
+        CppCompileResult compileResult = await CompileToDllAsync(sourcePath, dllPath, cancellationToken);
+        if (!compileResult.Success)
+            return (false, null, compileResult);
+
+        byte[] bytes = await File.ReadAllBytesAsync(dllPath, cancellationToken);
+        string sha256 = Convert.ToHexString(SHA256.HashData(bytes));
+
+        var descriptor = new NativeModDescriptor
+        {
+            Id = modId,
+            Name = cleanName,
+            Version = "1.0.0",
+            Publisher = "Local (C++)",
+            Summary = $"Compilé avec {compileResult.CompilerName}",
+            DllRelativePath = dllFile,
+            SourceRelativePath = sourceFile,
+            Sha256 = sha256,
+            TargetProcesses = NativeModManager.NormalizeTargets(targetProcesses),
+            InstalledAtUtc = DateTimeOffset.UtcNow
+        };
+
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, NativeModManager.DescriptorFileName),
+            JsonSerializer.Serialize(descriptor, JsonOptions),
+            cancellationToken);
+
+        ModLifecycleStore.SetEnabled(modId, true);
+        return (true, descriptor, compileResult);
+    }
+
+    private static string SanitizeId(string raw)
+    {
+        string clean = Regex.Replace(raw.Trim().ToLowerInvariant(), @"[^a-z0-9._-]", "-");
+        return clean.Length >= 3 ? clean[..Math.Min(clean.Length, 120)] : $"cpp-{Guid.NewGuid():N}"[..12];
+    }
+
+    private static string SanitizeFileName(string raw)
+    {
+        string clean = Regex.Replace(raw.Trim(), @"[^A-Za-z0-9._-]", "_");
+        return string.IsNullOrWhiteSpace(clean) ? "CentrumMod" : clean;
+    }
+}
