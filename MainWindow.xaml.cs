@@ -64,7 +64,7 @@ public sealed partial class MainWindow : Window
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _nativeModsTimer;
     private bool _nativeReconcileInProgress;
     private TrayFlyoutWindow? _trayFlyout;
-    private string _currentPageTag = "overview";
+    private string _currentPageTag = "mods";
 
     public MainWindow()
     {
@@ -80,6 +80,7 @@ public sealed partial class MainWindow : Window
         _engine = new WindowEngine(_hwnd, SetStatus);
         BuildModsCatalog();
         RunStartupGitHubMods();
+        _ = RefreshModInfrastructureStatusAsync();
         if (!ModCoreBridge.IsAvailable)
             ModPackageStatusText.Text = "Astuce : vous pouvez ajouter des projets GitHub ou importer des DLL x64 directement.";
 
@@ -1017,6 +1018,7 @@ public sealed partial class MainWindow : Window
 
     private void RefreshInstalledMods()
     {
+        if (InstalledModsList is null) return;
         InstalledModsList.Children.Clear();
 
         string installRoot = Path.Combine(
@@ -1035,8 +1037,11 @@ public sealed partial class MainWindow : Window
         int displayed = 0;
         string search = ModsSearchBox?.Text?.Trim() ?? string.Empty;
 
+        int filterIndex = ModsFilterSelector?.SelectedIndex ?? 0;
+
         foreach (NativeModDescriptor nativeMod in NativeModManager.LoadInstalledMods(installRoot))
         {
+            if (filterIndex is 2 or 3) continue;
             if (!string.IsNullOrEmpty(search)
                 && !nativeMod.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                 && !nativeMod.Summary.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -1192,6 +1197,7 @@ public sealed partial class MainWindow : Window
 
         foreach (GitHubModDescriptor ghMod in GitHubModManager.LoadInstalledMods(installRoot))
         {
+            if (filterIndex is 1 or 3) continue;
             if (!string.IsNullOrEmpty(search)
                 && !ghMod.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                 && !ghMod.Summary.Contains(search, StringComparison.OrdinalIgnoreCase)
@@ -1347,6 +1353,7 @@ public sealed partial class MainWindow : Window
 
         foreach (string directory in Directory.EnumerateDirectories(installRoot))
         {
+            if (filterIndex is 1 or 2) continue;
             try
             {
                 FileAttributes attributes = File.GetAttributes(directory);
@@ -1545,7 +1552,7 @@ public sealed partial class MainWindow : Window
                     CloseButtonText = "Fermer",
                     XamlRoot = Root.XamlRoot
                 };
-                await dialog.ShowAsync();
+                await ShowThemedDialogAsync(dialog);
             }
 
             ModPackageStatusText.Text = $"Tool exécuté par le moteur déclaratif CENTRUM : {name}.";
@@ -1567,7 +1574,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         string installRoot = Path.Combine(
@@ -1671,7 +1678,7 @@ public sealed partial class MainWindow : Window
             RequestedTheme = Root.ActualTheme
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         if (!GitHubModManager.TryParseRepo(repoBox.Text, out GitHubRepoId? repoId) || repoId is null)
@@ -1712,7 +1719,7 @@ public sealed partial class MainWindow : Window
                     XamlRoot = Root.XamlRoot
                 };
 
-                if (await pickDialog.ShowAsync() != ContentDialogResult.Primary)
+                if (await ShowThemedDialogAsync(pickDialog) != ContentDialogResult.Primary)
                     return;
 
                 int idx = combo.SelectedIndex;
@@ -1744,8 +1751,22 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void ToggleModsTutorial_Click(object sender, RoutedEventArgs e)
+    {
+        ModsTutorialCard.Visibility = ModsTutorialCard.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void ModsFilterSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || InstalledModsList is null) return;
+        RefreshInstalledMods();
+    }
+
     private void ModsSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        if (_isInitializing || InstalledModsList is null) return;
         BuildModsCatalog();
     }
 
@@ -1885,7 +1906,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         string[] targets = getTargets();
@@ -1979,7 +2000,7 @@ public sealed partial class MainWindow : Window
             RequestedTheme = Root.ActualTheme
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         ModPackageStatusText.Text = $"Compilation de {nameBox.Text} en DLL x64…";
@@ -2071,7 +2092,7 @@ public sealed partial class MainWindow : Window
             RequestedTheme = Root.ActualTheme
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         mod.TargetProcesses = NativeModManager.NormalizeTargets(getTargets());
@@ -2160,7 +2181,7 @@ public sealed partial class MainWindow : Window
             RequestedTheme = Root.ActualTheme
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary)
             return;
 
         if (exeCombo?.SelectedItem is string selectedExe && !string.IsNullOrWhiteSpace(selectedExe))
@@ -2795,7 +2816,7 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annuler",
             XamlRoot = Root.XamlRoot
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary) return;
 
         _engine.ClearAllAppRules();
         BuildRulesList();
@@ -3112,7 +3133,7 @@ public sealed partial class MainWindow : Window
                 XamlRoot = Root.XamlRoot
             };
 
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+            if (await ShowThemedDialogAsync(dialog) == ContentDialogResult.Primary)
             {
                 Process.Start(new ProcessStartInfo
                 {
@@ -3688,7 +3709,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await ShowThemedDialogAsync(dialog) != ContentDialogResult.Primary) return;
 
         int modifiers = (ctrl.IsChecked == true ? Native.MOD_CONTROL : 0)
                       | (shift.IsChecked == true ? Native.MOD_SHIFT : 0)

@@ -255,6 +255,70 @@ pub unsafe extern "C" fn centrum_mod_install_package(
     }
 }
 
+/// Inspecte un binaire Windows PE (.dll / .exe) : vérifie l'architecture x64 (IMAGE_FILE_MACHINE_AMD64)
+/// et écrit son empreinte SHA-256 en hexadécimal (64 octets ASCII) dans `out_sha256_hex`.
+/// Retourne 0 si valide, < 0 en cas d'erreur (-40: args, -41: UTF-8, -42: IO, -43: non PE x64).
+#[no_mangle]
+pub unsafe extern "C" fn centrum_mod_inspect_pe_x64(
+    file_path: *const u8,
+    file_path_length: usize,
+    out_sha256_hex: *mut u8,
+    out_sha256_capacity: usize,
+) -> i32 {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        if file_path.is_null() || file_path_length == 0 || file_path_length > 4096 {
+            return Err(-40);
+        }
+        if out_sha256_hex.is_null() || out_sha256_capacity < 64 {
+            return Err(-40);
+        }
+
+        let path_bytes = unsafe { std::slice::from_raw_parts(file_path, file_path_length) };
+        let path_str = std::str::from_utf8(path_bytes).map_err(|_| -41)?;
+        let bytes = std::fs::read(path_str).map_err(|_| -42)?;
+
+        if !is_pe_x64_bytes(&bytes) {
+            return Err(-43);
+        }
+
+        let digest = Sha256::digest(&bytes);
+        let hex = format!("{digest:x}");
+        let hex_bytes = hex.as_bytes();
+        if hex_bytes.len() != 64 {
+            return Err(-40);
+        }
+
+        let out_slice = unsafe { std::slice::from_raw_parts_mut(out_sha256_hex, out_sha256_capacity) };
+        out_slice[..64].copy_from_slice(hex_bytes);
+        let _ = Read::bytes;
+        Ok::<(), i32>(())
+    }));
+
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(code)) => code,
+        Err(_) => -127,
+    }
+}
+
+pub fn is_pe_x64_bytes(bytes: &[u8]) -> bool {
+    if bytes.len() < 64 || bytes[0] != b'M' || bytes[1] != b'Z' {
+        return false;
+    }
+    let pe_offset = u32::from_le_bytes([bytes[0x3C], bytes[0x3D], bytes[0x3E], bytes[0x3F]]) as usize;
+    if pe_offset == 0 || pe_offset.saturating_add(6) > bytes.len() {
+        return false;
+    }
+    if &bytes[pe_offset..pe_offset + 4] != b"PE\0\0" {
+        return false;
+    }
+    let machine = u16::from_le_bytes([bytes[pe_offset + 4], bytes[pe_offset + 5]]);
+    machine == 0x8664
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +380,15 @@ mod tests {
         assert!(!is_semver("1.0")); assert!(!is_semver("01.2.3"));
         assert!(!is_semver("1.2.3.4")); assert!(is_semver("1.2.3"));
         assert!(is_semver("1.2.3-beta.1"));
+    }
+    #[test] fn inspects_pe_x64_header() {
+        let mut pe = vec![0u8; 128];
+        pe[0] = b'M'; pe[1] = b'Z';
+        pe[0x3C] = 0x40;
+        pe[0x40..0x44].copy_from_slice(b"PE\0\0");
+        pe[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
+        assert!(is_pe_x64_bytes(&pe));
+        pe[0x44..0x46].copy_from_slice(&0x014Cu16.to_le_bytes()); // x86
+        assert!(!is_pe_x64_bytes(&pe));
     }
 }

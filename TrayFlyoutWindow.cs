@@ -64,9 +64,10 @@ public sealed class TrayFlyoutWindow : Window
     {
         var mainStack = new StackPanel { Spacing = 14 };
 
-        // Top bar: "Accès rapide" + "Plus >"
-        var topBar = new Grid();
-        topBar.Children.Add(new TextBlock
+        // Top bar: "Accès rapide" + status pill + "Plus >"
+        var topBar = new Grid { ColumnSpacing = 8 };
+        var titleStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        titleStack.Children.Add(new TextBlock
         {
             Text = "Accès rapide",
             FontSize = 15,
@@ -74,6 +75,21 @@ public sealed class TrayFlyoutWindow : Window
             Foreground = ResolveBrush("PageTextBrush"),
             VerticalAlignment = VerticalAlignment.Center
         });
+        titleStack.Children.Add(new Border
+        {
+            Background = ResolveBrush("BrandSoftBrush"),
+            CornerRadius = new CornerRadius(99),
+            Padding = new Thickness(7, 2, 7, 2),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = "0.20.0",
+                FontSize = 10,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = ResolveBrush("AccentTextBrush")
+            }
+        });
+        topBar.Children.Add(titleStack);
         var moreBtn = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Right,
@@ -221,7 +237,7 @@ public sealed class TrayFlyoutWindow : Window
         return new Border
         {
             Padding = new Thickness(16),
-            Background = ResolveBrush("PageBackgroundBrush"),
+            Background = ResolveBrush("ContentDialogBackground"),
             BorderBrush = ResolveBrush("CardStrokeBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),

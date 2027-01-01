@@ -70,7 +70,7 @@ public static class GitHubModManager
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("CENTRUM", "1.17.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("CENTRUM", "0.20.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
     }

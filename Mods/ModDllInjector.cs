@@ -281,7 +281,8 @@ public static class NativeModManager
         if (!File.Exists(fullSource) || !string.Equals(Path.GetExtension(fullSource), ".dll", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Sélectionnez un fichier .dll valide.");
 
-        if (!ModDllInjector.Is64BitDll(fullSource))
+        var (isValidX64, rustSha, _) = ModCoreBridge.InspectPeX64(fullSource);
+        if (!isValidX64)
             throw new InvalidOperationException("La DLL sélectionnée n'est pas une DLL Windows x64 valide.");
 
         string name = Path.GetFileNameWithoutExtension(fullSource);
@@ -299,8 +300,9 @@ public static class NativeModManager
             string destDll = Path.Combine(stagingDir, fileName);
             File.Copy(fullSource, destDll, overwrite: true);
 
-            byte[] bytes = File.ReadAllBytes(destDll);
-            string sha256 = Convert.ToHexString(SHA256.HashData(bytes));
+            string sha256 = !string.IsNullOrWhiteSpace(rustSha)
+                ? rustSha
+                : Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(destDll)));
 
             var descriptor = new NativeModDescriptor
             {

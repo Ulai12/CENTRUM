@@ -15,6 +15,7 @@ public static class ModCoreBridge
     private static IntPtr _libraryHandle;
     private static ValidateManifestDelegate? _validateManifest;
     private static InstallPackageDelegate? _installPackage;
+    private static InspectPeX64Delegate? _inspectPeX64;
     private static string? _unavailableReason;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -25,6 +26,9 @@ public static class ModCoreBridge
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int InstallPackageDelegate(IntPtr archivePath, nuint archivePathLength, IntPtr installRoot, nuint installRootLength);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int InspectPeX64Delegate(IntPtr filePath, nuint filePathLength, IntPtr outSha256Hex, nuint outSha256Capacity);
 
     static ModCoreBridge()
     {
@@ -53,6 +57,8 @@ public static class ModCoreBridge
 
                 _validateManifest = Marshal.GetDelegateForFunctionPointer<ValidateManifestDelegate>(validateExport);
                 _installPackage = Marshal.GetDelegateForFunctionPointer<InstallPackageDelegate>(installExport);
+                if (NativeLibrary.TryGetExport(handle, "centrum_mod_inspect_pe_x64", out IntPtr inspectExport))
+                    _inspectPeX64 = Marshal.GetDelegateForFunctionPointer<InspectPeX64Delegate>(inspectExport);
                 _libraryHandle = handle;
             }
             catch
@@ -178,6 +184,46 @@ public static class ModCoreBridge
             if (rootBuffer != IntPtr.Zero)
                 Marshal.FreeCoTaskMem(rootBuffer);
         }
+    }
+
+    public static (bool IsValidX64, string? Sha256, bool UsedRust) InspectPeX64(string filePath)
+    {
+        InspectPeX64Delegate? inspector = _inspectPeX64;
+        if (inspector is not null)
+        {
+            IntPtr pathBuf = IntPtr.Zero;
+            IntPtr hashBuf = IntPtr.Zero;
+            try
+            {
+                byte[] utf8 = Encoding.UTF8.GetBytes(filePath);
+                pathBuf = Marshal.AllocHGlobal(utf8.Length);
+                Marshal.Copy(utf8, 0, pathBuf, utf8.Length);
+                hashBuf = Marshal.AllocHGlobal(64);
+
+                int code = inspector(pathBuf, (nuint)utf8.Length, hashBuf, 64);
+                if (code == 0)
+                {
+                    string sha = Marshal.PtrToStringUTF8(hashBuf, 64) ?? string.Empty;
+                    return (true, sha.ToUpperInvariant(), true);
+                }
+                return (false, null, true);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (pathBuf != IntPtr.Zero) Marshal.FreeHGlobal(pathBuf);
+                if (hashBuf != IntPtr.Zero) Marshal.FreeHGlobal(hashBuf);
+            }
+        }
+
+        if (!ModDllInjector.Is64BitDll(filePath))
+            return (false, null, false);
+
+        using var stream = File.OpenRead(filePath);
+        string fallbackSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+        return (true, fallbackSha, false);
     }
 
     private static string DescribeInstallError(int code) => code switch

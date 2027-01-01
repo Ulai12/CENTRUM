@@ -35,7 +35,10 @@
                     IsSettingsVisible="False"
                     Background="Transparent">
       <NavigationView.MenuItems>
-        <NavigationViewItem Content="Vue d’ensemble" Tag="overview" IsSelected="True">
+        <NavigationViewItem Content="Mods" Tag="mods" IsSelected="True">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem Content="Vue d’ensemble" Tag="overview">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
         <NavigationViewItem Content="Règles par application" Tag="rules">
@@ -43,9 +46,6 @@
         </NavigationViewItem>
         <NavigationViewItem Content="Raccourcis clavier" Tag="shortcuts">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
-        </NavigationViewItem>
-        <NavigationViewItem Content="Mods" Tag="mods">
-          <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
         </NavigationViewItem>
         <NavigationViewItem Content="Crédits" Tag="credits">
           <NavigationViewItem.Icon><FontIcon Glyph="&#xE734;" FontSize="18" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" /></NavigationViewItem.Icon>
@@ -81,7 +81,7 @@
       <NavigationView.Content>
         <Grid x:Name="PageHost" Margin="0" Background="Transparent">
           <!-- VUE D'ENSEMBLE (Row 0 scrollable + Row 1 status bar toujours visible) -->
-          <Grid x:Name="OverviewPage">
+          <Grid x:Name="OverviewPage" Visibility="Collapsed">
             <Grid.RowDefinitions>
               <RowDefinition Height="*" />
               <RowDefinition Height="Auto" />
@@ -911,7 +911,7 @@
           </ScrollViewer>
 
           <!-- CENTRUM MODS -->
-          <ScrollViewer x:Name="ModsPage" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
+          <ScrollViewer x:Name="ModsPage" Visibility="Visible" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto">
             <StackPanel Width="{Binding ViewportWidth, ElementName=ModsPage}" HorizontalAlignment="Center" Spacing="18" Padding="32,22,32,28" MaxWidth="1160">
 
               <!-- En-tête de la page -->
@@ -947,8 +947,53 @@
                       <TextBlock Text="Importer (.zip / .dll)" />
                     </StackPanel>
                   </Button>
+                  <Button x:Name="ToggleModsTutorialButton" ToolTipService.ToolTip="Afficher ou masquer le guide de démarrage rapide" Padding="9,7" Click="ToggleModsTutorial_Click">
+                    <FontIcon Glyph="&#xE897;" FontSize="14" />
+                  </Button>
                 </StackPanel>
               </Grid>
+
+              <!-- Tutoriel interactif de démarrage rapide -->
+              <Border x:Name="ModsTutorialCard" Style="{StaticResource CentrumCardStyle}" Background="{ThemeResource BrandSoftBrush}" Padding="16,14">
+                <StackPanel Spacing="12">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="GUIDE DE DÉMARRAGE RAPIDE" Style="{StaticResource SectionLabelStyle}" />
+                      <TextBlock Text="Comment utiliser CENTRUM Mods en 3 étapes" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Masquer le guide" Padding="10,5" Click="ToggleModsTutorial_Click" />
+                  </Grid>
+                  <Grid ColumnSpacing="12" RowSpacing="10">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="{ThemeResource CardSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="1 · Ajouter" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+                        <TextBlock Text="Installez depuis le catalogue, collez un lien GitHub ou écrivez/importez une DLL x64." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="{ThemeResource CardSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="2 · Activer &amp; cibler" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+                        <TextBlock Text="Basculez l’interrupteur Activé/Pause et choisissez les processus cibles (ex. explorer.exe)." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{ThemeResource CardSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="3 · Barre des tâches" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextBrush}" />
+                        <TextBlock Text="Cliquez sur l’icône CENTRUM près de l’horloge pour gérer vos mods en arrière-plan." FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                </StackPanel>
+              </Border>
 
               <!-- Infrastructure & Services (compact) -->
               <Border Style="{StaticResource CentrumCardStyle}" Padding="14,12">
@@ -1032,7 +1077,15 @@
                     <TextBlock Text="PACKAGES INSTALLÉS" Style="{StaticResource SectionLabelStyle}" />
                     <TextBlock Text="Vos extensions locales" FontSize="19" FontWeight="SemiBold" Foreground="{ThemeResource PageTextBrush}" />
                   </StackPanel>
-                  <TextBox x:Name="ModsSearchBox" Grid.Column="1" Width="260" PlaceholderText="Rechercher un mod…" VerticalAlignment="Bottom" TextChanged="ModsSearchBox_TextChanged" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <ComboBox x:Name="ModsFilterSelector" SelectedIndex="0" MinWidth="130" SelectionChanged="ModsFilterSelector_SelectionChanged">
+                      <ComboBoxItem Content="Tous" />
+                      <ComboBoxItem Content="DLL x64" />
+                      <ComboBoxItem Content="GitHub" />
+                      <ComboBoxItem Content="Outils" />
+                    </ComboBox>
+                    <TextBox x:Name="ModsSearchBox" Width="240" PlaceholderText="Rechercher un mod…" TextChanged="ModsSearchBox_TextChanged" />
+                  </StackPanel>
                 </Grid>
 
                 <Border Background="{ThemeResource StatusSurfaceBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="12,9">
