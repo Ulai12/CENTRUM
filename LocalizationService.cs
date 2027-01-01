@@ -42,7 +42,6 @@ internal static class LocalizationService
             ["Activé"] = "On",
             ["Désactivé"] = "Off",
             ["CENTRUM · HISTORIQUE DES VERSIONS"] = "CENTRUM · VERSION HISTORY",
-            ["Journal des modifications"] = "Changelog",
             ["Retrouve les nouveautés, améliorations et correctifs de chaque version de CENTRUM."] = "Explore new features, improvements, and fixes in each CENTRUM release.",
             ["Version actuelle · Fondation CENTRUM Mods"] = "Current version · CENTRUM Mods foundation",
             ["ACTUELLE"] = "CURRENT",
