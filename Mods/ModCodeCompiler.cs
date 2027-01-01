@@ -14,7 +14,12 @@ public enum CppCompilerKind
     Msvc
 }
 
-public sealed record DetectedCppCompiler(CppCompilerKind Kind, string ExecutablePath, string DisplayName);
+public sealed record DetectedCppCompiler(
+    CppCompilerKind Kind,
+    string ExecutablePath,
+    string DisplayName,
+    string? WorkingDirectory = null,
+    bool IsWindhawkToolchain = false);
 
 public sealed record CppCompileResult(bool Success, string CompilerName, string OutputLog);
 
@@ -29,18 +34,18 @@ public static class ModCodeCompiler
     public const string DefaultCppTemplate = """
 #include <windows.h>
 
-// Point d'entrée du mod CENTRUM (compilé en DLL x64).
-// Cette DLL est injectée automatiquement dans les processus cibles sélectionnés.
+// Point d'entrée du mod CENTRUM (DLL x64).
+// Cette DLL utilise le contrat natif CENTRUM, pas l'API Windhawk.
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 {
     switch (reason)
     {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hModule);
-        OutputDebugStringW(L"[CENTRUM Mod] DLL chargee dans le processus cible.\n");
+        OutputDebugStringW(L"[CENTRUM Mod] DLL chargee dans le processus cible.\\n");
         break;
     case DLL_PROCESS_DETACH:
-        OutputDebugStringW(L"[CENTRUM Mod] DLL dechargee.\n");
+        OutputDebugStringW(L"[CENTRUM Mod] DLL dechargee.\\n");
         break;
     }
     return TRUE;
@@ -49,9 +54,26 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 
     public static DetectedCppCompiler? DetectCompiler()
     {
+        // Windhawk expose son toolchain sous <Windhawk>\\Compiler\\bin.
+        // WINDHAWK_COMPILER_PATH est défini par Windhawk pour ses processus éditeur.
+        string? windhawkCompiler = FindWindhawkCompiler();
+        if (windhawkCompiler is not null)
+        {
+            string compilerRoot = Directory.GetParent(Path.GetDirectoryName(windhawkCompiler)!)!.FullName;
+            return new DetectedCppCompiler(
+                CppCompilerKind.Clang,
+                windhawkCompiler,
+                "Windhawk Clang++ (toolchain intégrée)",
+                compilerRoot,
+                IsWindhawkToolchain: true);
+        }
+
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
         string? clang = FindExecutable("clang++.exe",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LLVM", "bin", "clang++.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "LLVM", "bin", "clang++.exe"));
+            Path.Combine(programFiles, "LLVM", "bin", "clang++.exe"),
+            Path.Combine(programFilesX86, "LLVM", "bin", "clang++.exe"));
         if (clang is not null)
             return new DetectedCppCompiler(CppCompilerKind.Clang, clang, "LLVM Clang++");
 
@@ -64,6 +86,44 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
         string? cl = FindExecutable("cl.exe");
         if (cl is not null)
             return new DetectedCppCompiler(CppCompilerKind.Msvc, cl, "MSVC cl.exe");
+
+        return null;
+    }
+
+    private static string? FindWindhawkCompiler()
+    {
+        var roots = new List<string>();
+
+        string? configuredRoot = Environment.GetEnvironmentVariable("WINDHAWK_COMPILER_PATH");
+        if (!string.IsNullOrWhiteSpace(configuredRoot))
+        {
+            string normalized = Environment.ExpandEnvironmentVariables(configuredRoot.Trim().Trim('"'));
+            if (Path.GetFileName(normalized).Equals("clang++.exe", StringComparison.OrdinalIgnoreCase))
+                return File.Exists(normalized) ? normalized : null;
+
+            roots.Add(normalized);
+        }
+
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        if (!string.IsNullOrWhiteSpace(programFiles))
+            roots.Add(Path.Combine(programFiles, "Windhawk", "Compiler"));
+        if (!string.IsNullOrWhiteSpace(programFilesX86))
+            roots.Add(Path.Combine(programFilesX86, "Windhawk", "Compiler"));
+
+        foreach (string root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                string executable = Path.Combine(root, "bin", "clang++.exe");
+                if (File.Exists(executable))
+                    return executable;
+            }
+            catch (ArgumentException)
+            {
+                // Une variable d'environnement mal formée ne doit pas bloquer les autres détections.
+            }
+        }
 
         return null;
     }
@@ -102,7 +162,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             return new CppCompileResult(
                 false,
                 "Aucun compilateur",
-                "Aucun compilateur C++ (clang++, g++ ou cl.exe) détecté. Installez LLVM (ex. `winget install LLVM.LLVM`) pour compiler des mods C++ à la volée.");
+                "Aucun compilateur C++ détecté. CENTRUM recherche d'abord la toolchain Windhawk (Compiler\\bin\\clang++.exe), puis LLVM, MinGW et MSVC. Vérifiez que les outils de développement Windhawk sont installés ou configurez LLVM.");
         }
 
         var startInfo = new ProcessStartInfo(compiler.ExecutablePath)
@@ -111,11 +171,32 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(sourcePath)!
+            WorkingDirectory = compiler.WorkingDirectory
+                ?? Path.GetDirectoryName(sourcePath)!
         };
 
         switch (compiler.Kind)
         {
+            case CppCompilerKind.Clang when compiler.IsWindhawkToolchain:
+                // La toolchain Windhawk est une distribution Clang/MinGW autonome.
+                // On fixe explicitement la cible GNU x64 et le répertoire racine pour
+                // que clang trouve ses headers, runtimes et binutils embarqués.
+                startInfo.ArgumentList.Add("-std=c++23");
+                startInfo.ArgumentList.Add("-target");
+                startInfo.ArgumentList.Add("x86_64-w64-windows-gnu");
+                startInfo.ArgumentList.Add("-DUNICODE");
+                startInfo.ArgumentList.Add("-D_UNICODE");
+                startInfo.ArgumentList.Add("-DWIN32_LEAN_AND_MEAN");
+                startInfo.ArgumentList.Add("-D_WIN32_WINNT=0x0A00");
+                startInfo.ArgumentList.Add("-shared");
+                startInfo.ArgumentList.Add("-O2");
+                startInfo.ArgumentList.Add(sourcePath);
+                startInfo.ArgumentList.Add("-o");
+                startInfo.ArgumentList.Add(outputDllPath);
+                startInfo.ArgumentList.Add("-luser32");
+                startInfo.ArgumentList.Add("-lkernel32");
+                break;
+
             case CppCompilerKind.Clang:
                 startInfo.ArgumentList.Add("-shared");
                 startInfo.ArgumentList.Add("-O2");
