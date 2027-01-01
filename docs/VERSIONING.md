@@ -10,7 +10,7 @@ CENTRUM uses Semantic Versioning for the public product identity:
 - **MINOR**: compatible user-facing capabilities.
 - **PATCH**: compatible fixes, stability, security, and maintenance updates.
 
-During the 0.x phase, the public major remains zero. The current project baseline is **0.17.0**. A release is not created merely because a CI build succeeds.
+During the 0.x phase, the public major remains zero. The current project baseline is **0.20.0**. A release is not created merely because a CI build succeeds.
 
 ## 2. Velopack compatibility mapping
 
@@ -27,6 +27,7 @@ The public minor and patch are preserved. Examples:
 | `0.17.0` | `1.17.0` | `v1.17.0` |
 | `0.17.1` | `1.17.1` | `v1.17.1` |
 | `0.18.0` | `1.18.0` | `v1.18.0` |
+| `0.20.0` | `1.20.0` | `v1.20.0` |
 | `1.0.0` | `2.0.0` | `v2.0.0` |
 
 This bridge is deliberately chosen so that `1.17.0` sorts above the last legacy package `1.0.17`. The updater continues to compare package versions; no feed URL, package ID, or installation identity is changed. The display layer understands both legacy `1.0.N` packages and the new mapping.
@@ -84,6 +85,6 @@ MSI packaging remains disabled until its service cleanup is implemented and test
 ## 6. Migration notes
 
 - Legacy tags such as `v1.0.16` remain valid and are not rewritten.
-- The first new SemVer package `1.17.0` is greater than legacy package `1.0.17`, so the intended upgrade path is monotonic.
+- The current package `1.20.0` is greater than legacy package `1.0.17`, so the intended upgrade path is monotonic.
 - The display version for legacy package `1.0.17` and new package `1.17.0` is `0.17.0`. The package identity remains distinct even though the public display version converges.
 - Never change the package mapping without checking actual Velopack feed ordering and testing an upgrade from the latest public installer.
